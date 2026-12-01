@@ -12,10 +12,10 @@ public readonly record struct ChatterSample(PhysicalKey Key, long Timestamp, lon
 
 public readonly record struct FilterDecision(bool Suppress, ChatterSample? Chatter = null);
 
-/// <summary>Evaluates input on one thread using an immutable threshold profile.</summary>
+/// <summary>Evaluates input on one thread. Thresholds can be updated from the settings thread.</summary>
 public sealed class ChatterFilterEngine
 {
-    public const int MaximumThresholdMilliseconds = 100;
+    public const int MaximumThresholdMilliseconds = 120;
 
     private readonly long[] _thresholds = new long[512];
     private readonly KeyState[] _keys = new KeyState[512];
@@ -32,13 +32,18 @@ public sealed class ChatterFilterEngine
 
         foreach (var (key, milliseconds) in keyThresholdMilliseconds)
         {
-            if (!key.IsSupported)
-            {
-                throw new ArgumentException("A threshold requires a supported scan code.", nameof(keyThresholdMilliseconds));
-            }
-
-            _thresholds[key.Index] = ToThresholdTicks(milliseconds);
+            SetThreshold(key, milliseconds);
         }
+    }
+
+    public void SetThreshold(PhysicalKey key, int milliseconds)
+    {
+        if (!key.IsSupported)
+        {
+            throw new ArgumentException("A threshold requires a supported scan code.", nameof(key));
+        }
+
+        Volatile.Write(ref _thresholds[key.Index], ToThresholdTicks(milliseconds));
     }
 
     public FilterDecision Process(PhysicalKey key, bool isDown, bool isInjected = false, long? timestamp = null)
@@ -49,13 +54,15 @@ public sealed class ChatterFilterEngine
         }
 
         int index = key.Index;
-        long threshold = _thresholds[index];
-        if (threshold == 0)
+        ref KeyState state = ref _keys[index];
+        long threshold = Volatile.Read(ref _thresholds[index]);
+        if (threshold == 0 && state.Press != PressState.Suppressed)
         {
+            state.Press = isDown ? PressState.Forwarded : PressState.Up;
+            state.HasRelease = false;
             return default;
         }
 
-        ref KeyState state = ref _keys[index];
         if (!isDown)
         {
             PressState previousPress = state.Press;

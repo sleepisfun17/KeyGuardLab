@@ -16,6 +16,7 @@ public sealed class LowLevelKeyboardHook
     private const uint StopMessage = PInvoke.WM_APP + 1;
 
     private readonly ChatterFilterEngine _engine;
+    private readonly KeyboardActivity? _activity;
     private readonly DropOldestChannel<ChatterSample> _telemetry = new(1024);
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,10 +30,11 @@ public sealed class LowLevelKeyboardHook
     private Modifiers _modifiers;
     private Exception? _callbackFailure;
 
-    public LowLevelKeyboardHook(ChatterFilterEngine engine)
+    public LowLevelKeyboardHook(ChatterFilterEngine engine, KeyboardActivity? activity = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
         _engine = engine;
+        _activity = activity;
         _callback = HandleKeyboard;
         _thread = new Thread(Run)
         {
@@ -62,6 +64,7 @@ public sealed class LowLevelKeyboardHook
         catch (Exception error)
         {
             _telemetry.Writer.TryComplete(error);
+            _activity?.Complete(error);
             _ready.TrySetException(error);
             _stopped.TrySetResult();
         }
@@ -153,6 +156,7 @@ public sealed class LowLevelKeyboardHook
             domain.ProcessExit -= OnProcessExit;
             domain.UnhandledException -= OnUnhandledException;
             _telemetry.Writer.TryComplete(failure);
+            _activity?.Complete(failure);
             if (failure is null)
             {
                 _ready.TrySetCanceled();
@@ -205,6 +209,7 @@ public sealed class LowLevelKeyboardHook
             (ushort)input.scanCode,
             (input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_EXTENDED) != 0);
         FilterDecision decision = _engine.Process(key, isDown);
+        _activity?.Observe(key, isDown, decision.Chatter);
         if (decision.Chatter is { } chatter)
         {
             _telemetry.Writer.TryWrite(chatter);

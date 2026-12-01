@@ -1,64 +1,51 @@
-using System.Windows;
-using KeyGuard.Core.Filtering;
-using KeyGuard.Core.Windows;
+using System.ComponentModel;
+using System.IO;
+using KeyGuard.App.ViewModels;
+using Wpf.Ui.Controls;
 
 namespace KeyGuard.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : FluentWindow
 {
-    private LowLevelKeyboardHook? _hook;
+    private readonly MainViewModel _viewModel;
+    private bool _initialized;
+    private bool _closing;
+    private bool _canClose;
 
-    public MainWindow() => InitializeComponent();
-
-    private async void StartHook(object sender, RoutedEventArgs args)
+    public MainWindow()
     {
-        var engine = new ChatterFilterEngine(new Dictionary<PhysicalKey, int> { [new PhysicalKey(0x42)] = 40 });
-        var hook = new LowLevelKeyboardHook(engine);
-        _hook = hook;
-        StartButton.IsEnabled = false;
-        StopButton.IsEnabled = true;
-        Status.Text = "Starting hook…";
+        InitializeComponent();
+        string dataDirectory = Environment.GetEnvironmentVariable("KEYGUARD_DATA_DIRECTORY")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KeyGuardLab");
+        _viewModel = new MainViewModel(dataDirectory);
+        DataContext = _viewModel;
+    }
 
-        try
+    protected override async void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        if (!_initialized)
         {
-            await hook.StartAsync();
-            Status.Text = "Hook is active.";
-            int samples = await Task.Run(async () =>
-            {
-                int count = 0;
-                await foreach (var _ in hook.Telemetry.ReadAllAsync())
-                {
-                    count++;
-                }
-
-                return count;
-            });
-            string reason = hook.EmergencyStopped ? "Emergency stop." : "Hook is stopped.";
-            Status.Text = $"{reason} Chatter samples received: {samples}.";
-        }
-        catch (OperationCanceledException)
-        {
-            Status.Text = "Hook is stopped.";
-        }
-        catch (Exception error)
-        {
-            Status.Text = $"Hook stopped. {error.Message}";
-        }
-        finally
-        {
-            hook.Stop();
-            await hook.Stopped;
-            _hook = null;
-            StartButton.IsEnabled = true;
-            StopButton.IsEnabled = false;
+            _initialized = true;
+            await _viewModel.InitializeAsync();
         }
     }
 
-    private void StopHook(object sender, RoutedEventArgs args) => _hook?.Stop();
-
-    protected override void OnClosed(EventArgs args)
+    protected override async void OnClosing(CancelEventArgs e)
     {
-        _hook?.Stop();
-        base.OnClosed(args);
+        base.OnClosing(e);
+        if (_canClose)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        if (!_closing)
+        {
+            _closing = true;
+            await _viewModel.CloseAsync();
+            _canClose = true;
+            await Dispatcher.InvokeAsync(Close);
+        }
     }
 }

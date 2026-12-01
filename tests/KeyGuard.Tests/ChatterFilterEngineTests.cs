@@ -184,6 +184,32 @@ public sealed class ChatterFilterEngineTests
     }
 
     [Fact]
+    public void TurningOffFilteringKeepsTheSuppressedPairTogether()
+    {
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 120);
+        engine.Process(A, isDown: true, timestamp: 0);
+        engine.Process(A, isDown: false, timestamp: Ticks(10));
+        Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(110)).Suppress);
+
+        engine.SetThreshold(A, 0);
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(111)).Suppress);
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(112)).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(120)).Suppress);
+    }
+
+    [Fact]
+    public void TurningOnFilteringWhileHeldPreservesTheExistingPressAndRepeat()
+    {
+        var engine = new ChatterFilterEngine();
+        Assert.False(engine.Process(A, isDown: true, timestamp: 0).Suppress);
+
+        engine.SetThreshold(A, 40);
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(500)).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(501)).Suppress);
+        Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(505)).Suppress);
+    }
+
+    [Fact]
     public void FilteringAndPublishingChatterAllocateNoManagedBytesAfterWarmup()
     {
         const int iterations = 4096;
