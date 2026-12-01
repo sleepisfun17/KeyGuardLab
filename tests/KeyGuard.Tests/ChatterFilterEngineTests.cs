@@ -46,6 +46,71 @@ public sealed class ChatterFilterEngineTests
         Assert.False(engine.Process(A, isDown: true, timestamp: release + Ticks(gapMilliseconds + 2)).Suppress);
     }
 
+    [Theory]
+    [InlineData(0x2A)]
+    [InlineData(0x36)]
+    public void ChatteringLetterPreservesHeldShiftAndItsRelease(int shiftScanCode)
+    {
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 40);
+        var shift = new PhysicalKey((ushort)shiftScanCode);
+        var forwardedDown = new HashSet<PhysicalKey>();
+
+        bool Forward(PhysicalKey key, bool isDown, int milliseconds)
+        {
+            if (engine.Process(key, isDown, timestamp: Ticks(milliseconds)).Suppress)
+            {
+                return false;
+            }
+
+            Assert.True(isDown ? forwardedDown.Add(key) : forwardedDown.Remove(key));
+            return true;
+        }
+
+        Assert.True(Forward(shift, isDown: true, 0));
+        Assert.True(Forward(A, isDown: true, 10));
+        Assert.True(Forward(A, isDown: false, 20));
+        Assert.False(Forward(A, isDown: true, 28));
+        Assert.False(Forward(A, isDown: false, 29));
+        Assert.Equal(shift, Assert.Single(forwardedDown));
+
+        Assert.True(Forward(shift, isDown: false, 35));
+        Assert.Empty(forwardedDown);
+    }
+
+    [Fact]
+    public void PairedBounceReleaseClearsDownStateForTheNextPress()
+    {
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 40);
+
+        Assert.False(engine.Process(A, isDown: true, timestamp: 0).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(10)).Suppress);
+        Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(18)).Suppress);
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(19)).Suppress);
+
+        // A new down within the window is still chatter. A stale down state would pass it as a repeat.
+        Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(20)).Suppress);
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(21)).Suppress);
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(50)).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(55)).Suppress);
+    }
+
+    [Theory]
+    [InlineData(75)]
+    [InlineData(80)]
+    [InlineData(85)]
+    [InlineData(90)]
+    public void HealthyKeyForwardsIntentionalDoubleTap(int pressIntervalMilliseconds)
+    {
+        var engine = new ChatterFilterEngine(
+            new Dictionary<PhysicalKey, int> { [A] = 0 },
+            defaultThresholdMilliseconds: ChatterFilterEngine.MaximumThresholdMilliseconds);
+
+        Assert.Equal(default, engine.Process(A, isDown: true, timestamp: 0));
+        Assert.Equal(default, engine.Process(A, isDown: false, timestamp: Ticks(25)));
+        Assert.Equal(default, engine.Process(A, isDown: true, timestamp: Ticks(pressIntervalMilliseconds)));
+        Assert.Equal(default, engine.Process(A, isDown: false, timestamp: Ticks(pressIntervalMilliseconds + 25)));
+    }
+
     [Fact]
     public void HeldKeyForwardsRepeatsEvenWhenTheyAreCloserThanTheThreshold()
     {
@@ -153,6 +218,57 @@ public sealed class ChatterFilterEngineTests
 
         Assert.Equal(iterations, count);
         Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void ProcessesOneHundredThousandEventsWithoutAllocationsAndUnderTenMicrosecondsOnAverage()
+    {
+        const int eventCount = 100_000;
+        const int eventsPerCycle = 4;
+        const int cycles = eventCount / eventsPerCycle;
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 40);
+        long cycleSpacing = Ticks(100);
+        long releaseOffset = Ticks(12);
+        long bounceDownOffset = Ticks(20);
+        long bounceUpOffset = Ticks(21);
+
+        int Replay()
+        {
+            int matchingCycles = 0;
+            for (int i = 0; i < cycles; i++)
+            {
+                long start = i * cycleSpacing;
+                FilterDecision down = engine.Process(A, isDown: true, timestamp: start);
+                FilterDecision up = engine.Process(A, isDown: false, timestamp: start + releaseOffset);
+                FilterDecision bounceDown = engine.Process(A, isDown: true, timestamp: start + bounceDownOffset);
+                FilterDecision bounceUp = engine.Process(A, isDown: false, timestamp: start + bounceUpOffset);
+
+                if (!down.Suppress && !up.Suppress &&
+                    bounceDown is { Suppress: true, Chatter: not null } &&
+                    bounceUp is { Suppress: true, Chatter: null })
+                {
+                    matchingCycles++;
+                }
+            }
+
+            return matchingCycles;
+        }
+
+        Assert.Equal(cycles, Replay());
+        engine.Reset();
+
+        long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        long started = Stopwatch.GetTimestamp();
+        int matched = Replay();
+        long finished = Stopwatch.GetTimestamp();
+        long allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+        double averageMicroseconds = Stopwatch.GetElapsedTime(started, finished).TotalMicroseconds / eventCount;
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"{eventCount:N0} events, {allocatedBytes:N0} managed bytes, {averageMicroseconds:F3} µs/event.");
+        Assert.Equal(cycles, matched);
+        Assert.Equal(0, allocatedBytes);
+        Assert.True(averageMicroseconds < 10, $"Expected less than 10 µs/event, measured {averageMicroseconds:F3} µs/event.");
     }
 
     private static long Ticks(int milliseconds) => (Stopwatch.Frequency * milliseconds + 999) / 1000;
