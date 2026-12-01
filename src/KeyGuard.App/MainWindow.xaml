@@ -20,9 +20,8 @@
                     <ComboBox AutomationProperties.AutomationId="ProfilePicker" AutomationProperties.Name="Keyboard profile"
                               Width="130" ToolTip="Keyboard profile" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
                               DisplayMemberPath="Name" IsEnabled="{Binding CanChangeProfile}" />
-                    <ui:Button Content="+" ToolTip="New profile" AutomationProperties.Name="New profile"
-                               AutomationProperties.AutomationId="AddProfile" Margin="6,0,15,0" Width="34"
-                               Command="{Binding AddProfileCommand}" IsEnabled="{Binding CanChangeProfile}" />
+                    <ui:Button Content="Settings" AutomationProperties.AutomationId="OpenSettings"
+                               Margin="8,0,12,0" Click="ShowSettings" />
                     <ui:Button AutomationProperties.AutomationId="ToggleCapture" Appearance="Primary"
                                Content="{Binding CaptureAction}" Command="{Binding ToggleCaptureCommand}" Padding="13,7" />
                 </StackPanel>
@@ -35,6 +34,8 @@
                         <TextBlock Text="Switch health" Foreground="{StaticResource TextBrush}" FontSize="25" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding CaptureStatus}" Style="{StaticResource Caption}"
                                    AutomationProperties.AutomationId="CaptureStatus" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding GameBypassStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}"
+                                   AutomationProperties.AutomationId="GameBypassBadge" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </StackPanel>
             </DockPanel>
@@ -76,6 +77,8 @@
                                 <ComboBox DockPanel.Dock="Right" MinWidth="94" Margin="8,0,0,0"
                                           AutomationProperties.AutomationId="HistoryRange" AutomationProperties.Name="History range"
                                           ItemsSource="{Binding RangeOptions}" SelectedItem="{Binding SelectedRange}" DisplayMemberPath="Label" />
+                                <ui:Button DockPanel.Dock="Right" Content="Export report" Command="{Binding ExportReportCommand}"
+                                           AutomationProperties.AutomationId="ExportReport" />
                                 <StackPanel>
                                     <TextBlock Text="Keyboard heatmap" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="ANSI · Select a key to inspect" Style="{StaticResource Caption}" Margin="0,2,0,0" />
@@ -192,8 +195,12 @@
                     </Border>
                     <DockPanel Margin="2,10,2,0">
                         <TextBlock DockPanel.Dock="Right" Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding StorageStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
-                                   TextWrapping="Wrap" Margin="0,0,12,0" />
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="{Binding StorageStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ReportStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="ReportStatus" />
+                        </StackPanel>
                     </DockPanel>
                 </StackPanel>
             </ScrollViewer>

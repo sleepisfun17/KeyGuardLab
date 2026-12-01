@@ -79,6 +79,15 @@ public sealed class KeyboardActivity
 
     internal void Complete(Exception? error) => _intervals.Writer.TryComplete(error);
 
+    internal void ResetPressState()
+    {
+        foreach (ref KeyState state in _keys.AsSpan())
+        {
+            state.IsDown = false;
+            state.HasRelease = false;
+        }
+    }
+
     private struct KeyState
     {
         public bool IsDown;

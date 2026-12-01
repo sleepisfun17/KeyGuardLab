@@ -1,0 +1,78 @@
+<ui:FluentWindow x:Class="KeyGuard.App.SettingsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="KeyGuard Lab Settings" Width="620" Height="740" MinWidth="450" MinHeight="480"
+                 WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True"
+                 Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
+                 FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid Background="{StaticResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="KeyGuard Lab Settings" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="22,18">
+                <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+
+                <Border Style="{StaticResource Panel}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Window and startup" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Minimize to tray when closing or minimizing" Margin="0,8,0,0"
+                                  IsChecked="{Binding MinimizeToTray}" AutomationProperties.AutomationId="MinimizeToTray" />
+                        <CheckBox Content="Start with Windows" Margin="0,5,0,0"
+                                  IsChecked="{Binding StartWithWindows}" AutomationProperties.AutomationId="StartWithWindows" />
+                        <TextBlock Text="Windows starts KeyGuard Lab in the tray with filtering paused."
+                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Game Auto-Bypass" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,8,0,0"
+                                  IsChecked="{Binding GameBypassEnabled}" AutomationProperties.AutomationId="GameBypassEnabled" />
+                        <Border Background="#203236" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
+                            <TextBlock Text="{Binding GameBypassStatus}" Foreground="{StaticResource AccentBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsGameBypassStatus" />
+                        </Border>
+                        <TextBlock Text="One executable name or absolute .exe path per line." Style="{StaticResource Caption}" />
+                        <TextBox Text="{Binding BypassListText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,9"
+                                 AutomationProperties.AutomationId="BypassList" AutomationProperties.Name="Game bypass executables"
+                                 AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto" Height="122" FontFamily="Consolas" FontSize="13" />
+                        <StackPanel Orientation="Horizontal">
+                            <ui:Button Content="Save list" Command="{Binding SaveBypassListCommand}" Appearance="Primary"
+                                       AutomationProperties.AutomationId="SaveBypassList" />
+                            <ui:Button Content="Restore defaults" Command="{Binding RestoreDefaultBypassListCommand}"
+                                       AutomationProperties.AutomationId="ResetBypassList" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
+                        <DockPanel Margin="0,8,0,0">
+                            <ui:Button DockPanel.Dock="Right" Content="Create profile" Command="{Binding AddProfileCommand}"
+                                       AutomationProperties.AutomationId="AddProfile" IsEnabled="{Binding CanChangeProfile}" Margin="7,0,0,0" />
+                            <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
+                                     AutomationProperties.Name="New profile name" AutomationProperties.AutomationId="NewProfileName"
+                                     VerticalContentAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="22,11">
+            <DockPanel>
+                <ui:Button Content="Done" DockPanel.Dock="Right" IsCancel="True" AutomationProperties.AutomationId="CloseSettings" />
+                <TextBlock Text="{Binding SettingsMessage}" AutomationProperties.AutomationId="SettingsMessage"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                           Foreground="{StaticResource MutedBrush}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

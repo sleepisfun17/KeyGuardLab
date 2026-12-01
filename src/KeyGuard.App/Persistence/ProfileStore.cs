@@ -2,6 +2,8 @@ using System.IO;
 using System.Text.Json;
 using KeyGuard.App.Models;
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
+using KeyGuard.Core.Windows;
 
 namespace KeyGuard.App.Persistence;
 
@@ -29,6 +31,9 @@ internal sealed class ProfileStore(string directory)
             throw new InvalidDataException("The saved keyboard profiles are invalid.");
         }
 
+        settings.BypassExecutables = settings.BypassExecutables is null
+            ? [.. ForegroundBypassRules.DefaultExecutables]
+            : settings.BypassExecutables.Where(entry => entry is not null && ForegroundBypassRules.IsValidEntry(entry)).ToList();
         return settings;
     }
 

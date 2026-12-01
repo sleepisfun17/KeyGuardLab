@@ -17,6 +17,7 @@ public sealed class LowLevelKeyboardHook
 
     private readonly ChatterFilterEngine _engine;
     private readonly KeyboardActivity? _activity;
+    private readonly bool _guardForeground;
     private readonly DropOldestChannel<ChatterSample> _telemetry = new(1024);
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,12 +30,16 @@ public sealed class LowLevelKeyboardHook
     private bool _emergencyStopped;
     private Modifiers _modifiers;
     private Exception? _callbackFailure;
+    private nint _approvedForeground;
+    private nint _observedForeground;
+    private bool _missedForegroundInput;
 
-    public LowLevelKeyboardHook(ChatterFilterEngine engine, KeyboardActivity? activity = null)
+    public LowLevelKeyboardHook(ChatterFilterEngine engine, KeyboardActivity? activity = null, bool guardForeground = false)
     {
         ArgumentNullException.ThrowIfNull(engine);
         _engine = engine;
         _activity = activity;
+        _guardForeground = guardForeground;
         _callback = HandleKeyboard;
         _thread = new Thread(Run)
         {
@@ -47,7 +52,10 @@ public sealed class LowLevelKeyboardHook
 
     public ChannelReader<ChatterSample> Telemetry => _telemetry.Reader;
     public Task Stopped => _stopped.Task;
+    public bool IsStopping => Volatile.Read(ref _stopping) != 0;
     public bool EmergencyStopped => Volatile.Read(ref _emergencyStopped);
+
+    public void ApproveForeground(nint window) => Volatile.Write(ref _approvedForeground, window);
 
     /// <summary>Starts this session. Create a new session to re-arm after stopping.</summary>
     public Task StartAsync()
@@ -177,7 +185,8 @@ public sealed class LowLevelKeyboardHook
             if (code == PInvoke.HC_ACTION && data.Value != 0 && Volatile.Read(ref _stopping) == 0)
             {
                 ref readonly KBDLLHOOKSTRUCT input = ref *(KBDLLHOOKSTRUCT*)data.Value;
-                if ((input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_INJECTED) == 0 && ShouldSuppress(message, in input))
+                if ((input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_INJECTED) == 0 &&
+                    CanFilterForeground() && ShouldSuppress(message, in input))
                 {
                     return (LRESULT)1;
                 }
@@ -190,6 +199,32 @@ public sealed class LowLevelKeyboardHook
         }
 
         return PInvoke.CallNextHookEx(default(HHOOK), code, message, data);
+    }
+
+    private bool CanFilterForeground()
+    {
+        if (!_guardForeground)
+        {
+            return true;
+        }
+
+        nint current = ForegroundProcessWatcher.CurrentWindow;
+        if (current == 0 || current != Volatile.Read(ref _approvedForeground))
+        {
+            _missedForegroundInput = true;
+            return false;
+        }
+
+        if (_missedForegroundInput || current != _observedForeground)
+        {
+            _engine.Reset();
+            _activity?.ResetPressState();
+            _modifiers = Modifiers.None;
+            _observedForeground = current;
+            _missedForegroundInput = false;
+        }
+
+        return true;
     }
 
     private bool ShouldSuppress(WPARAM message, in KBDLLHOOKSTRUCT input)

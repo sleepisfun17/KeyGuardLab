@@ -1,0 +1,217 @@
+using System.ComponentModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using KeyGuard.Core.Profiles;
+using KeyGuard.Core.Telemetry;
+using KeyGuard.Core.Windows;
+
+namespace KeyGuard.App.ViewModels;
+
+internal sealed partial class MainViewModel
+{
+    private readonly ForegroundProcessWatcher _foreground = new();
+    private readonly SemaphoreSlim _captureGate = new(1);
+    private ForegroundBypassRules _bypassRules = new(ForegroundBypassRules.DefaultExecutables);
+    private nint _queriedForeground;
+    private nint _approvedForeground;
+    private long _foregroundRevision;
+    private bool _checkingForeground;
+    private bool _watchingForeground;
+    private bool _hookGuardsForeground;
+    private string? _hookProfileId;
+    private string? _filterError;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CaptureAction))]
+    private bool _isArmed;
+
+    [ObservableProperty]
+    private string? _bypassedExecutable;
+
+    [ObservableProperty]
+    private string _gameBypassStatus = "Watching for listed games";
+
+    [ObservableProperty]
+    private string _trayTooltip = "KeyGuard Lab — Paused";
+
+    private bool CanToggleCapture() => _ready && !_closing;
+
+    private bool WantsHook() => CanToggleCapture() && IsArmed && SelectedProfile is not null &&
+        (!GameBypassEnabled || _approvedForeground != 0);
+
+    private bool HookMatchesPolicy(LowLevelKeyboardHook hook) =>
+        WantsHook() && !hook.IsStopping && _hookProfileId == SelectedProfile?.Id &&
+        _hookGuardsForeground == GameBypassEnabled;
+
+    private void UpdateCaptureStatus()
+    {
+        GameBypassStatus = !GameBypassEnabled ? "Auto-bypass off"
+            : BypassedExecutable is { } process ? $"Auto-bypassed · {process}"
+            : !_watchingForeground ? "Foreground watcher unavailable"
+            : _checkingForeground ? "Checking foreground app"
+            : _approvedForeground == 0 ? "Foreground app unavailable"
+            : "Watching for listed games";
+
+        CaptureStatus = !IsArmed ? _filterError ?? "Paused"
+            : BypassedExecutable is { } executable ? $"Auto-bypassed ({executable})"
+            : GameBypassEnabled && _approvedForeground == 0 ? GameBypassStatus
+            : IsCapturing ? $"Active ({SelectedProfile?.Name})" : "Starting filter…";
+
+        string tooltip = $"KeyGuard Lab — {CaptureStatus}";
+        TrayTooltip = tooltip.Length <= 127 ? tooltip : tooltip[..126] + "…";
+    }
+
+    private void ConfigureForegroundWatch()
+    {
+        _foregroundRevision++;
+        _approvedForeground = 0;
+        _queriedForeground = 0;
+        _checkingForeground = false;
+        BypassedExecutable = null;
+        _hook?.ApproveForeground(0);
+        if (_hook is not null && _hookGuardsForeground != GameBypassEnabled)
+        {
+            _hook.Stop();
+        }
+
+        if (!GameBypassEnabled)
+        {
+            _foreground.Dispose();
+            _watchingForeground = false;
+        }
+        else
+        {
+            try
+            {
+                _foreground.Start();
+                _watchingForeground = true;
+                CheckForeground(force: true);
+            }
+            catch (Win32Exception error)
+            {
+                _watchingForeground = false;
+                SettingsMessage = error.Message;
+            }
+        }
+
+        UpdateCaptureStatus();
+        _ = ReconcileCaptureAsync();
+    }
+
+    private void ForegroundChanged() => CheckForeground(force: false);
+
+    private void CheckForeground(bool force)
+    {
+        if (_closing || !_watchingForeground || !GameBypassEnabled)
+        {
+            return;
+        }
+
+        nint window = ForegroundProcessWatcher.CurrentWindow;
+        if (!force && window == _queriedForeground)
+        {
+            return;
+        }
+
+        _queriedForeground = window;
+        _approvedForeground = 0;
+        _hook?.ApproveForeground(0);
+        BypassedExecutable = null;
+        _checkingForeground = true;
+        UpdateCaptureStatus();
+        _ = ResolveForegroundAsync(window, ++_foregroundRevision);
+    }
+
+    private async Task ResolveForegroundAsync(nint window, long revision)
+    {
+        string? path = await Task.Run(() => ForegroundProcessWatcher.ResolveExecutable(window));
+        if (_closing || revision != _foregroundRevision)
+        {
+            return;
+        }
+
+        if (window != ForegroundProcessWatcher.CurrentWindow)
+        {
+            CheckForeground(force: true);
+            return;
+        }
+
+        _checkingForeground = false;
+        BypassedExecutable = _bypassRules.Matches(path) ? Path.GetFileName(path) : null;
+        _approvedForeground = path is not null && BypassedExecutable is null ? window : 0;
+        _hook?.ApproveForeground(_approvedForeground);
+        if (_approvedForeground == 0)
+        {
+            _hook?.Stop();
+        }
+
+        UpdateCaptureStatus();
+        await ReconcileCaptureAsync();
+    }
+
+    private async Task ReconcileCaptureAsync()
+    {
+        await _captureGate.WaitAsync();
+        try
+        {
+            if (_hook is { } previous && !HookMatchesPolicy(previous))
+            {
+                previous.Stop();
+                await (_capture ?? previous.Stopped);
+            }
+
+            if (_hook is not null || !WantsHook())
+            {
+                UpdateCaptureStatus();
+                return;
+            }
+
+            await Task.Run(WritePending);
+            if (!WantsHook() || SelectedProfile is not KeyboardProfile profile)
+            {
+                UpdateCaptureStatus();
+                return;
+            }
+
+            _engine = profile.CreateEngine();
+            var activity = new KeyboardActivity();
+            var hook = new LowLevelKeyboardHook(_engine, activity, GameBypassEnabled);
+            _hook = hook;
+            _hookProfileId = profile.Id;
+            _hookGuardsForeground = GameBypassEnabled;
+            hook.ApproveForeground(_approvedForeground);
+            await hook.StartAsync();
+            IsCapturing = true;
+            _capture = CaptureAsync(hook, activity, profile.Id);
+            if (!HookMatchesPolicy(hook))
+            {
+                hook.Stop();
+            }
+
+            UpdateCaptureStatus();
+        }
+        catch (Exception error)
+        {
+            if (_hook is { } failed)
+            {
+                failed.Stop();
+                await failed.Stopped;
+            }
+            _hook = null;
+            _hookProfileId = null;
+            _engine = null;
+            IsCapturing = false;
+            // Cancellation can come from a quick focus or profile change during startup.
+            if (error is not OperationCanceledException)
+            {
+                IsArmed = false;
+                _filterError = $"Filter paused. {error.Message}";
+            }
+            UpdateCaptureStatus();
+        }
+        finally
+        {
+            _captureGate.Release();
+        }
+    }
+}

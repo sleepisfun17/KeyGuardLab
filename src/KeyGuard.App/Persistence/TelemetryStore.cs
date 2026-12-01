@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using KeyGuard.App.Models;
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Telemetry;
 using Microsoft.Data.Sqlite;
 

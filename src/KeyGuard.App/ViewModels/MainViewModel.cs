@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using KeyGuard.App.Models;
 using KeyGuard.App.Persistence;
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Telemetry;
 using KeyGuard.Core.Windows;
 using Microsoft.Data.Sqlite;
@@ -51,8 +52,8 @@ internal sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<KeyboardProfile> Profiles { get; } = [];
     public ObservableCollection<LiveInterval> LiveFeed { get; } = [];
     public int MaximumThreshold => ChatterFilterEngine.MaximumThresholdMilliseconds;
-    public string CaptureAction => IsCapturing ? "Stop capture" : "Start capture";
-    public bool CanChangeProfile => _ready && !IsCapturing && !_closing;
+    public string CaptureAction => IsArmed ? "Pause filter" : "Resume filter";
+    public bool CanChangeProfile => _ready && !_closing;
     public bool HasLiveFeed => LiveFeed.Count != 0;
     public bool HasSuggestion => _suggestedThreshold.HasValue;
 
@@ -108,12 +109,10 @@ internal sealed partial class MainViewModel : ObservableObject
     private string _suggestion = "Collect at least five short intervals (35 ms or less) on this key.";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CaptureAction))]
-    [NotifyPropertyChangedFor(nameof(CanChangeProfile))]
     private bool _isCapturing;
 
     [ObservableProperty]
-    private string _captureStatus = "Capture off";
+    private string _captureStatus = "Paused";
 
     [ObservableProperty]
     private string _storageStatus = "";
@@ -141,13 +140,24 @@ internal sealed partial class MainViewModel : ObservableObject
             StorageStatus = $"History could not open. {error.Message}";
         }
 
+        if (_closing)
+        {
+            return;
+        }
+
         foreach (KeyboardProfile profile in _settings.Profiles)
         {
             Profiles.Add(profile);
         }
 
         SelectedRange = RangeOptions[0];
-        SelectedProfile = Profiles.FirstOrDefault(profile => profile.Id == _settings.ActiveProfileId) ?? Profiles[0];
+        string savedProfile = _settings.ActiveProfileId;
+        SelectedProfile = _settings.Activate(savedProfile);
+        if (savedProfile != _settings.ActiveProfileId)
+        {
+            ScheduleSave();
+        }
+        InitializeOptions();
         OnPropertyChanged(nameof(CanChangeProfile));
         ToggleCaptureCommand.NotifyCanExecuteChanged();
     }
@@ -173,10 +183,14 @@ internal sealed partial class MainViewModel : ObservableObject
 
         if (_settings.ActiveProfileId != value.Id)
         {
-            _settings.ActiveProfileId = value.Id;
+            _settings.Activate(value.Id);
             ScheduleSave();
         }
 
+        if (_hookProfileId is not null && _hookProfileId != value.Id)
+        {
+            _hook?.Stop();
+        }
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
         _intervals.Clear();
         LiveFeed.Clear();
@@ -185,6 +199,8 @@ internal sealed partial class MainViewModel : ObservableObject
         RefreshDisplay();
         ReadThreshold();
         _ = RefreshHistoryAsync();
+        UpdateCaptureStatus();
+        _ = ReconcileCaptureAsync();
     }
 
     partial void OnThresholdChanged(int value)
@@ -248,63 +264,40 @@ internal sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var profile = new KeyboardProfile { Name = $"Profile {Profiles.Count + 1}", Layout = SelectedLayout.Name };
+        string name = NewProfileName.Trim();
+        if (name.Length == 0)
+        {
+            name = $"Profile {Profiles.Count + 1}";
+        }
+        if (Profiles.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            SettingsMessage = "Choose a profile name that is not already used.";
+            return;
+        }
+
+        var profile = new KeyboardProfile { Name = name, Layout = SelectedLayout.Name };
         _settings.Profiles.Add(profile);
         Profiles.Add(profile);
         SelectedProfile = profile;
+        NewProfileName = "";
+        SettingsMessage = $"Created {name}.";
     }
-
-    private bool CanToggleCapture() => _ready && !_closing;
 
     [RelayCommand(CanExecute = nameof(CanToggleCapture))]
     private async Task ToggleCaptureAsync()
     {
-        if (_hook is { } current)
-        {
-            current.Stop();
-            if (_capture is { } capture)
-            {
-                await capture;
-            }
-            return;
-        }
-
-        if (SelectedProfile is not { } profile)
-        {
-            return;
-        }
-
-        IsCapturing = true;
-        CaptureStatus = "Starting capture…";
-        try
-        {
-            await Task.Run(WritePending);
-            if (_closing)
-            {
-                IsCapturing = false;
-                return;
-            }
-
-            _engine = profile.CreateEngine();
-            var activity = new KeyboardActivity();
-            var hook = new LowLevelKeyboardHook(_engine, activity);
-            _hook = hook;
-            await hook.StartAsync();
-            if (_closing)
-            {
-                hook.Stop();
-            }
-            CaptureStatus = "Capture active";
-            _capture = CaptureAsync(hook, activity, profile.Id);
-        }
-        catch (Exception error)
+        _filterError = null;
+        IsArmed = !IsArmed;
+        if (!IsArmed)
         {
             _hook?.Stop();
-            _hook = null;
-            _engine = null;
-            IsCapturing = false;
-            CaptureStatus = $"Capture failed. {error.Message}";
         }
+        else if (GameBypassEnabled)
+        {
+            CheckForeground(force: true);
+        }
+
+        await ReconcileCaptureAsync();
     }
 
     private async Task CaptureAsync(LowLevelKeyboardHook hook, KeyboardActivity activity, string profileId)
@@ -328,7 +321,11 @@ internal sealed partial class MainViewModel : ObservableObject
                 } while (!stopped);
                 await activity.Intervals.Completion.ConfigureAwait(false);
             });
-            CaptureStatus = hook.EmergencyStopped ? "Emergency stop · capture off" : "Capture off";
+            if (hook.EmergencyStopped)
+            {
+                _filterError = "Emergency stop · paused";
+                IsArmed = false;
+            }
         }
         catch (Exception error)
         {
@@ -339,13 +336,16 @@ internal sealed partial class MainViewModel : ObservableObject
             {
                 _pending.Enqueue(tail);
             }
-            CaptureStatus = $"Capture stopped. {error.Message}";
+            _filterError = $"Filter paused. {error.Message}";
+            IsArmed = false;
         }
         finally
         {
             _hook = null;
+            _hookProfileId = null;
             _engine = null;
             IsCapturing = false;
+            UpdateCaptureStatus();
         }
     }
 
@@ -372,6 +372,11 @@ internal sealed partial class MainViewModel : ObservableObject
 
     private void ShowLive(TelemetryBatch batch)
     {
+        if (batch.ProfileId != SelectedProfile?.Id)
+        {
+            return;
+        }
+
         foreach (KeyInterval interval in batch.Intervals)
         {
             int milliseconds = Math.Clamp((int)Math.Round(ToMilliseconds(interval)), 0, MaximumThreshold);
@@ -550,12 +555,11 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         _closing = true;
         ToggleCaptureCommand.NotifyCanExecuteChanged();
-        await (ToggleCaptureCommand.ExecutionTask ?? Task.CompletedTask);
+        _foreground.Changed -= ForegroundChanged;
+        _foreground.Dispose();
         _hook?.Stop();
-        if (_capture is { } capture)
-        {
-            await capture;
-        }
+        await ReconcileCaptureAsync();
+        await (ToggleCaptureCommand.ExecutionTask ?? Task.CompletedTask);
         SaveSettings();
     }
 }

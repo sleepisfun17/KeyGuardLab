@@ -2,6 +2,7 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using KeyGuard.App.Models;
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
 
 namespace KeyGuard.App.ViewModels;
 

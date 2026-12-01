@@ -16,3 +16,12 @@ WM_KEYUP
 WM_SYSKEYDOWN
 WM_SYSKEYUP
 WM_APP
+SetWinEventHook
+UnhookWinEvent
+GetForegroundWindow
+GetWindowThreadProcessId
+OpenProcess
+QueryFullProcessImageNameW
+CloseHandle
+EVENT_SYSTEM_FOREGROUND
+WINEVENT_OUTOFCONTEXT

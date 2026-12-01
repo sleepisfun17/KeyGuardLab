@@ -1,4 +1,5 @@
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
 
 namespace KeyGuard.App.Models;
 
