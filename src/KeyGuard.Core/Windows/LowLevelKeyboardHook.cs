@@ -1,0 +1,276 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Threading.Channels;
+using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Telemetry;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
+using Windows.Win32.UI.WindowsAndMessaging;
+
+namespace KeyGuard.Core.Windows;
+
+/// <summary>Owns one hook session with exclusive use of its filter engine and one telemetry reader.</summary>
+public sealed class LowLevelKeyboardHook
+{
+    private const uint StopMessage = PInvoke.WM_APP + 1;
+
+    private readonly ChatterFilterEngine _engine;
+    private readonly DropOldestChannel<ChatterSample> _telemetry = new(1024);
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly object _threadIdGate = new();
+    private readonly Thread _thread;
+    private readonly HOOKPROC _callback;
+    private uint _threadId;
+    private int _started;
+    private int _stopping;
+    private bool _emergencyStopped;
+    private Modifiers _modifiers;
+    private Exception? _callbackFailure;
+
+    public LowLevelKeyboardHook(ChatterFilterEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        _engine = engine;
+        _callback = HandleKeyboard;
+        _thread = new Thread(Run)
+        {
+            Name = "KeyGuard keyboard hook",
+            IsBackground = true,
+            Priority = ThreadPriority.Highest
+        };
+        _thread.SetApartmentState(ApartmentState.STA);
+    }
+
+    public ChannelReader<ChatterSample> Telemetry => _telemetry.Reader;
+    public Task Stopped => _stopped.Task;
+    public bool EmergencyStopped => Volatile.Read(ref _emergencyStopped);
+
+    /// <summary>Starts this session. Create a new session to re-arm after stopping.</summary>
+    public Task StartAsync()
+    {
+        if (Interlocked.Exchange(ref _started, 1) != 0)
+        {
+            throw new InvalidOperationException("This hook session has already been started.");
+        }
+
+        try
+        {
+            _thread.Start();
+        }
+        catch (Exception error)
+        {
+            _telemetry.Writer.TryComplete(error);
+            _ready.TrySetException(error);
+            _stopped.TrySetResult();
+        }
+
+        return _ready.Task;
+    }
+
+    public void Stop()
+    {
+        Volatile.Write(ref _stopping, 1);
+        lock (_threadIdGate)
+        {
+            if (_threadId != 0)
+            {
+                PInvoke.PostThreadMessage(_threadId, StopMessage, default, default);
+            }
+        }
+    }
+
+    private void Run()
+    {
+        HHOOK hook = default;
+        Exception? failure = null;
+        AppDomain domain = AppDomain.CurrentDomain;
+        domain.ProcessExit += OnProcessExit;
+        domain.UnhandledException += OnUnhandledException;
+        try
+        {
+            // Ensure PostThreadMessage can reach this thread before publishing its ID.
+            PInvoke.PeekMessage(out _, default, 0, 0, PEEK_MESSAGE_REMOVE_TYPE.PM_NOREMOVE);
+            lock (_threadIdGate)
+            {
+                _threadId = PInvoke.GetCurrentThreadId();
+            }
+
+            if (Volatile.Read(ref _stopping) != 0)
+            {
+                return;
+            }
+
+            _engine.Reset();
+            HMODULE module = PInvoke.GetModuleHandle(default(PCWSTR));
+            if (module == default)
+            {
+                throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not get the hook host module.");
+            }
+
+            hook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _callback, (HINSTANCE)module, 0);
+            if (hook == default)
+            {
+                throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not install the keyboard hook.");
+            }
+
+            _ready.TrySetResult();
+            while (Volatile.Read(ref _stopping) == 0)
+            {
+                int result = PInvoke.GetMessage(out MSG message, default, 0, 0);
+                if (result == -1)
+                {
+                    throw new Win32Exception(Marshal.GetLastPInvokeError(), "The keyboard hook message pump failed.");
+                }
+
+                if (result == 0 || message.message == StopMessage)
+                {
+                    break;
+                }
+
+                PInvoke.DispatchMessage(in message);
+            }
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        finally
+        {
+            Volatile.Write(ref _stopping, 1);
+            failure ??= _callbackFailure;
+            if (hook != default && !PInvoke.UnhookWindowsHookEx(hook))
+            {
+                failure ??= new Win32Exception(Marshal.GetLastPInvokeError(), "Could not release the keyboard hook.");
+            }
+
+            lock (_threadIdGate)
+            {
+                _threadId = 0;
+            }
+
+            domain.ProcessExit -= OnProcessExit;
+            domain.UnhandledException -= OnUnhandledException;
+            _telemetry.Writer.TryComplete(failure);
+            if (failure is null)
+            {
+                _ready.TrySetCanceled();
+            }
+            else
+            {
+                _ready.TrySetException(failure);
+            }
+
+            _stopped.TrySetResult();
+        }
+    }
+
+    private unsafe LRESULT HandleKeyboard(int code, WPARAM message, LPARAM data)
+    {
+        try
+        {
+            if (code == PInvoke.HC_ACTION && data.Value != 0 && Volatile.Read(ref _stopping) == 0)
+            {
+                ref readonly KBDLLHOOKSTRUCT input = ref *(KBDLLHOOKSTRUCT*)data.Value;
+                if ((input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_INJECTED) == 0 && ShouldSuppress(message, in input))
+                {
+                    return (LRESULT)1;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            _callbackFailure = error;
+            DisarmOnHookThread();
+        }
+
+        return PInvoke.CallNextHookEx(default(HHOOK), code, message, data);
+    }
+
+    private bool ShouldSuppress(WPARAM message, in KBDLLHOOKSTRUCT input)
+    {
+        bool isDown = message.Value is PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN;
+        if (!isDown && message.Value is not (PInvoke.WM_KEYUP or PInvoke.WM_SYSKEYUP))
+        {
+            return false;
+        }
+
+        if (CheckEmergencyChord((VIRTUAL_KEY)input.vkCode, isDown) || input.scanCode > byte.MaxValue)
+        {
+            return false;
+        }
+
+        var key = new PhysicalKey(
+            (ushort)input.scanCode,
+            (input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_EXTENDED) != 0);
+        FilterDecision decision = _engine.Process(key, isDown);
+        if (decision.Chatter is { } chatter)
+        {
+            _telemetry.Writer.TryWrite(chatter);
+        }
+
+        return decision.Suppress;
+    }
+
+    private bool CheckEmergencyChord(VIRTUAL_KEY key, bool isDown)
+    {
+        Modifiers modifier = key switch
+        {
+            VIRTUAL_KEY.VK_CONTROL or VIRTUAL_KEY.VK_LCONTROL => Modifiers.LeftControl,
+            VIRTUAL_KEY.VK_RCONTROL => Modifiers.RightControl,
+            VIRTUAL_KEY.VK_MENU or VIRTUAL_KEY.VK_LMENU => Modifiers.LeftAlt,
+            VIRTUAL_KEY.VK_RMENU => Modifiers.RightAlt,
+            VIRTUAL_KEY.VK_SHIFT or VIRTUAL_KEY.VK_LSHIFT => Modifiers.LeftShift,
+            VIRTUAL_KEY.VK_RSHIFT => Modifiers.RightShift,
+            _ => Modifiers.None
+        };
+
+        _modifiers = isDown ? _modifiers | modifier : _modifiers & ~modifier;
+        if (key != VIRTUAL_KEY.VK_F10 || !isDown ||
+            (_modifiers & Modifiers.Control) == 0 ||
+            (_modifiers & Modifiers.Alt) == 0 ||
+            (_modifiers & Modifiers.Shift) == 0)
+        {
+            return false;
+        }
+
+        Volatile.Write(ref _emergencyStopped, true);
+        DisarmOnHookThread();
+        return true;
+    }
+
+    private void DisarmOnHookThread()
+    {
+        Volatile.Write(ref _stopping, 1);
+        PInvoke.PostQuitMessage(0);
+    }
+
+    private void OnProcessExit(object? sender, EventArgs args) => StopOnHostExit();
+
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args) => StopOnHostExit();
+
+    private void StopOnHostExit()
+    {
+        Stop();
+        if (Thread.CurrentThread != _thread)
+        {
+            _thread.Join(TimeSpan.FromMilliseconds(250));
+        }
+    }
+
+    [Flags]
+    private enum Modifiers : byte
+    {
+        None = 0,
+        LeftControl = 1 << 0,
+        RightControl = 1 << 1,
+        LeftAlt = 1 << 2,
+        RightAlt = 1 << 3,
+        LeftShift = 1 << 4,
+        RightShift = 1 << 5,
+        Control = LeftControl | RightControl,
+        Alt = LeftAlt | RightAlt,
+        Shift = LeftShift | RightShift
+    }
+}
