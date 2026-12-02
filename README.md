@@ -12,6 +12,16 @@ On Windows, install a .NET 10 SDK that satisfies [global.json](global.json). Fro
 
 The script creates or refreshes **KeyGuard Lab.lnk** in the repository root. It points to the self-contained executable at `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish/KeyGuard.App.exe`. You can copy that EXE to another Windows x64 PC and run it without installing .NET there. Use **Exit** in the tray menu before republishing over a running copy.
 
+### Build the beta installer
+
+On the build PC, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) and run this command from the repository root. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
+
+```powershell
+.\installer\build-installer.ps1 -Version 0.1.0-beta.1
+```
+
+The installer is `installer/bin/KeyGuardLab-0.1.0-beta.1-win-x64-setup.exe`. It installs KeyGuard Lab for the current Windows user and adds a Start menu shortcut. Testers can uninstall it from Windows Settings. Profiles and switch history stay in `%LOCALAPPDATA%\KeyGuardLab`.
+
 ## Diagnose a key and set debounce
 
 1. Open KeyGuard Lab, choose a profile such as **Typing**, and click **Resume filter**. Each launch starts paused.
