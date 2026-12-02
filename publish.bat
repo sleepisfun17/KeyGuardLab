@@ -16,7 +16,23 @@ if not exist "%publish_dir%\KeyGuard.App.exe" (
     goto finish
 )
 
-for %%F in ("%publish_dir%\KeyGuard.App.exe") do echo Published: %%~fF
+for %%F in ("%publish_dir%\KeyGuard.App.exe") do set "KEYGUARD_PUBLISHED_EXE=%%~fF"
+set "KEYGUARD_PUBLISH_SHORTCUT=%~dp0KeyGuard Lab.lnk"
+powershell.exe -NoProfile -NonInteractive -Command ^
+    "$ErrorActionPreference = 'Stop';" ^
+    "$shell = New-Object -ComObject WScript.Shell;" ^
+    "$shortcut = $shell.CreateShortcut($env:KEYGUARD_PUBLISH_SHORTCUT);" ^
+    "$shortcut.TargetPath = $env:KEYGUARD_PUBLISHED_EXE;" ^
+    "$shortcut.WorkingDirectory = [IO.Path]::GetDirectoryName($shortcut.TargetPath);" ^
+    "$shortcut.Save()"
+set "publish_exit=%errorlevel%"
+if not "%publish_exit%"=="0" (
+    echo Published the executable, but shortcut creation failed. 1>&2
+    goto finish
+)
+
+echo Published: "%KEYGUARD_PUBLISHED_EXE%"
+echo Shortcut: "%KEYGUARD_PUBLISH_SHORTCUT%"
 
 :finish
 popd
