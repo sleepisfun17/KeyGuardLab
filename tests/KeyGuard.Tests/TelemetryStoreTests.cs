@@ -15,6 +15,67 @@ public sealed class TelemetryStoreTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("KeyGuard-Tests-");
 
     [Fact]
+    public void SuggestionsUseAllSavedShortIntervalsEvenBeforeAnyPressIsBlocked()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("earlier", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 9, 0), new(E, 4, 0)],
+            [.. Enumerable.Repeat(Interval(S, 20), 9), .. Enumerable.Repeat(Interval(E, 35), 4)]));
+        store.Append(new TelemetryBatch("newer", "typing", DateTimeOffset.UnixEpoch.AddDays(1),
+            [new(S, 1, 0), new(E, 1, 0)], [Interval(S, 35), Interval(E, 36)]));
+        store.Append(new TelemetryBatch("gaming", "gaming", DateTimeOffset.UnixEpoch,
+            [new(E, 5, 0)], Enumerable.Repeat(Interval(E, 8), 5).ToArray()));
+
+        KeyValuePair<PhysicalKey, DebounceSuggestion> typing = Assert.Single(store.ReadSuggestions("typing"));
+        Assert.Equal(S, typing.Key);
+        Assert.Equal(new DebounceSuggestion(20, 10), typing.Value);
+        Assert.Equal(24, typing.Value.IncreaseFrom(0));
+        Assert.Equal(24, typing.Value.IncreaseFrom(23));
+        Assert.Null(typing.Value.IncreaseFrom(24));
+        Assert.Null(typing.Value.IncreaseFrom(40));
+
+        KeyValuePair<PhysicalKey, DebounceSuggestion> gaming = Assert.Single(store.ReadSuggestions("gaming"));
+        Assert.Equal(E, gaming.Key);
+        Assert.Equal(new DebounceSuggestion(8, 5), gaming.Value);
+    }
+
+    [Fact]
+    public void ResetOnlyChangesTheSelectedKeysSuggestionBaselineAndKeepsHistory()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("old-typing", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 5, 1), new(E, 5, 0)],
+            [Interval(S, 20, blocked: true), .. Enumerable.Repeat(Interval(S, 20), 4), .. Enumerable.Repeat(Interval(E, 8), 5)]));
+        store.Append(new TelemetryBatch("old-gaming", "gaming", DateTimeOffset.UnixEpoch,
+            [new(S, 5, 0)], Enumerable.Repeat(Interval(S, 25), 5).ToArray()));
+        Assert.Equal(new DebounceSuggestion(20, 5), store.ReadSuggestions("typing")[S]);
+
+        store.ResetSuggestion("typing", S);
+
+        var reopened = new TelemetryStore(_directory.FullName);
+        reopened.Initialize();
+        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+        Assert.Equal(new KeyTotals(5, 1), reopened.ReadTotals("typing", since: null)[S]);
+        Assert.Equal(5, reopened.ReadIntervalCounts("typing", S)[20]);
+        Assert.Equal(new DebounceSuggestion(8, 5), reopened.ReadSuggestions("typing")[E]);
+        Assert.Equal(new DebounceSuggestion(25, 5), reopened.ReadSuggestions("gaming")[S]);
+
+        reopened.Append(new TelemetryBatch("fresh-four", "typing", DateTimeOffset.UnixEpoch.AddSeconds(1),
+            [new(S, 4, 0)], Enumerable.Repeat(Interval(S, 12), 4).ToArray()));
+        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+        reopened.Append(new TelemetryBatch("fresh-fifth", "typing", DateTimeOffset.UnixEpoch.AddSeconds(2),
+            [new(S, 1, 0)], [Interval(S, 12)]));
+        Assert.Equal(new DebounceSuggestion(12, 5), reopened.ReadSuggestions("typing")[S]);
+        Assert.Equal(10, reopened.ReadIntervalCounts("typing", S).Sum());
+
+        reopened.ResetSuggestion("typing", S);
+        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+        Assert.Equal(10, reopened.ReadIntervalCounts("typing", S).Sum());
+    }
+
+    [Fact]
     public void IntervalCountsSurviveReopenAndBatchRetryByKeyAndProfile()
     {
         var store = new TelemetryStore(_directory.FullName);

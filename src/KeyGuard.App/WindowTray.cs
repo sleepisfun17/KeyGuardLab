@@ -15,6 +15,7 @@ internal sealed class WindowTray : IDisposable
     private readonly NotifyIcon _icon;
     private readonly MenuItem _toggle;
     private readonly MenuItem _profiles;
+    private readonly MenuItem _overlay;
 
     public WindowTray(MainViewModel viewModel, Action showWindow, Action exit)
     {
@@ -24,11 +25,13 @@ internal sealed class WindowTray : IDisposable
         open.Click += (_, _) => showWindow();
         _toggle = new MenuItem { Command = viewModel.ToggleCaptureCommand };
         _profiles = new MenuItem { Header = "Switch Profile" };
+        _overlay = new MenuItem { Header = "Keyboard Overlay", IsCheckable = true, Command = viewModel.ToggleKeyboardOverlayCommand };
         var quit = new MenuItem { Header = "Exit" };
         quit.Click += (_, _) => exit();
         menu.Items.Add(open);
         menu.Items.Add(_toggle);
         menu.Items.Add(_profiles);
+        menu.Items.Add(_overlay);
         menu.Items.Add(new Separator());
         menu.Items.Add(quit);
         menu.Opened += (_, _) => PopulateMenu();
@@ -43,6 +46,7 @@ internal sealed class WindowTray : IDisposable
     private void PopulateMenu()
     {
         _toggle.Header = _viewModel.CaptureAction;
+        _overlay.IsChecked = _viewModel.KeyboardOverlayEnabled;
         _profiles.IsEnabled = _viewModel.CanChangeProfile;
         _profiles.Items.Clear();
         foreach (KeyboardProfile profile in _viewModel.Profiles)

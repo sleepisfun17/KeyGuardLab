@@ -17,6 +17,7 @@ public partial class MainWindow : FluentWindow
     private readonly double _normalMinWidth;
     private readonly double _normalMinHeight;
     private WindowTray? _tray;
+    private KeyboardOverlayWindow? _keyboardOverlay;
     private nint _windowHandle;
     private bool _placementReady;
     private bool _adjustingPlacement;
@@ -41,7 +42,12 @@ public partial class MainWindow : FluentWindow
         }
         _viewModel = new MainViewModel(App.DataDirectory);
         DataContext = _viewModel;
-        LocationChanged += (_, _) => RememberWindowPlacement();
+        _viewModel.PropertyChanged += OnOverlaySettingsChanged;
+        LocationChanged += (_, _) =>
+        {
+            RememberWindowPlacement();
+            UpdateOverlayLayout();
+        };
         SizeChanged += (_, _) => RememberWindowPlacement();
         IsVisibleChanged += (_, _) => _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
     }
@@ -135,6 +141,7 @@ public partial class MainWindow : FluentWindow
         if (!_closing)
         {
             _closing = true;
+            CloseOverlay();
             await _viewModel.CloseAsync();
             _tray?.Dispose();
             _canClose = true;
@@ -145,6 +152,7 @@ public partial class MainWindow : FluentWindow
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _viewModel.PropertyChanged -= OnOverlaySettingsChanged;
         base.OnClosed(e);
     }
 
@@ -199,7 +207,66 @@ public partial class MainWindow : FluentWindow
             {
                 RestoreWindowPlacement(restoreMaximized: false);
             }
+            UpdateOverlayLayout();
         });
+    }
+
+    private void OnOverlaySettingsChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (_closing || args.PropertyName is not (nameof(MainViewModel.KeyboardOverlayEnabled) or
+            nameof(MainViewModel.OverlayRecordingMode) or nameof(MainViewModel.OverlayOpacity) or
+            nameof(MainViewModel.OverlayWidth) or nameof(MainViewModel.OverlayCorner) or nameof(MainViewModel.SelectedLayout) or
+            nameof(MainViewModel.Activity)))
+        {
+            return;
+        }
+
+        if (!_viewModel.KeyboardOverlayEnabled)
+        {
+            CloseOverlay();
+            return;
+        }
+
+        if (_keyboardOverlay?.RecordingMode != _viewModel.OverlayRecordingMode)
+        {
+            CloseOverlay();
+            var overlay = new KeyboardOverlayWindow(_viewModel.OverlayRecordingMode);
+            _keyboardOverlay = overlay;
+            overlay.SetFilterActivity(_viewModel.Activity);
+            overlay.Closed += (_, _) =>
+            {
+                if (_keyboardOverlay == overlay)
+                {
+                    _keyboardOverlay = null;
+                    _viewModel.KeyboardOverlayEnabled = false;
+                }
+            };
+            UpdateOverlayLayout();
+            overlay.Show();
+            if (!overlay.ReceivesInput)
+            {
+                _viewModel.KeyboardOverlayEnabled = false;
+                _viewModel.SettingsMessage = "The keyboard overlay could not read input.";
+            }
+        }
+        else
+        {
+            _keyboardOverlay.SetFilterActivity(_viewModel.Activity);
+            UpdateOverlayLayout();
+        }
+    }
+
+    private void UpdateOverlayLayout()
+    {
+        _keyboardOverlay?.UpdateLayout(_viewModel.SelectedLayout, DesktopWindows.GetWindowMonitor(_windowHandle),
+            _viewModel.OverlayCorner, _viewModel.OverlayWidth, _viewModel.OverlayOpacity);
+    }
+
+    private void CloseOverlay()
+    {
+        KeyboardOverlayWindow? overlay = _keyboardOverlay;
+        _keyboardOverlay = null;
+        overlay?.Close();
     }
 
     private void RestoreWindowPlacement(bool restoreMaximized)

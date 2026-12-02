@@ -7,6 +7,29 @@ namespace KeyGuard.Tests;
 public sealed class KeyboardActivityTests
 {
     [Fact]
+    public void NumpadAndNavigationKeepSeparateHeldStatesAndCounts()
+    {
+        var numpad = new PhysicalKey(0x48);
+        var arrow = new PhysicalKey(0x48, IsExtended: true);
+        var activity = new KeyboardActivity { TrackRecentPresses = true };
+
+        activity.Observe(numpad, isDown: true, chatter: null);
+        Assert.True(activity.IsKeyDown(numpad));
+        Assert.False(activity.IsKeyDown(arrow));
+        Assert.True(activity.WasPressedAfter(numpad, 0));
+        Assert.False(activity.WasPressedAfter(arrow, 0));
+
+        activity.Observe(arrow, isDown: true, chatter: null);
+        activity.Observe(numpad, isDown: false, chatter: null);
+        Assert.False(activity.IsKeyDown(numpad));
+        Assert.True(activity.IsKeyDown(arrow));
+
+        activity.ResetPressState();
+        Assert.False(activity.IsKeyDown(arrow));
+        Assert.Equal([new KeyPressCounts(numpad, 1, 0), new KeyPressCounts(arrow, 1, 0)], activity.DrainCounts());
+    }
+
+    [Fact]
     public void RecentPressTrackingIsOptionalAndIndependentOfTelemetryCounts()
     {
         var key = new PhysicalKey(0x1E);

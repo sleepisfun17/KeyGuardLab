@@ -7,6 +7,7 @@
     <SolidColorBrush x:Key="TextBrush" Color="#F2F5FC" />
     <SolidColorBrush x:Key="MutedBrush" Color="#A6B2CA" />
     <SolidColorBrush x:Key="AccentBrush" Color="#82E0CB" />
+    <SolidColorBrush x:Key="DebounceSuggestionBrush" Color="#FFCA72" />
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
 
@@ -76,6 +77,10 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="#D0DFFF" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding HasDebounceSuggestion}" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource DebounceSuggestionBrush}" />
+                            <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding Selected}" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />

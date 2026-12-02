@@ -182,7 +182,13 @@ internal sealed partial class MainViewModel
                 return;
             }
 
-            await Task.Run(WritePending);
+            await Task.Run(() =>
+            {
+                lock (_ingestGate)
+                {
+                    WritePending();
+                }
+            });
             if (!WantsHook() || SelectedProfile is not KeyboardProfile profile)
             {
                 UpdateCaptureStatus();
@@ -191,7 +197,7 @@ internal sealed partial class MainViewModel
 
             _engine = profile.CreateEngine();
             var activity = new KeyboardActivity();
-            _activity = activity;
+            Activity = activity;
             var hook = new LowLevelKeyboardHook(_engine, activity, GameBypassEnabled);
             _hook = hook;
             _hookProfileId = profile.Id;
@@ -215,7 +221,7 @@ internal sealed partial class MainViewModel
                 await failed.Stopped;
             }
             _hook = null;
-            _activity = null;
+            Activity = null;
             _hookProfileId = null;
             _engine = null;
             IsCapturing = false;

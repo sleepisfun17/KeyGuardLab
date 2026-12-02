@@ -9,6 +9,7 @@ internal sealed partial class MainViewModel
 {
     private static readonly long KeyHighlightTicks = Stopwatch.Frequency * 120 / 1000;
     private readonly DispatcherTimer _keyHighlightTimer;
+    [ObservableProperty]
     private KeyboardActivity? _activity;
     private bool _keyboardVisible;
     private long _highlightStartedAfter;
@@ -33,12 +34,14 @@ internal sealed partial class MainViewModel
         UpdateHighlightTracking();
     }
 
+    partial void OnActivityChanged(KeyboardActivity? value) => UpdateHighlightTracking();
+
     private void UpdateHighlightTracking()
     {
-        bool enabled = _keyboardVisible && HighlightPressedKeys && IsCapturing && WantsHook() && _activity is not null;
-        if (_activity is { } activity)
+        bool enabled = _keyboardVisible && HighlightPressedKeys && IsCapturing && WantsHook() && Activity is not null;
+        if (Activity is { } activity)
         {
-            activity.TrackRecentPresses = enabled;
+            activity.TrackRecentPresses = enabled || (KeyboardOverlayEnabled && !_closing);
         }
 
         if (enabled && !_keyHighlightTimer.IsEnabled)
@@ -61,7 +64,7 @@ internal sealed partial class MainViewModel
         long since = Math.Max(_highlightStartedAfter, Stopwatch.GetTimestamp() - KeyHighlightTicks);
         foreach (KeyTile tile in Keys)
         {
-            tile.IsHighlighted = tile.Geometry.Key is { } key && _activity?.WasPressedAfter(key, since) == true;
+            tile.IsHighlighted = tile.Geometry.Key is { } key && Activity?.WasPressedAfter(key, since) == true;
         }
     }
 }

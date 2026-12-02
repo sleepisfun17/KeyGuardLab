@@ -23,7 +23,9 @@ The built-in profiles start with 0 ms debounce. At 0 ms, the running app counts 
 
 The heatmap briefly highlights each detected press while capture is active. Turn this effect off under **Settings → General → Highlight key presses on the heatmap**.
 
-Auto-Detect uses saved samples for the selected key and profile across sessions. It starts suggesting a threshold once it has at least five intervals of 35 ms or less. The histogram uses all saved intervals for that key and profile, even when the heatmap shows a shorter date range.
+Auto-Detect uses saved samples for the selected key and profile across sessions. It starts suggesting a threshold once it has at least five intervals of 35 ms or less. An amber marker on a key means it has an unapplied suggestion, even at 0 ms. Hover over the key for the suggested value or click it to review and apply the value. The histogram uses all saved intervals, even when the heatmap shows blocked counts for a shorter date range.
+
+If a rapid-tapping test skewed a suggestion, select that key and choose **Reset Auto-Detect**. Future suggestions for that key in the active profile will use new samples. The histogram, press counts, blocked counts, and applied debounce setting are preserved. To collect fresh samples, tap with one finger and leave a pause between deliberate presses.
 
 ## Tray, startup, and games
 
@@ -39,6 +41,15 @@ Auto-Detect uses saved samples for the selected key and profile across sessions.
 Run KeyGuard Lab on the PC your physical keyboard is plugged into. Leave **Settings → Remote Desktop → Re-arm filter for Remote Desktop Connection** enabled when using the classic Windows RDP client (`mstsc.exe`). KeyGuard re-arms its hook when the client gains focus so it can filter before the client forwards input.
 
 The full-screen setup was verified with remote **Alt+Tab** enabled. To check your own connection, resume filtering, switch into RDP, tap a key in a scratch field, and check that its **Presses** counter rises. You can use the same local profile for different destinations reached through this client. Other Remote Desktop clients can handle keyboard input differently.
+
+## Keyboard overlay and recording
+
+Enable **Settings → Keyboard overlay → Show keyboard overlay**, or toggle it from the tray. The overlay follows the active ANSI layout and uses the display that contains the main window. Set its size, corner, and desktop opacity in Settings. The transparent desktop overlay is click-through and works best over windowed or borderless games.
+
+The overlay highlights held keys and briefly flashes quick taps. While the filter runs, the overlay displays the same key events that feed KeyGuard's counts. While filtering is paused or Game Auto-Bypass is active, a separate passive input feed drives the overlay without saving those presses. Hide the overlay before typing anything you want to keep out of a stream or recording.
+
+- **Display capture** captures the overlay as it appears on your display. Leave **Solid background for recording** off.
+- **OBS Game Capture** captures the game. Turn on **Solid background for recording**, then add **Window Capture** for **KeyGuard Keyboard Overlay** above the Game Capture source. Add a **Color Key** filter using magenta (`#FF00FF`) and adjust the filter’s opacity. Keep the overlay window open while recording. Other apps with window capture and color keying can use the same approach.
 
 ## Profiles and history
 

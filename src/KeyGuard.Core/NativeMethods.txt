@@ -35,3 +35,15 @@ SetWindowPos
 IsIconic
 IsZoomed
 ShowWindow
+GetWindowLongPtrW
+SetWindowLongPtrW
+WINDOW_EX_STYLE
+RegisterRawInputDevices
+GetRawInputData
+RAWINPUT
+RID_DEVICE_INFO_TYPE
+WM_INPUT
+WM_INPUT_DEVICE_CHANGE
+RI_KEY_BREAK
+RI_KEY_E0
+RI_KEY_E1

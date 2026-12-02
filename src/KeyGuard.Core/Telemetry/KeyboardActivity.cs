@@ -26,6 +26,9 @@ public sealed class KeyboardActivity
     public bool WasPressedAfter(PhysicalKey key, long timestamp) =>
         key.IsSupported && Volatile.Read(ref _keys[key.Index].VisualPressTimestamp) > timestamp;
 
+    public bool IsKeyDown(PhysicalKey key) =>
+        key.IsSupported && Volatile.Read(ref _keys[key.Index].IsDown);
+
     internal void Observe(PhysicalKey key, bool isDown, ChatterSample? chatter)
     {
         if (!key.IsSupported)
@@ -38,7 +41,7 @@ public sealed class KeyboardActivity
         {
             if (state.IsDown)
             {
-                state.IsDown = false;
+                Volatile.Write(ref state.IsDown, false);
                 state.Release = Stopwatch.GetTimestamp();
                 state.HasRelease = true;
             }
@@ -51,7 +54,7 @@ public sealed class KeyboardActivity
             return;
         }
 
-        state.IsDown = true;
+        Volatile.Write(ref state.IsDown, true);
         if (Volatile.Read(ref _trackRecentPresses))
         {
             Volatile.Write(ref state.VisualPressTimestamp, Stopwatch.GetTimestamp());
@@ -97,7 +100,7 @@ public sealed class KeyboardActivity
     {
         foreach (ref KeyState state in _keys.AsSpan())
         {
-            state.IsDown = false;
+            Volatile.Write(ref state.IsDown, false);
             state.HasRelease = false;
         }
     }

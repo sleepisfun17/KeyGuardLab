@@ -117,6 +117,9 @@
                                                     <Grid>
                                                         <TextBlock Text="{Binding Geometry.Label}" VerticalAlignment="Top"
                                                                    Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="SemiBold" />
+                                                        <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                                 Margin="0,0,0,1" Fill="{StaticResource DebounceSuggestionBrush}"
+                                                                 Visibility="{Binding HasDebounceSuggestion, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
                                                                    VerticalAlignment="Bottom" FontSize="11" Foreground="#F0F5FF" />
                                                     </Grid>
@@ -137,7 +140,9 @@
                                 <Border Width="12" Height="12" CornerRadius="3" Background="#8B4E3A" Margin="0,3,4,0" />
                                 <TextBlock Text="20–49" Style="{StaticResource Caption}" Margin="0,1,11,0" />
                                 <Border Width="12" Height="12" CornerRadius="3" Background="#AF4D4B" Margin="0,3,4,0" />
-                                <TextBlock Text="50+" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                <TextBlock Text="50+" Style="{StaticResource Caption}" Margin="0,1,16,0" />
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />
+                                <TextBlock Text="Suggested debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>
@@ -300,9 +305,14 @@
                                 <TextBlock Text="Auto-Detect Assistant" Foreground="{StaticResource AccentBrush}" FontSize="13" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Suggestion}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" FontSize="12"
                                            Margin="0,4,0,0" AutomationProperties.AutomationId="AssistantSuggestion" />
-                                <ui:Button Content="Apply suggestion" Command="{Binding ApplySuggestionCommand}"
-                                           AutomationProperties.AutomationId="ApplySuggestion" Margin="0,7,0,0" Padding="8,4"
-                                           Visibility="{Binding HasSuggestion, Converter={StaticResource BooleanVisibility}}" />
+                                <WrapPanel Margin="0,7,0,0">
+                                    <ui:Button Content="Apply suggestion" Command="{Binding ApplySuggestionCommand}"
+                                               AutomationProperties.AutomationId="ApplySuggestion" Margin="0,0,6,4" Padding="8,4"
+                                               Visibility="{Binding HasSuggestion, Converter={StaticResource BooleanVisibility}}" />
+                                    <ui:Button Content="Reset Auto-Detect" Command="{Binding ResetAutoDetectCommand}"
+                                               AutomationProperties.AutomationId="ResetAutoDetect" Margin="0,0,0,4" Padding="8,4"
+                                               ToolTip="Start a fresh recommendation for this key and keep its saved history and debounce setting." />
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

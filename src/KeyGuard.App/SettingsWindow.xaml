@@ -33,6 +33,35 @@
 
                 <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
                     <StackPanel>
+                        <TextBlock Text="Keyboard overlay" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Show keyboard overlay" Margin="0,8,0,0"
+                                  IsChecked="{Binding KeyboardOverlayEnabled}" AutomationProperties.AutomationId="KeyboardOverlayEnabled" />
+                        <DockPanel Margin="0,9,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding OverlayOpacity, StringFormat={}{0}%}"
+                                       Style="{StaticResource Caption}" />
+                            <TextBlock Text="Desktop opacity" />
+                        </DockPanel>
+                        <Slider Minimum="15" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayOpacity, Mode=TwoWay}" IsEnabled="{Binding OverlayOpacityAvailable}"
+                                AutomationProperties.Name="Desktop opacity" AutomationProperties.AutomationId="OverlayOpacity" />
+                        <TextBlock Text="Overlay size" Margin="0,7,0,0" />
+                        <Slider Minimum="300" Maximum="1000" TickFrequency="20" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayWidth, Mode=TwoWay}"
+                                AutomationProperties.Name="Overlay size" AutomationProperties.AutomationId="OverlayWidth" />
+                        <DockPanel Margin="0,7,0,0" LastChildFill="False">
+                            <TextBlock Text="Position" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <ComboBox MinWidth="130" ItemsSource="{Binding OverlayCorners}" SelectedItem="{Binding OverlayCorner}"
+                                      AutomationProperties.Name="Overlay position" AutomationProperties.AutomationId="OverlayCorner" />
+                        </DockPanel>
+                        <CheckBox Content="Solid background for recording" Margin="0,9,0,0"
+                                  IsChecked="{Binding OverlayRecordingMode}" AutomationProperties.AutomationId="OverlayRecordingMode" />
+                        <TextBlock Text="In OBS, capture the overlay window and key out magenta. Set the recording opacity in OBS."
+                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                    <StackPanel>
                         <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
                         <DockPanel Margin="0,8,0,0">
                             <ui:Button DockPanel.Dock="Right" Content="Create profile" Command="{Binding AddProfileCommand}"

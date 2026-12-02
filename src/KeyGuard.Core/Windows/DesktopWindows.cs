@@ -38,6 +38,14 @@ public static class DesktopWindows
 
     public static void RestoreWindow(nint window) => PInvoke.ShowWindow((HWND)window, SHOW_WINDOW_CMD.SW_RESTORE);
 
+    public static void MakeClickThrough(nint window)
+    {
+        var handle = (HWND)window;
+        nint style = PInvoke.GetWindowLongPtr(handle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        PInvoke.SetWindowLongPtr(handle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE,
+            style | (nint)(WINDOW_EX_STYLE.WS_EX_TRANSPARENT | WINDOW_EX_STYLE.WS_EX_NOACTIVATE));
+    }
+
     public static void MoveWindow(nint window, DesktopBounds bounds) =>
         PInvoke.SetWindowPos((HWND)window, default, bounds.Left, bounds.Top, bounds.Width, bounds.Height,
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER);

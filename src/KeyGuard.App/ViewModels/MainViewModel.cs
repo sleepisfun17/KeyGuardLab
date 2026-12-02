@@ -22,9 +22,11 @@ internal sealed partial class MainViewModel : ObservableObject
     private readonly TelemetryStore _store;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _saveTimer;
+    private readonly object _ingestGate = new();
     private readonly Queue<TelemetryBatch> _pending = new();
     private AppSettings _settings = new();
     private Dictionary<PhysicalKey, KeyTotals> _totals = [];
+    private Dictionary<PhysicalKey, DebounceSuggestion> _suggestions = [];
     private long[] _intervalSamples = [];
     private ChatterFilterEngine? _engine;
     private LowLevelKeyboardHook? _hook;
@@ -35,6 +37,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private bool _readingThreshold;
     private bool _settingsDirty;
     private int? _suggestedThreshold;
+    private (string ProfileId, PhysicalKey Key)? _lastSuggestionReset;
 
     public MainViewModel(string directory)
     {
@@ -165,6 +168,7 @@ internal sealed partial class MainViewModel : ObservableObject
         InitializeOptions();
         OnPropertyChanged(nameof(CanChangeProfile));
         ToggleCaptureCommand.NotifyCanExecuteChanged();
+        ResetAutoDetectCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnSelectedLayoutChanged(KeyboardLayout value)
@@ -203,6 +207,7 @@ internal sealed partial class MainViewModel : ObservableObject
             _hook?.Stop();
         }
         _intervalSamples = [];
+        _suggestions = [];
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
         LiveFeed.Clear();
         OnPropertyChanged(nameof(HasLiveFeed));
@@ -222,6 +227,7 @@ internal sealed partial class MainViewModel : ObservableObject
             _engine?.SetThreshold(SelectedKey, value);
             HasOverride = true;
             ScheduleSave();
+            RefreshKeySuggestions();
             RefreshHistogram();
         }
     }
@@ -261,6 +267,7 @@ internal sealed partial class MainViewModel : ObservableObject
         profile.KeyThresholdsMs.Remove(KeyAddress.Format(SelectedKey));
         _engine?.SetThreshold(SelectedKey, profile.DefaultThresholdMs);
         ReadThreshold();
+        RefreshKeySuggestions();
         RefreshHistogram();
         ScheduleSave();
     }
@@ -271,6 +278,73 @@ internal sealed partial class MainViewModel : ObservableObject
         if (_suggestedThreshold is int milliseconds)
         {
             Threshold = milliseconds;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeProfile))]
+    private async Task ResetAutoDetectAsync()
+    {
+        if (!CanChangeProfile || SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
+        PhysicalKey key = SelectedKey;
+        TelemetryBatch? flushed;
+        await _captureGate.WaitAsync();
+        try
+        {
+            if (_closing)
+            {
+                return;
+            }
+
+            KeyboardActivity? activity = Activity;
+            string? activityProfileId = _hookProfileId;
+            flushed = await Task.Run(() =>
+            {
+                lock (_ingestGate)
+                {
+                    // Save input already waiting for the next capture batch before taking the baseline.
+                    TelemetryBatch? batch = activity is not null && activityProfileId is not null
+                        ? QueueActivity(activity, activityProfileId)
+                        : null;
+                    WritePending();
+                    _store.ResetSuggestion(profile.Id, key);
+                    return batch;
+                }
+            });
+        }
+        catch (SqliteException error)
+        {
+            StorageStatus = $"Auto-Detect could not reset. {error.Message}";
+            return;
+        }
+        finally
+        {
+            _captureGate.Release();
+        }
+
+        if (_closing)
+        {
+            return;
+        }
+
+        _lastSuggestionReset = (profile.Id, key);
+        if (SelectedProfile?.Id == profile.Id)
+        {
+            _suggestions.Remove(key);
+            RefreshKeySuggestions();
+            RefreshHistogram();
+        }
+
+        if (flushed is not null && flushed.ProfileId == SelectedProfile?.Id)
+        {
+            ShowLive(flushed);
+        }
+        else
+        {
+            await RefreshHistoryAsync();
         }
     }
 
@@ -334,11 +408,17 @@ internal sealed partial class MainViewModel : ObservableObject
                 {
                     await Task.WhenAny(hook.Stopped, Task.Delay(320)).ConfigureAwait(false);
                     stopped = hook.Stopped.IsCompleted;
-                    TelemetryBatch batch = Drain(activity, profileId);
-                    if (batch.Counts.Count > 0 || batch.Intervals.Count > 0)
+                    TelemetryBatch? batch;
+                    lock (_ingestGate)
                     {
-                        _pending.Enqueue(batch);
-                        WritePending();
+                        batch = QueueActivity(activity, profileId);
+                        if (batch is not null)
+                        {
+                            WritePending();
+                        }
+                    }
+                    if (batch is not null)
+                    {
                         await _dispatcher.InvokeAsync(() => ShowLive(batch));
                     }
                 } while (!stopped);
@@ -354,10 +434,9 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             hook.Stop();
             await hook.Stopped;
-            TelemetryBatch tail = Drain(activity, profileId);
-            if (tail.Counts.Count > 0 || tail.Intervals.Count > 0)
+            lock (_ingestGate)
             {
-                _pending.Enqueue(tail);
+                QueueActivity(activity, profileId);
             }
             _filterError = $"Filter paused. {error.Message}";
             IsArmed = false;
@@ -365,7 +444,7 @@ internal sealed partial class MainViewModel : ObservableObject
         finally
         {
             _hook = null;
-            _activity = null;
+            Activity = null;
             _hookProfileId = null;
             _engine = null;
             IsCapturing = false;
@@ -373,7 +452,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private static TelemetryBatch Drain(KeyboardActivity activity, string profileId)
+    private TelemetryBatch? QueueActivity(KeyboardActivity activity, string profileId)
     {
         var intervals = new List<KeyInterval>();
         while (activity.Intervals.TryRead(out KeyInterval interval))
@@ -381,8 +460,15 @@ internal sealed partial class MainViewModel : ObservableObject
             intervals.Add(interval);
         }
 
-        return new TelemetryBatch(Guid.NewGuid().ToString("N"), profileId, DateTimeOffset.UtcNow,
-            activity.DrainCounts(), intervals);
+        IReadOnlyList<KeyPressCounts> counts = activity.DrainCounts();
+        if (counts.Count == 0 && intervals.Count == 0)
+        {
+            return null;
+        }
+
+        var batch = new TelemetryBatch(Guid.NewGuid().ToString("N"), profileId, DateTimeOffset.UtcNow, counts, intervals);
+        _pending.Enqueue(batch);
+        return batch;
     }
 
     private void WritePending()
@@ -429,12 +515,13 @@ internal sealed partial class MainViewModel : ObservableObject
         PhysicalKey key = SelectedKey;
         try
         {
-            var (totals, samples) = await Task.Run(() =>
-                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key)));
+            var (totals, samples, suggestions) = await Task.Run(() =>
+                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key), _store.ReadSuggestions(profile.Id)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
                 _intervalSamples = samples;
+                _suggestions = suggestions;
                 RefreshDisplay();
             }
         }
@@ -467,6 +554,7 @@ internal sealed partial class MainViewModel : ObservableObject
             tile.Selected = tile.Geometry.Key == SelectedKey;
             tile.Blocked = tile.Geometry.Key is { } key ? _totals.GetValueOrDefault(key).Blocked : 0;
         }
+        RefreshKeySuggestions();
 
         TotalPresses = _totals.Values.Sum(total => total.Presses);
         TotalBlocked = _totals.Values.Sum(total => total.Blocked);
@@ -488,17 +576,23 @@ internal sealed partial class MainViewModel : ObservableObject
         _readingThreshold = false;
     }
 
+    private void RefreshKeySuggestions()
+    {
+        foreach (KeyTile tile in Keys)
+        {
+            tile.SuggestedDebounceMs = SelectedProfile is { } profile && tile.Geometry.Key is { } key &&
+                _suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
+                ? suggestion.IncreaseFrom(profile.GetThreshold(key))
+                : null;
+        }
+    }
+
     private void RefreshHistogram()
     {
         long[] bins = new long[12];
-        long shortCount = 0;
         for (int ms = 0; ms < _intervalSamples.Length; ms++)
         {
             bins[Math.Min(11, ms / 10)] += _intervalSamples[ms];
-            if (ms <= 35)
-            {
-                shortCount += _intervalSamples[ms];
-            }
         }
 
         long max = Math.Max(1, bins.Max());
@@ -509,30 +603,15 @@ internal sealed partial class MainViewModel : ObservableObject
         HistogramSummary = total == 0 ? "No short intervals saved" : $"{total:N0} intervals · all time";
 
         _suggestedThreshold = null;
-        Suggestion = "Collect at least five short intervals (35 ms or less) on this key.";
-        if (shortCount >= 5)
+        Suggestion = _lastSuggestionReset == (SelectedProfile?.Id, SelectedKey)
+            ? "Baseline reset. Collect five new intervals of 35 ms or less."
+            : "Collect at least five short intervals (35 ms or less) on this key.";
+        if (_suggestions.TryGetValue(SelectedKey, out DebounceSuggestion suggestion) && SelectedProfile is { } profile)
         {
-            long cumulative = 0;
-            for (int ms = 0; ms <= 35; ms++)
-            {
-                cumulative += _intervalSamples[ms];
-                if (cumulative < Math.Ceiling(shortCount * 0.9))
-                {
-                    continue;
-                }
-
-                int candidate = Math.Max(5, ms + 4);
-                if (candidate > Threshold)
-                {
-                    _suggestedThreshold = candidate;
-                    Suggestion = $"Try {candidate} ms. Most of the {shortCount:N0} short intervals were {ms} ms or less.";
-                }
-                else
-                {
-                    Suggestion = "The current threshold covers the observed short intervals.";
-                }
-                break;
-            }
+            _suggestedThreshold = suggestion.IncreaseFrom(profile.GetThreshold(SelectedKey));
+            Suggestion = _suggestedThreshold is int candidate
+                ? $"Try {candidate} ms. Most of the {suggestion.ShortSamples:N0} short intervals were {suggestion.PercentileGapMs} ms or less."
+                : "The current threshold covers the observed short intervals.";
         }
         OnPropertyChanged(nameof(HasSuggestion));
     }
@@ -568,6 +647,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _closing = true;
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
+        ResetAutoDetectCommand.NotifyCanExecuteChanged();
         _foreground.Changed -= ForegroundChanged;
         _foreground.Dispose();
         _hook?.Stop();

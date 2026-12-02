@@ -18,7 +18,20 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     public bool SupportsInput => Geometry.Key.HasValue;
     public Brush Fill => Heat[Blocked switch { 0 => 0, < 5 => 1, < 20 => 2, < 50 => 3, _ => 4 }];
     public string CountLabel => Blocked == 0 ? "" : Blocked > 999 ? "999+" : Blocked.ToString();
-    public string Tooltip => SupportsInput ? $"{Geometry.Label} · {Blocked:N0} blocked" : $"{Geometry.Label} · hardware function";
+    public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
+    public string Tooltip
+    {
+        get
+        {
+            if (!SupportsInput)
+            {
+                return $"{Geometry.Label} · hardware function";
+            }
+
+            string counts = $"{Geometry.Label} · {Blocked:N0} blocked";
+            return SuggestedDebounceMs is int candidate ? $"{counts} · Try {candidate} ms" : counts;
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Fill))]
@@ -31,6 +44,11 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
 
     [ObservableProperty]
     private bool _isHighlighted;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDebounceSuggestion))]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private int? _suggestedDebounceMs;
 
     private static Brush BrushFor(int rgb)
     {

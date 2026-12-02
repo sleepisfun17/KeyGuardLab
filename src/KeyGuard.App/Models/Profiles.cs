@@ -9,6 +9,11 @@ internal sealed class AppSettings : ProfileCatalog
     public WindowPlacement? MainWindowPlacement { get; set; }
     public bool MinimizeToTray { get; set; } = true;
     public bool HighlightPressedKeys { get; set; } = true;
+    public bool KeyboardOverlayEnabled { get; set; }
+    public bool OverlayRecordingMode { get; set; }
+    public int OverlayOpacity { get; set; } = 80;
+    public int OverlayWidth { get; set; } = 620;
+    public string OverlayCorner { get; set; } = "Bottom right";
     public bool GameBypassEnabled { get; set; } = true;
     public bool RearmForRemoteDesktop { get; set; } = true;
     public List<string> BypassExecutables { get; set; } = [.. ForegroundBypassRules.DefaultExecutables];

@@ -58,6 +58,7 @@ internal sealed partial class MainViewModel
         _loadingOptions = true;
         MinimizeToTray = _settings.MinimizeToTray;
         HighlightPressedKeys = _settings.HighlightPressedKeys;
+        LoadOverlayOptions();
         GameBypassEnabled = _settings.GameBypassEnabled;
         RearmForRemoteDesktop = _settings.RearmForRemoteDesktop;
         BypassListText = string.Join(Environment.NewLine, _settings.BypassExecutables);

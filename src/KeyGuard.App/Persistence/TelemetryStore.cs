@@ -10,6 +10,18 @@ namespace KeyGuard.App.Persistence;
 
 internal readonly record struct KeyTotals(long Presses, long Blocked);
 
+internal readonly record struct DebounceSuggestion(int PercentileGapMs, long ShortSamples)
+{
+    public const int MaximumShortGapMs = 35;
+    public const int MinimumSamples = 5;
+
+    public int? IncreaseFrom(int currentThresholdMs)
+    {
+        int candidate = Math.Max(5, PercentileGapMs + 4);
+        return candidate > currentThresholdMs ? candidate : null;
+    }
+}
+
 internal sealed record TelemetryBatch(
     string Id,
     string ProfileId,
@@ -55,6 +67,13 @@ internal sealed class TelemetryStore(string directory)
             CREATE TABLE IF NOT EXISTS ingest_batch (
                 batch_id TEXT PRIMARY KEY,
                 recorded_utc_ms INTEGER NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS key_suggestion_baseline (
+                profile_id TEXT NOT NULL,
+                key_id INTEGER NOT NULL,
+                gap_ms INTEGER NOT NULL,
+                samples INTEGER NOT NULL,
+                PRIMARY KEY (profile_id, key_id, gap_ms)
             ) WITHOUT ROWID;
             """;
         command.ExecuteNonQuery();
@@ -212,6 +231,57 @@ internal sealed class TelemetryStore(string directory)
         }
 
         return samples;
+    }
+
+    public Dictionary<PhysicalKey, DebounceSuggestion> ReadSuggestions(string profileId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand query = db.CreateCommand();
+        // For integer counts, n - n / 10 is the rank of the 90th percentile (rounded up).
+        query.CommandText = """
+            WITH fresh AS (
+                SELECT counts.key_id, counts.gap_ms, counts.samples - COALESCE(baseline.samples, 0) AS samples
+                FROM key_interval_count AS counts
+                LEFT JOIN key_suggestion_baseline AS baseline USING (profile_id, key_id, gap_ms)
+                WHERE counts.profile_id = $profile AND counts.gap_ms <= $max_gap
+                    AND counts.samples > COALESCE(baseline.samples, 0)
+            ),
+            ranked AS (
+                SELECT key_id, gap_ms, SUM(samples) OVER (PARTITION BY key_id) AS short_samples,
+                    SUM(samples) OVER (PARTITION BY key_id ORDER BY gap_ms ROWS UNBOUNDED PRECEDING) AS cumulative
+                FROM fresh
+            )
+            SELECT key_id, MIN(gap_ms), short_samples FROM ranked
+            WHERE short_samples >= $minimum AND cumulative >= short_samples - short_samples / 10
+            GROUP BY key_id, short_samples
+            """;
+        query.Parameters.AddWithValue("$profile", profileId);
+        query.Parameters.AddWithValue("$max_gap", DebounceSuggestion.MaximumShortGapMs);
+        query.Parameters.AddWithValue("$minimum", DebounceSuggestion.MinimumSamples);
+        using SqliteDataReader records = query.ExecuteReader();
+        var suggestions = new Dictionary<PhysicalKey, DebounceSuggestion>();
+        while (records.Read())
+        {
+            suggestions.Add(KeyAddress.Decode(records.GetInt32(0)), new DebounceSuggestion(records.GetInt32(1), records.GetInt64(2)));
+        }
+
+        return suggestions;
+    }
+
+    public void ResetSuggestion(string profileId, PhysicalKey key)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = """
+            INSERT INTO key_suggestion_baseline (profile_id, key_id, gap_ms, samples)
+            SELECT profile_id, key_id, gap_ms, samples FROM key_interval_count
+            WHERE profile_id = $profile AND key_id = $key AND gap_ms <= $max_gap
+            ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET samples = excluded.samples
+            """;
+        command.Parameters.AddWithValue("$profile", profileId);
+        command.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
+        command.Parameters.AddWithValue("$max_gap", DebounceSuggestion.MaximumShortGapMs);
+        command.ExecuteNonQuery();
     }
 
     private SqliteConnection Open()
