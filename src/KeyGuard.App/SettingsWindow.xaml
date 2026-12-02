@@ -19,7 +19,9 @@
 
                 <Border Style="{StaticResource Panel}" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="Window and startup" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="General" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Highlight key presses on the heatmap" Margin="0,8,0,0"
+                                  IsChecked="{Binding HighlightPressedKeys}" AutomationProperties.AutomationId="HighlightPressedKeys" />
                         <CheckBox Content="Minimize to tray when closing or minimizing" Margin="0,8,0,0"
                                   IsChecked="{Binding MinimizeToTray}" AutomationProperties.AutomationId="MinimizeToTray" />
                         <CheckBox Content="Start with Windows" Margin="0,5,0,0"

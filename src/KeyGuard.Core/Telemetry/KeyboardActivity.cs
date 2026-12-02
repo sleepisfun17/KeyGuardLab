@@ -14,8 +14,17 @@ public sealed class KeyboardActivity
     private static readonly long IntervalLimit = Stopwatch.Frequency * ChatterFilterEngine.MaximumThresholdMilliseconds / 1000;
     private readonly KeyState[] _keys = new KeyState[512];
     private readonly DropOldestChannel<KeyInterval> _intervals = new(1024);
+    private bool _trackRecentPresses;
 
     public ChannelReader<KeyInterval> Intervals => _intervals.Reader;
+
+    public bool TrackRecentPresses
+    {
+        set => Volatile.Write(ref _trackRecentPresses, value);
+    }
+
+    public bool WasPressedAfter(PhysicalKey key, long timestamp) =>
+        key.IsSupported && Volatile.Read(ref _keys[key.Index].VisualPressTimestamp) > timestamp;
 
     internal void Observe(PhysicalKey key, bool isDown, ChatterSample? chatter)
     {
@@ -43,6 +52,11 @@ public sealed class KeyboardActivity
         }
 
         state.IsDown = true;
+        if (Volatile.Read(ref _trackRecentPresses))
+        {
+            Volatile.Write(ref state.VisualPressTimestamp, Stopwatch.GetTimestamp());
+        }
+
         // Keep each press and its blocked flag in the same atomic snapshot.
         Interlocked.Add(ref state.Counts, chatter.HasValue ? (1L << 32) + 1 : 1);
         if (chatter is { } blocked)
@@ -94,5 +108,6 @@ public sealed class KeyboardActivity
         public bool HasRelease;
         public long Release;
         public long Counts;
+        public long VisualPressTimestamp;
     }
 }

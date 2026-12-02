@@ -29,6 +29,9 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [ObservableProperty]
     private bool _selected;
 
+    [ObservableProperty]
+    private bool _isHighlighted;
+
     private static Brush BrushFor(int rgb)
     {
         var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));

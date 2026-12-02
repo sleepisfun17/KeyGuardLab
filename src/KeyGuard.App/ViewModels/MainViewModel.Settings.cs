@@ -3,6 +3,7 @@ using System.Security;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KeyGuard.App.Models;
 using KeyGuard.App.Persistence;
 using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Windows;
@@ -40,10 +41,23 @@ internal sealed partial class MainViewModel
     [ObservableProperty]
     private string _reportStatus = "";
 
+    public WindowPlacement? SavedWindowPlacement =>
+        _settings.MainWindowPlacement is { Width: > 0, Height: > 0 } placement ? placement : null;
+
+    public void RememberWindowPlacement(WindowPlacement placement)
+    {
+        if (_settings.MainWindowPlacement != placement)
+        {
+            _settings.MainWindowPlacement = placement;
+            ScheduleSave();
+        }
+    }
+
     private void InitializeOptions()
     {
         _loadingOptions = true;
         MinimizeToTray = _settings.MinimizeToTray;
+        HighlightPressedKeys = _settings.HighlightPressedKeys;
         GameBypassEnabled = _settings.GameBypassEnabled;
         RearmForRemoteDesktop = _settings.RearmForRemoteDesktop;
         BypassListText = string.Join(Environment.NewLine, _settings.BypassExecutables);

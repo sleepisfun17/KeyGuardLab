@@ -25,3 +25,13 @@ QueryFullProcessImageNameW
 CloseHandle
 EVENT_SYSTEM_FOREGROUND
 WINEVENT_OUTOFCONTEXT
+EnumDisplayMonitors
+MonitorFromWindow
+GetMonitorInfoW
+MONITORINFOEXW
+MONITORINFOF_PRIMARY
+GetWindowRect
+SetWindowPos
+IsIconic
+IsZoomed
+ShowWindow

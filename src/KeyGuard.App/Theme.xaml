@@ -61,10 +61,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Surface" CornerRadius="6" Padding="6,4"
-                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                        <ContentPresenter />
-                    </Border>
+                    <Grid x:Name="KeyFace">
+                        <Border x:Name="Surface" CornerRadius="6" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" />
+                        <Border x:Name="PressHighlight" CornerRadius="6" Background="#557EE3C9"
+                                BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"
+                                IsHitTestVisible="False" Visibility="Collapsed" />
+                        <ContentPresenter x:Name="KeyContent" Margin="7,5" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="#9EB7CE" />
@@ -75,10 +79,15 @@
                         <DataTrigger Binding="{Binding Selected}" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
-                            <Setter TargetName="Surface" Property="Padding" Value="5,3" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                            <Setter TargetName="PressHighlight" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="KeyContent" Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
+                            </Setter>
                         </DataTrigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Surface" Property="Opacity" Value=".65" />
+                            <Setter TargetName="KeyFace" Property="Opacity" Value=".65" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -7,6 +7,32 @@ namespace KeyGuard.Tests;
 public sealed class KeyboardActivityTests
 {
     [Fact]
+    public void RecentPressTrackingIsOptionalAndIndependentOfTelemetryCounts()
+    {
+        var key = new PhysicalKey(0x1E);
+        var otherKey = new PhysicalKey(0x1F);
+        var activity = new KeyboardActivity();
+        activity.Observe(key, isDown: true, chatter: null);
+        activity.Observe(key, isDown: false, chatter: null);
+        Assert.False(activity.WasPressedAfter(key, 0));
+
+        activity.TrackRecentPresses = true;
+        activity.Observe(key, isDown: true, chatter: new ChatterSample(key, 1, 1));
+        activity.Observe(key, isDown: false, chatter: null);
+
+        Assert.True(activity.WasPressedAfter(key, 0));
+        Assert.False(activity.WasPressedAfter(key, long.MaxValue));
+        Assert.False(activity.WasPressedAfter(otherKey, 0));
+        Assert.Equal(new KeyPressCounts(key, 2, 1), Assert.Single(activity.DrainCounts()));
+        Assert.True(activity.WasPressedAfter(key, 0));
+
+        activity.TrackRecentPresses = false;
+        activity.Observe(otherKey, isDown: true, chatter: null);
+        Assert.False(activity.WasPressedAfter(otherKey, 0));
+        Assert.Equal(new KeyPressCounts(otherKey, 1, 0), Assert.Single(activity.DrainCounts()));
+    }
+
+    [Fact]
     public void TotalsCountPhysicalPressesEvenWhenOldIntervalSamplesAreDropped()
     {
         const int presses = 1026;

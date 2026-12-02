@@ -45,6 +45,8 @@ internal sealed partial class MainViewModel
 
     private void UpdateCaptureStatus()
     {
+        UpdateHighlightTracking();
+
         GameBypassStatus = !GameBypassEnabled ? "Auto-bypass off"
             : BypassedExecutable is { } process ? $"Auto-bypassed · {process}"
             : !_watchingForeground ? "Foreground watcher unavailable"
@@ -189,6 +191,7 @@ internal sealed partial class MainViewModel
 
             _engine = profile.CreateEngine();
             var activity = new KeyboardActivity();
+            _activity = activity;
             var hook = new LowLevelKeyboardHook(_engine, activity, GameBypassEnabled);
             _hook = hook;
             _hookProfileId = profile.Id;
@@ -212,6 +215,7 @@ internal sealed partial class MainViewModel
                 await failed.Stopped;
             }
             _hook = null;
+            _activity = null;
             _hookProfileId = null;
             _engine = null;
             IsCapturing = false;

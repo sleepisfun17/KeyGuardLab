@@ -43,6 +43,11 @@ internal sealed partial class MainViewModel : ObservableObject
         _dispatcher = Dispatcher.CurrentDispatcher;
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _saveTimer.Tick += (_, _) => SaveSettings();
+        _keyHighlightTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(32)
+        };
+        _keyHighlightTimer.Tick += (_, _) => RefreshKeyHighlights();
         RebuildKeys();
     }
 
@@ -360,6 +365,7 @@ internal sealed partial class MainViewModel : ObservableObject
         finally
         {
             _hook = null;
+            _activity = null;
             _hookProfileId = null;
             _engine = null;
             IsCapturing = false;
@@ -560,6 +566,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public async Task CloseAsync()
     {
         _closing = true;
+        UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         _foreground.Changed -= ForegroundChanged;
         _foreground.Dispose();

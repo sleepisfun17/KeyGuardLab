@@ -21,11 +21,15 @@ The script creates or refreshes **KeyGuard Lab.lnk** in the repository root. It 
 
 The built-in profiles start with 0 ms debounce. At 0 ms, the running app counts presses and observes short intervals while letting the key through. A positive threshold blocks a new press if the time since the preceding accepted release is below that key’s threshold. Holding down a key still allows Windows auto-repeat.
 
+The heatmap briefly highlights each detected press while capture is active. Turn this effect off under **Settings → General → Highlight key presses on the heatmap**.
+
 Auto-Detect uses saved samples for the selected key and profile across sessions. It starts suggesting a threshold once it has at least five intervals of 35 ms or less. The histogram uses all saved intervals for that key and profile, even when the heatmap shows a shorter date range.
 
 ## Tray, startup, and games
 
 - With **Minimize to tray when closing or minimizing** enabled, closing the window hides it and the current filter keeps running. Use the tray menu to open the window, pause or resume, switch profiles, or exit.
+- Opening KeyGuard Lab again in the same Windows session brings back the running copy.
+- KeyGuard remembers the main window’s size, position, and maximized state. It fits the window to the current work area and uses the primary display if the saved monitor is disconnected.
 - **Start with Windows** opens KeyGuard Lab in the tray with filtering paused.
 - **Game Auto-Bypass** pauses filtering and capture while a listed executable has focus. Edit the list under **Settings → Game Auto-Bypass**.
 - **Ctrl+Alt+Shift+F10** is the emergency stop shortcut.

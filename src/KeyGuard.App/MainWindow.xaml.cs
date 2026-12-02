@@ -1,7 +1,11 @@
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using KeyGuard.App.Models;
 using KeyGuard.App.ViewModels;
+using KeyGuard.Core.Windows;
+using Microsoft.Win32;
 using Wpf.Ui.Controls;
 
 namespace KeyGuard.App;
@@ -10,7 +14,12 @@ public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
     private readonly bool _startMinimized;
+    private readonly double _normalMinWidth;
+    private readonly double _normalMinHeight;
     private WindowTray? _tray;
+    private nint _windowHandle;
+    private bool _placementReady;
+    private bool _adjustingPlacement;
     private bool _closing;
     private bool _exitRequested;
     private bool _canClose;
@@ -22,33 +31,59 @@ public partial class MainWindow : FluentWindow
     internal MainWindow(bool startMinimized)
     {
         InitializeComponent();
+        _normalMinWidth = MinWidth;
+        _normalMinHeight = MinHeight;
         _startMinimized = startMinimized;
         if (startMinimized)
         {
             ShowActivated = false;
             WindowState = WindowState.Minimized;
         }
-        string dataDirectory = Environment.GetEnvironmentVariable("KEYGUARD_DATA_DIRECTORY")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KeyGuardLab");
-        _viewModel = new MainViewModel(dataDirectory);
+        _viewModel = new MainViewModel(App.DataDirectory);
         DataContext = _viewModel;
+        LocationChanged += (_, _) => RememberWindowPlacement();
+        SizeChanged += (_, _) => RememberWindowPlacement();
+        IsVisibleChanged += (_, _) => _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
+    }
+
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        if (!_placementReady)
+        {
+            _ = RestoreAfterShowAsync();
+        }
     }
 
     protected override async void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        _windowHandle = new WindowInteropHelper(this).Handle;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _tray = new WindowTray(_viewModel, ShowFromTray, ExitFromTray);
         _tray.Register();
+        Task initialize = _viewModel.InitializeAsync();
         if (_startMinimized && _tray.IsRegistered)
         {
             await Dispatcher.InvokeAsync(Hide);
         }
-        await _viewModel.InitializeAsync();
+        await initialize;
     }
 
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
+        if (_adjustingPlacement)
+        {
+            return;
+        }
+
         if (WindowState == WindowState.Minimized && CanHideToTray())
         {
             _ = Dispatcher.InvokeAsync(() =>
@@ -58,6 +93,27 @@ public partial class MainWindow : FluentWindow
                     Hide();
                 }
             });
+        }
+        else if (WindowState == WindowState.Normal)
+        {
+            if (!_placementReady)
+            {
+                _ = RestoreAfterShowAsync();
+            }
+            else
+            {
+                _ = Dispatcher.InvokeAsync(() =>
+                {
+                    if (IsVisible && WindowState == WindowState.Normal)
+                    {
+                        RestoreWindowPlacement(restoreMaximized: false);
+                    }
+                });
+            }
+        }
+        else
+        {
+            RememberWindowPlacement();
         }
     }
 
@@ -70,6 +126,7 @@ public partial class MainWindow : FluentWindow
         }
 
         e.Cancel = true;
+        RememberWindowPlacement();
         if (!_exitRequested && CanHideToTray())
         {
             await Dispatcher.InvokeAsync(Hide);
@@ -85,17 +142,156 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        base.OnClosed(e);
+    }
+
     private bool CanHideToTray() => !_closing && _viewModel.MinimizeToTray && _tray?.IsRegistered == true;
 
-    private void ShowFromTray()
+    internal void ShowFromTray()
     {
+        if (_closing)
+        {
+            return;
+        }
+
+        bool restorePlacement = !IsVisible || WindowState == WindowState.Minimized ||
+            DesktopWindows.IsMinimized(_windowHandle);
+        if (restorePlacement)
+        {
+            _placementReady = false;
+        }
+
         ShowActivated = true;
         Show();
         if (WindowState == WindowState.Minimized)
         {
             WindowState = WindowState.Normal;
         }
+        if (DesktopWindows.IsMinimized(_windowHandle))
+        {
+            DesktopWindows.RestoreWindow(_windowHandle);
+        }
         Activate();
+        if (restorePlacement)
+        {
+            _ = RestoreAfterShowAsync();
+        }
+    }
+
+    private async Task RestoreAfterShowAsync()
+    {
+        // Let Win32 and WPF finish their initial placement before applying the saved bounds.
+        await Task.Delay(250);
+        if (!_placementReady && IsVisible && WindowState != WindowState.Minimized)
+        {
+            RestoreWindowPlacement(restoreMaximized: true);
+        }
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (_placementReady && IsVisible && WindowState == WindowState.Normal)
+            {
+                RestoreWindowPlacement(restoreMaximized: false);
+            }
+        });
+    }
+
+    private void RestoreWindowPlacement(bool restoreMaximized)
+    {
+        if (_windowHandle == 0)
+        {
+            _windowHandle = new WindowInteropHelper(this).Handle;
+        }
+
+        if (_closing || _windowHandle == 0 || DesktopWindows.IsMinimized(_windowHandle))
+        {
+            return;
+        }
+
+        _adjustingPlacement = true;
+        try
+        {
+            WindowPlacement? placement = _viewModel.SavedWindowPlacement;
+            if (WindowState != WindowState.Normal)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            if (placement is null && DesktopWindows.GetWindowMonitor(_windowHandle) is { } monitor &&
+                DesktopWindows.GetBounds(_windowHandle) is { Width: > 0, Height: > 0 } currentBounds)
+            {
+                placement = WindowPlacement.Capture(monitor, currentBounds);
+            }
+
+            IReadOnlyList<DesktopMonitor> monitors = DesktopWindows.GetMonitors();
+            if (placement is not null && monitors.Count > 0)
+            {
+                var (display, bounds) = placement.FitTo(monitors);
+                ApplyWindowBounds(display.WorkArea, bounds);
+
+                if (restoreMaximized && placement.Maximized)
+                {
+                    DesktopBounds normalBounds = DesktopWindows.GetBounds(_windowHandle) ?? bounds;
+                    _viewModel.RememberWindowPlacement(WindowPlacement.Capture(display, normalBounds) with { Maximized = true });
+                    WindowState = WindowState.Maximized;
+                }
+            }
+
+            _placementReady = true;
+        }
+        finally
+        {
+            _adjustingPlacement = false;
+        }
+
+        RememberWindowPlacement();
+    }
+
+    private void ApplyWindowBounds(DesktopBounds area, DesktopBounds bounds)
+    {
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        // Move to the target display first so WPF uses its scale for the restored geometry.
+        if (DesktopWindows.GetBounds(_windowHandle) != bounds)
+        {
+            DesktopWindows.MoveWindow(_windowHandle, bounds);
+        }
+
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
+        MinWidth = Math.Min(_normalMinWidth, Math.Floor(area.Width / dpi.DpiScaleX));
+        MinHeight = Math.Min(_normalMinHeight, Math.Floor(area.Height / dpi.DpiScaleY));
+        Width = bounds.Width / dpi.DpiScaleX;
+        Height = bounds.Height / dpi.DpiScaleY;
+        Left = bounds.Left / dpi.DpiScaleX;
+        Top = bounds.Top / dpi.DpiScaleY;
+    }
+
+    private void RememberWindowPlacement()
+    {
+        if (!_placementReady || _adjustingPlacement || _closing || !IsVisible || WindowState == WindowState.Minimized ||
+            DesktopWindows.IsMinimized(_windowHandle) ||
+            DesktopWindows.GetWindowMonitor(_windowHandle) is not { } monitor)
+        {
+            return;
+        }
+
+        if (DesktopWindows.IsMaximized(_windowHandle))
+        {
+            if (_viewModel.SavedWindowPlacement is { } previous)
+            {
+                _viewModel.RememberWindowPlacement(previous with { Monitor = monitor.Name, Maximized = true });
+            }
+        }
+        else if (WindowState == WindowState.Normal &&
+                 DesktopWindows.GetBounds(_windowHandle) is { Width: > 0, Height: > 0 } bounds)
+        {
+            _viewModel.RememberWindowPlacement(WindowPlacement.Capture(monitor, bounds));
+        }
     }
 
     private void ExitFromTray()
