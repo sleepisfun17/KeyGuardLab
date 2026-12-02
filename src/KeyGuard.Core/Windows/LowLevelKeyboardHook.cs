@@ -14,6 +14,7 @@ namespace KeyGuard.Core.Windows;
 public sealed class LowLevelKeyboardHook
 {
     private const uint StopMessage = PInvoke.WM_APP + 1;
+    private const uint RearmMessage = PInvoke.WM_APP + 2;
 
     private readonly ChatterFilterEngine _engine;
     private readonly KeyboardActivity? _activity;
@@ -56,6 +57,17 @@ public sealed class LowLevelKeyboardHook
     public bool EmergencyStopped => Volatile.Read(ref _emergencyStopped);
 
     public void ApproveForeground(nint window) => Volatile.Write(ref _approvedForeground, window);
+
+    public void RearmForForeground(nint window)
+    {
+        lock (_threadIdGate)
+        {
+            if (_threadId != 0 && !IsStopping)
+            {
+                PInvoke.PostThreadMessage(_threadId, RearmMessage, default, (LPARAM)window);
+            }
+        }
+    }
 
     /// <summary>Starts this session. Create a new session to re-arm after stopping.</summary>
     public Task StartAsync()
@@ -138,6 +150,28 @@ public sealed class LowLevelKeyboardHook
                 if (result == 0 || message.message == StopMessage)
                 {
                     break;
+                }
+
+                if (message.message == RearmMessage)
+                {
+                    nint window = message.lParam.Value;
+                    if (!IsStopping && window != 0 && window == Volatile.Read(ref _approvedForeground) &&
+                        window == ForegroundProcessWatcher.CurrentWindow)
+                    {
+                        // Move to the front of the chain and keep the current debounce state.
+                        if (!PInvoke.UnhookWindowsHookEx(hook))
+                        {
+                            throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not release the keyboard hook before re-arming.");
+                        }
+
+                        hook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _callback, (HINSTANCE)module, 0);
+                        if (hook == default)
+                        {
+                            throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not re-arm the keyboard hook.");
+                        }
+                    }
+
+                    continue;
                 }
 
                 PInvoke.DispatchMessage(in message);

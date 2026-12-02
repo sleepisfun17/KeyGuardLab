@@ -74,7 +74,7 @@ internal sealed partial class MainViewModel
             _hook.Stop();
         }
 
-        if (!GameBypassEnabled)
+        if (!GameBypassEnabled && !RearmForRemoteDesktop)
         {
             _foreground.Dispose();
             _watchingForeground = false;
@@ -102,7 +102,7 @@ internal sealed partial class MainViewModel
 
     private void CheckForeground(bool force)
     {
-        if (_closing || !_watchingForeground || !GameBypassEnabled)
+        if (_closing || !_watchingForeground)
         {
             return;
         }
@@ -137,17 +137,31 @@ internal sealed partial class MainViewModel
         }
 
         _checkingForeground = false;
-        BypassedExecutable = _bypassRules.Matches(path) ? Path.GetFileName(path) : null;
+        BypassedExecutable = GameBypassEnabled && _bypassRules.Matches(path) ? Path.GetFileName(path) : null;
         _approvedForeground = path is not null && BypassedExecutable is null ? window : 0;
         _hook?.ApproveForeground(_approvedForeground);
-        if (_approvedForeground == 0)
+        if (GameBypassEnabled && _approvedForeground == 0)
         {
             _hook?.Stop();
         }
 
         UpdateCaptureStatus();
         await ReconcileCaptureAsync();
+
+        if (ShouldRearmForForeground(RearmForRemoteDesktop, path, BypassedExecutable) && _hook is { } hook)
+        {
+            // Give the RDP client time to install its own hook when it activates.
+            await Task.Delay(150);
+            if (!_closing && revision == _foregroundRevision && _hook == hook)
+            {
+                hook.RearmForForeground(window);
+            }
+        }
     }
+
+    internal static bool ShouldRearmForForeground(bool enabled, string? executablePath, string? bypassedExecutable) =>
+        enabled && bypassedExecutable is null &&
+        string.Equals(Path.GetFileName(executablePath), "mstsc.exe", StringComparison.OrdinalIgnoreCase);
 
     private async Task ReconcileCaptureAsync()
     {

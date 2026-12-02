@@ -14,6 +14,7 @@
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\KeyGuard.App\KeyGuard.App.csproj" />
     <ProjectReference Include="..\..\src\KeyGuard.Core\KeyGuard.Core.csproj" />
   </ItemGroup>
 </Project>

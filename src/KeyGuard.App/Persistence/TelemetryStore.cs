@@ -30,8 +30,12 @@ internal sealed class TelemetryStore(string directory)
         Directory.CreateDirectory(directory);
         using SqliteConnection db = Open();
         using SqliteCommand command = db.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode = WAL";
+        command.ExecuteNonQuery();
+
+        using SqliteTransaction transaction = db.BeginTransaction();
+        command.Transaction = transaction;
         command.CommandText = """
-            PRAGMA journal_mode = WAL;
             CREATE TABLE IF NOT EXISTS key_activity (
                 profile_id TEXT NOT NULL,
                 key_id INTEGER NOT NULL,
@@ -54,6 +58,30 @@ internal sealed class TelemetryStore(string directory)
             ) WITHOUT ROWID;
             """;
         command.ExecuteNonQuery();
+
+        command.CommandText = "PRAGMA user_version";
+        if ((long)command.ExecuteScalar()! == 0)
+        {
+            // Earlier builds saved the exact timing of blocked presses only.
+            command.CommandText = """
+                CREATE TABLE key_interval_count (
+                    profile_id TEXT NOT NULL,
+                    key_id INTEGER NOT NULL,
+                    gap_ms INTEGER NOT NULL CHECK (gap_ms >= 0),
+                    samples INTEGER NOT NULL CHECK (samples > 0),
+                    PRIMARY KEY (profile_id, key_id, gap_ms)
+                ) WITHOUT ROWID;
+                INSERT INTO key_interval_count
+                SELECT profile_id, key_id, MIN($max, (gap_us + 500) / 1000) AS gap_ms, COUNT(*)
+                FROM chatter_event
+                GROUP BY profile_id, key_id, gap_ms;
+                PRAGMA user_version = 1;
+                """;
+            command.Parameters.AddWithValue("$max", ChatterFilterEngine.MaximumThresholdMilliseconds);
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
     }
 
     public void Append(TelemetryBatch batch)
@@ -95,8 +123,10 @@ internal sealed class TelemetryStore(string directory)
             }
         }
 
-        using (SqliteCommand events = db.CreateCommand())
+        if (batch.Intervals.Count > 0)
         {
+            var intervalCounts = new Dictionary<(int KeyId, long GapMs), long>();
+            using SqliteCommand events = db.CreateCommand();
             events.Transaction = transaction;
             events.CommandText = """
                 INSERT INTO chatter_event (profile_id, key_id, recorded_utc_ms, gap_us)
@@ -108,12 +138,36 @@ internal sealed class TelemetryStore(string directory)
             SqliteParameter gap = events.Parameters.Add("$gap", SqliteType.Integer);
             foreach (KeyInterval interval in batch.Intervals)
             {
+                int keyId = KeyAddress.Encode(interval.Key);
+                long gapUs = (long)Math.Round(interval.GapTicks * 1_000_000d / Stopwatch.Frequency);
+                long gapMs = Math.Min(ChatterFilterEngine.MaximumThresholdMilliseconds, (gapUs + 500) / 1000);
+                var bucket = (keyId, gapMs);
+                intervalCounts[bucket] = intervalCounts.GetValueOrDefault(bucket) + 1;
+
                 if (interval.Blocked)
                 {
-                    key.Value = KeyAddress.Encode(interval.Key);
-                    gap.Value = (long)Math.Round(interval.GapTicks * 1_000_000d / Stopwatch.Frequency);
+                    key.Value = keyId;
+                    gap.Value = gapUs;
                     events.ExecuteNonQuery();
                 }
+            }
+
+            using SqliteCommand histogram = db.CreateCommand();
+            histogram.Transaction = transaction;
+            histogram.CommandText = """
+                INSERT INTO key_interval_count VALUES ($profile, $key, $gap, $samples)
+                ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET samples = samples + excluded.samples
+                """;
+            histogram.Parameters.AddWithValue("$profile", batch.ProfileId);
+            SqliteParameter histogramKey = histogram.Parameters.Add("$key", SqliteType.Integer);
+            SqliteParameter histogramGap = histogram.Parameters.Add("$gap", SqliteType.Integer);
+            SqliteParameter samples = histogram.Parameters.Add("$samples", SqliteType.Integer);
+            foreach (var (bucket, count) in intervalCounts)
+            {
+                histogramKey.Value = bucket.KeyId;
+                histogramGap.Value = bucket.GapMs;
+                samples.Value = count;
+                histogram.ExecuteNonQuery();
             }
         }
 
@@ -138,6 +192,26 @@ internal sealed class TelemetryStore(string directory)
         }
 
         return totals;
+    }
+
+    public long[] ReadIntervalCounts(string profileId, PhysicalKey key)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand query = db.CreateCommand();
+        query.CommandText = """
+            SELECT gap_ms, samples FROM key_interval_count
+            WHERE profile_id = $profile AND key_id = $key
+            """;
+        query.Parameters.AddWithValue("$profile", profileId);
+        query.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
+        using SqliteDataReader records = query.ExecuteReader();
+        var samples = new long[ChatterFilterEngine.MaximumThresholdMilliseconds + 1];
+        while (records.Read())
+        {
+            samples[records.GetInt32(0)] = records.GetInt64(1);
+        }
+
+        return samples;
     }
 
     private SqliteConnection Open()

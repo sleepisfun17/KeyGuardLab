@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyGuard.App.Persistence;
@@ -12,6 +13,7 @@ namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel
 {
+    private const string ProfileFileFilter = "KeyGuard filter profile (*.json)|*.json";
     private bool _loadingOptions;
 
     [ObservableProperty]
@@ -22,6 +24,9 @@ internal sealed partial class MainViewModel
 
     [ObservableProperty]
     private bool _gameBypassEnabled = true;
+
+    [ObservableProperty]
+    private bool _rearmForRemoteDesktop = true;
 
     [ObservableProperty]
     private string _bypassListText = "";
@@ -40,6 +45,7 @@ internal sealed partial class MainViewModel
         _loadingOptions = true;
         MinimizeToTray = _settings.MinimizeToTray;
         GameBypassEnabled = _settings.GameBypassEnabled;
+        RearmForRemoteDesktop = _settings.RearmForRemoteDesktop;
         BypassListText = string.Join(Environment.NewLine, _settings.BypassExecutables);
         _bypassRules = new ForegroundBypassRules(_settings.BypassExecutables);
         try
@@ -99,6 +105,16 @@ internal sealed partial class MainViewModel
         }
     }
 
+    partial void OnRearmForRemoteDesktopChanged(bool value)
+    {
+        if (!_loadingOptions)
+        {
+            _settings.RearmForRemoteDesktop = value;
+            ScheduleSave();
+            ConfigureForegroundWatch();
+        }
+    }
+
     [RelayCommand]
     private void SaveBypassList()
     {
@@ -122,6 +138,81 @@ internal sealed partial class MainViewModel
     {
         BypassListText = string.Join(Environment.NewLine, ForegroundBypassRules.DefaultExecutables);
         SaveBypassList();
+    }
+
+    [RelayCommand]
+    private async Task ExportProfileAsync()
+    {
+        if (!CanChangeProfile || SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export active filter profile",
+            FileName = "KeyGuard-filter-profile.json",
+            Filter = ProfileFileFilter,
+            DefaultExt = ".json",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await ProfileStore.ExportProfileAsync(dialog.FileName, profile);
+            SettingsMessage = $"Exported profile \"{profile.Name}\".";
+        }
+        catch (Exception error) when (IsSettingsError(error))
+        {
+            SettingsMessage = $"Profile export failed. {error.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ImportProfileAsync()
+    {
+        if (!CanChangeProfile)
+        {
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import a filter profile",
+            Filter = ProfileFileFilter
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            KeyboardProfile profile = await Task.Run(() => ProfileStore.ImportProfile(dialog.FileName));
+            if (!CanChangeProfile)
+            {
+                return;
+            }
+
+            string importedName = profile.Name;
+            var names = Profiles.Select(existing => existing.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (int suffix = 2; names.Contains(profile.Name); suffix++)
+            {
+                profile.Name = $"{importedName} ({suffix})";
+            }
+
+            AddAndSelectProfile(profile);
+            SaveSettings();
+            SettingsMessage = _settingsDirty ? StorageStatus : $"Imported and selected \"{profile.Name}\".";
+        }
+        catch (Exception error) when (IsSettingsError(error) || error is JsonException or InvalidDataException)
+        {
+            SettingsMessage = $"Profile import failed. {error.Message}";
+        }
     }
 
     [RelayCommand]

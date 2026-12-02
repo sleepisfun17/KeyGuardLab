@@ -23,9 +23,9 @@ internal sealed partial class MainViewModel : ObservableObject
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _saveTimer;
     private readonly Queue<TelemetryBatch> _pending = new();
-    private readonly Dictionary<PhysicalKey, long[]> _intervals = [];
     private AppSettings _settings = new();
     private Dictionary<PhysicalKey, KeyTotals> _totals = [];
+    private long[] _intervalSamples = [];
     private ChatterFilterEngine? _engine;
     private LowLevelKeyboardHook? _hook;
     private Task? _capture;
@@ -103,7 +103,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private IReadOnlyList<HistogramBar> _histogram = [];
 
     [ObservableProperty]
-    private string _histogramSummary = "No short intervals captured";
+    private string _histogramSummary = "No short intervals saved";
 
     [ObservableProperty]
     private string _suggestion = "Collect at least five short intervals (35 ms or less) on this key.";
@@ -164,7 +164,13 @@ internal sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedLayoutChanged(KeyboardLayout value)
     {
+        PhysicalKey previousKey = SelectedKey;
         RebuildKeys();
+        if (previousKey != SelectedKey)
+        {
+            _ = RefreshHistoryAsync();
+        }
+
         if (SelectedProfile is { } profile && profile.Layout != value.Name)
         {
             profile.Layout = value.Name;
@@ -191,8 +197,8 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             _hook?.Stop();
         }
+        _intervalSamples = [];
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
-        _intervals.Clear();
         LiveFeed.Clear();
         OnPropertyChanged(nameof(HasLiveFeed));
         _totals = [];
@@ -223,10 +229,17 @@ internal sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        SelectedKey = key;
         InspectorOpen = true;
+        if (SelectedKey == key)
+        {
+            return;
+        }
+
+        SelectedKey = key;
+        _intervalSamples = [];
         ReadThreshold();
         RefreshDisplay();
+        _ = RefreshHistoryAsync();
     }
 
     [RelayCommand]
@@ -276,11 +289,16 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         var profile = new KeyboardProfile { Name = name, Layout = SelectedLayout.Name };
+        AddAndSelectProfile(profile);
+        NewProfileName = "";
+        SettingsMessage = $"Created {name}.";
+    }
+
+    private void AddAndSelectProfile(KeyboardProfile profile)
+    {
         _settings.Profiles.Add(profile);
         Profiles.Add(profile);
         SelectedProfile = profile;
-        NewProfileName = "";
-        SettingsMessage = $"Created {name}.";
     }
 
     [RelayCommand(CanExecute = nameof(CanToggleCapture))]
@@ -292,7 +310,7 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             _hook?.Stop();
         }
-        else if (GameBypassEnabled)
+        else if (_watchingForeground)
         {
             CheckForeground(force: true);
         }
@@ -377,17 +395,6 @@ internal sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        foreach (KeyInterval interval in batch.Intervals)
-        {
-            int milliseconds = Math.Clamp((int)Math.Round(ToMilliseconds(interval)), 0, MaximumThreshold);
-            if (!_intervals.TryGetValue(interval.Key, out long[]? samples))
-            {
-                samples = new long[MaximumThreshold + 1];
-                _intervals.Add(interval.Key, samples);
-            }
-            samples[milliseconds]++;
-        }
-
         foreach (KeyInterval interval in batch.Intervals.TakeLast(12))
         {
             LiveFeed.Insert(0, new LiveInterval(batch.ObservedAt.ToLocalTime().ToString("HH:mm:ss"),
@@ -399,7 +406,6 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasLiveFeed));
-        RefreshHistogram();
         _ = RefreshHistoryAsync();
     }
 
@@ -414,12 +420,15 @@ internal sealed partial class MainViewModel : ObservableObject
 
         long version = ++_queryVersion;
         DateTimeOffset? since = SelectedRange.Start();
+        PhysicalKey key = SelectedKey;
         try
         {
-            Dictionary<PhysicalKey, KeyTotals> totals = await Task.Run(() => _store.ReadTotals(profile.Id, since));
+            var (totals, samples) = await Task.Run(() =>
+                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
+                _intervalSamples = samples;
                 RefreshDisplay();
             }
         }
@@ -437,6 +446,7 @@ internal sealed partial class MainViewModel : ObservableObject
         if (!SelectedLayout.Keys.Any(key => key.Key == SelectedKey))
         {
             SelectedKey = DefaultKey;
+            _intervalSamples = [];
             ReadThreshold();
         }
 
@@ -476,16 +486,12 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         long[] bins = new long[12];
         long shortCount = 0;
-        _intervals.TryGetValue(SelectedKey, out long[]? samples);
-        if (samples is not null)
+        for (int ms = 0; ms < _intervalSamples.Length; ms++)
         {
-            for (int ms = 0; ms < samples.Length; ms++)
+            bins[Math.Min(11, ms / 10)] += _intervalSamples[ms];
+            if (ms <= 35)
             {
-                bins[Math.Min(11, ms / 10)] += samples[ms];
-                if (ms <= 35)
-                {
-                    shortCount += samples[ms];
-                }
+                shortCount += _intervalSamples[ms];
             }
         }
 
@@ -494,16 +500,16 @@ internal sealed partial class MainViewModel : ObservableObject
             $"{i * 10}–{i * 10 + (i == 11 ? 10 : 9)} ms · {count:N0} intervals",
             count > 0 ? 6 + 61 * (count / (double)max) : 3, count > 0)).ToArray();
         long total = bins.Sum();
-        HistogramSummary = total == 0 ? "No short intervals captured" : $"{total:N0} intervals this session";
+        HistogramSummary = total == 0 ? "No short intervals saved" : $"{total:N0} intervals · all time";
 
         _suggestedThreshold = null;
         Suggestion = "Collect at least five short intervals (35 ms or less) on this key.";
-        if (shortCount >= 5 && samples is not null)
+        if (shortCount >= 5)
         {
             long cumulative = 0;
             for (int ms = 0; ms <= 35; ms++)
             {
-                cumulative += samples[ms];
+                cumulative += _intervalSamples[ms];
                 if (cumulative < Math.Ceiling(shortCount * 0.9))
                 {
                     continue;
