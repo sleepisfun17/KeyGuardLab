@@ -18,6 +18,7 @@ namespace KeyGuard.App.ViewModels;
 internal sealed partial class MainViewModel : ObservableObject
 {
     private static readonly PhysicalKey DefaultKey = new(0x1e);
+    private static readonly HistoryRange AllTimeRange = new("All Time", null);
     private readonly ProfileStore _profiles;
     private readonly TelemetryStore _store;
     private readonly Dispatcher _dispatcher;
@@ -55,8 +56,9 @@ internal sealed partial class MainViewModel : ObservableObject
     }
 
     public IReadOnlyList<KeyboardLayout> LayoutOptions => KeyboardLayouts.Presets;
+    public IReadOnlyList<HeatmapBand> PressLegend => KeyTile.PressLegend;
     public IReadOnlyList<HistoryRange> RangeOptions { get; } =
-        [new("Today", 1), new("7 Days", 7), new("30 Days", 30), new("All Time", null)];
+        [new("Today", 1), new("7 Days", 7), new("30 Days", 30), AllTimeRange];
     public ObservableCollection<KeyboardProfile> Profiles { get; } = [];
     public ObservableCollection<LiveInterval> LiveFeed { get; } = [];
     public int MaximumThreshold => ChatterFilterEngine.MaximumThresholdMilliseconds;
@@ -69,7 +71,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private KeyboardLayout _selectedLayout = KeyboardLayouts.Presets[2];
 
     [ObservableProperty]
-    private HistoryRange _selectedRange = new("Today", 1);
+    private HistoryRange _selectedRange = AllTimeRange;
 
     [ObservableProperty]
     private KeyboardProfile? _selectedProfile;
@@ -158,13 +160,13 @@ internal sealed partial class MainViewModel : ObservableObject
             Profiles.Add(profile);
         }
 
-        SelectedRange = RangeOptions[0];
         string savedProfile = _settings.ActiveProfileId;
         SelectedProfile = _settings.Activate(savedProfile);
         if (savedProfile != _settings.ActiveProfileId)
         {
             ScheduleSave();
         }
+        IsArmed = _ready;
         InitializeOptions();
         OnPropertyChanged(nameof(CanChangeProfile));
         ToggleCaptureCommand.NotifyCanExecuteChanged();
@@ -188,6 +190,7 @@ internal sealed partial class MainViewModel : ObservableObject
     }
 
     partial void OnSelectedRangeChanged(HistoryRange value) => _ = RefreshHistoryAsync();
+
 
     partial void OnSelectedProfileChanged(KeyboardProfile? value)
     {
@@ -549,10 +552,13 @@ internal sealed partial class MainViewModel : ObservableObject
 
     private void RefreshDisplay()
     {
+        long mostPresses = SelectedLayout.Keys.Max(geometry =>
+            geometry.Key is { } key ? _totals.GetValueOrDefault(key).Presses : 0);
         foreach (KeyTile tile in Keys)
         {
             tile.Selected = tile.Geometry.Key == SelectedKey;
-            tile.Blocked = tile.Geometry.Key is { } key ? _totals.GetValueOrDefault(key).Blocked : 0;
+            KeyTotals totals = tile.Geometry.Key is { } key ? _totals.GetValueOrDefault(key) : default;
+            tile.ShowCounts(totals.Presses, totals.Blocked, mostPresses);
         }
         RefreshKeySuggestions();
 

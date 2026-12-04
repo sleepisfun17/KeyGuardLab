@@ -13,12 +13,12 @@ namespace KeyGuard.App;
 public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
-    private readonly bool _startMinimized;
     private readonly double _normalMinWidth;
     private readonly double _normalMinHeight;
     private WindowTray? _tray;
     private KeyboardOverlayWindow? _keyboardOverlay;
     private nint _windowHandle;
+    private bool _startingMinimized;
     private bool _placementReady;
     private bool _adjustingPlacement;
     private bool _closing;
@@ -34,7 +34,7 @@ public partial class MainWindow : FluentWindow
         InitializeComponent();
         _normalMinWidth = MinWidth;
         _normalMinHeight = MinHeight;
-        _startMinimized = startMinimized;
+        _startingMinimized = startMinimized;
         if (startMinimized)
         {
             ShowActivated = false;
@@ -66,14 +66,9 @@ public partial class MainWindow : FluentWindow
         base.OnSourceInitialized(e);
         _windowHandle = new WindowInteropHelper(this).Handle;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        _tray = new WindowTray(_viewModel, ShowFromTray, ExitFromTray);
+        _tray = new WindowTray(_viewModel, ShowFromTray, RequestExit);
         _tray.Register();
-        Task initialize = _viewModel.InitializeAsync();
-        if (_startMinimized && _tray.IsRegistered)
-        {
-            await Dispatcher.InvokeAsync(Hide);
-        }
-        await initialize;
+        await _viewModel.InitializeAsync();
     }
 
     protected override void OnStateChanged(EventArgs e)
@@ -85,12 +80,17 @@ public partial class MainWindow : FluentWindow
         }
 
         _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
+        if (WindowState != WindowState.Minimized)
+        {
+            _startingMinimized = false;
+        }
+
         if (_adjustingPlacement)
         {
             return;
         }
 
-        if (WindowState == WindowState.Minimized && CanHideToTray())
+        if (WindowState == WindowState.Minimized && !_startingMinimized && CanHideToTray())
         {
             _ = Dispatcher.InvokeAsync(() =>
             {
@@ -361,7 +361,7 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void ExitFromTray()
+    internal void RequestExit()
     {
         _exitRequested = true;
         Close();

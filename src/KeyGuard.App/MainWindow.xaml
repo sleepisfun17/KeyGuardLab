@@ -87,13 +87,12 @@
                             <ListBox AutomationProperties.AutomationId="LayoutPicker" AutomationProperties.Name="Keyboard layout"
                                      ItemsSource="{Binding LayoutOptions}" SelectedItem="{Binding SelectedLayout}"
                                      DisplayMemberPath="Name" ItemContainerStyle="{StaticResource Segment}" Padding="0"
-                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     Margin="0,0,0,12">
+                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                                 </ListBox.ItemsPanel>
                             </ListBox>
-                            <Border Background="{StaticResource InsetBrush}" CornerRadius="9" Padding="12">
+                            <Border Background="{StaticResource InsetBrush}" CornerRadius="9" Padding="12" Margin="0,12,0,0">
                                 <Viewbox Stretch="Uniform" MaxHeight="320" AutomationProperties.AutomationId="KeyboardViewport">
                                     <ItemsControl Width="{Binding SelectedLayout.Width}" Height="{Binding SelectedLayout.Height}"
                                                   ItemsSource="{Binding Keys}" AutomationProperties.AutomationId="KeyboardKeys">
@@ -117,11 +116,15 @@
                                                     <Grid>
                                                         <TextBlock Text="{Binding Geometry.Label}" VerticalAlignment="Top"
                                                                    Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="SemiBold" />
+                                                        <Border x:Name="BlockedChatterMarker" Width="3" Height="11" CornerRadius="1.5"
+                                                                Background="{StaticResource BlockedChatterBrush}" HorizontalAlignment="Left"
+                                                                VerticalAlignment="Center" Margin="-4,0,0,0" IsHitTestVisible="False"
+                                                                Visibility="{Binding HasBlockedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                                                  Margin="0,0,0,1" Fill="{StaticResource DebounceSuggestionBrush}"
                                                                  Visibility="{Binding HasDebounceSuggestion, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
-                                                                   VerticalAlignment="Bottom" FontSize="11" Foreground="#F0F5FF" />
+                                                                   VerticalAlignment="Bottom" FontSize="10" Foreground="#F0F5FF" />
                                                     </Grid>
                                                 </Button>
                                             </DataTemplate>
@@ -130,19 +133,29 @@
                                 </Viewbox>
                             </Border>
                             <WrapPanel Margin="0,10,0,0">
-                                <TextBlock Text="Blocked per key" Style="{StaticResource Caption}" Margin="0,1,14,0" />
-                                <Border Width="12" Height="12" CornerRadius="3" Background="#232B3B" Margin="0,3,4,0" />
-                                <TextBlock Text="0" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <Border Width="12" Height="12" CornerRadius="3" Background="#214853" Margin="0,3,4,0" />
-                                <TextBlock Text="1–4" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <Border Width="12" Height="12" CornerRadius="3" Background="#2D5968" Margin="0,3,4,0" />
-                                <TextBlock Text="5–19" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <Border Width="12" Height="12" CornerRadius="3" Background="#8B4E3A" Margin="0,3,4,0" />
-                                <TextBlock Text="20–49" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <Border Width="12" Height="12" CornerRadius="3" Background="#AF4D4B" Margin="0,3,4,0" />
-                                <TextBlock Text="50+" Style="{StaticResource Caption}" Margin="0,1,16,0" />
-                                <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />
-                                <TextBlock Text="Suggested debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                <TextBlock Text="Presses" Style="{StaticResource Caption}" Margin="0,1,11,0" />
+                                <ItemsControl ItemsSource="{Binding PressLegend}"
+                                              ToolTip="Press counts relative to the most-used key in this layout and date range.">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Fill}" Margin="0,3,4,0" />
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" Margin="0,1,11,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                    <Border Width="3" Height="11" CornerRadius="1.5" Background="{StaticResource BlockedChatterBrush}" Margin="0,3,5,0" />
+                                    <TextBlock Text="Blocked chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />
+                                    <TextBlock Text="Suggested debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                </StackPanel>
                             </WrapPanel>
                         </StackPanel>
                     </Border>

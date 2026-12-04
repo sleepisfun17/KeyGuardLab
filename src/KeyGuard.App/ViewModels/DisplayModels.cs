@@ -8,16 +8,25 @@ namespace KeyGuard.App.ViewModels;
 
 public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
 {
-    private static readonly Brush[] Heat =
+    internal static IReadOnlyList<HeatmapBand> PressLegend { get; } =
     [
-        BrushFor(0x232B3B), BrushFor(0x214853), BrushFor(0x2D5968), BrushFor(0x8B4E3A), BrushFor(0xAF4D4B)
+        new("Unused", BrushFor(0x232B3B)), new("Rare", BrushFor(0x243D68)),
+        new("Light", BrushFor(0x2A508D)), new("Frequent", BrushFor(0x3466AA)), new("Highest", BrushFor(0x5A7CC5))
     ];
 
     public KeyGeometry Geometry { get; } = geometry;
     public string AutomationId => Geometry.Key is { } key ? $"Key-{KeyAddress.Format(key)}" : $"Key-{Geometry.Label}";
     public bool SupportsInput => Geometry.Key.HasValue;
-    public Brush Fill => Heat[Blocked switch { 0 => 0, < 5 => 1, < 20 => 2, < 50 => 3, _ => 4 }];
-    public string CountLabel => Blocked == 0 ? "" : Blocked > 999 ? "999+" : Blocked.ToString();
+    public Brush Fill => PressLegend[Heat.PressBand].Fill;
+    public bool HasBlockedChatter => Heat.Blocked > 0;
+    public string CountLabel => Heat.Presses switch
+    {
+        0 => "",
+        >= 1_000_000_000 => $"{Heat.Presses / 1_000_000_000d:0.#}B",
+        >= 1_000_000 => $"{Heat.Presses / 1_000_000d:0.#}M",
+        >= 1_000 => $"{Heat.Presses / 1_000d:0.#}k",
+        _ => Heat.Presses.ToString()
+    };
     public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
     public string Tooltip
     {
@@ -28,16 +37,17 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
                 return $"{Geometry.Label} · hardware function";
             }
 
-            string counts = $"{Geometry.Label} · {Blocked:N0} blocked";
+            string counts = $"{Geometry.Label} · {Heat.Presses:N0} presses · {Heat.Blocked:N0} blocked";
             return SuggestedDebounceMs is int candidate ? $"{counts} · Try {candidate} ms" : counts;
         }
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Fill))]
+    [NotifyPropertyChangedFor(nameof(HasBlockedChatter))]
     [NotifyPropertyChangedFor(nameof(CountLabel))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
-    private long _blocked;
+    private HeatmapValue _heat;
 
     [ObservableProperty]
     private bool _selected;
@@ -50,6 +60,15 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [NotifyPropertyChangedFor(nameof(Tooltip))]
     private int? _suggestedDebounceMs;
 
+    internal void ShowCounts(long presses, long blocked, long mostPresses)
+    {
+        int band = (presses / (double)Math.Max(1, mostPresses)) switch
+        {
+            0 => 0, <= .1 => 1, <= .25 => 2, <= .6 => 3, _ => 4
+        };
+        Heat = new(presses, blocked, band);
+    }
+
     private static Brush BrushFor(int rgb)
     {
         var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
@@ -57,6 +76,10 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
         return brush;
     }
 }
+
+public sealed record HeatmapBand(string Label, Brush Fill);
+
+public readonly record struct HeatmapValue(long Presses, long Blocked, int PressBand);
 
 public sealed record HistoryRange(string Label, int? CalendarDays)
 {

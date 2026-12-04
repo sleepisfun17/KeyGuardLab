@@ -7,6 +7,7 @@
     <SolidColorBrush x:Key="TextBrush" Color="#F2F5FC" />
     <SolidColorBrush x:Key="MutedBrush" Color="#A6B2CA" />
     <SolidColorBrush x:Key="AccentBrush" Color="#82E0CB" />
+    <SolidColorBrush x:Key="BlockedChatterBrush" Color="#FF8585" />
     <SolidColorBrush x:Key="DebounceSuggestionBrush" Color="#FFCA72" />
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />

@@ -274,7 +274,7 @@ public sealed class LowLevelKeyboardHook
             return false;
         }
 
-        var key = new PhysicalKey(
+        PhysicalKey key = PhysicalKey.FromWindowsScanCode(
             (ushort)input.scanCode,
             (input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_EXTENDED) != 0);
         FilterDecision decision = _engine.Process(key, isDown);

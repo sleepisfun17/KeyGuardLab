@@ -32,6 +32,11 @@ internal sealed class ProfileStore(string directory)
             throw new InvalidDataException("The saved keyboard profiles are invalid.");
         }
 
+        foreach (KeyboardProfile profile in settings.Profiles)
+        {
+            NormalizeRightShift(profile.KeyThresholdsMs);
+        }
+
         settings.BypassExecutables = settings.BypassExecutables is null
             ? [.. ForegroundBypassRules.DefaultExecutables]
             : settings.BypassExecutables.Where(entry => entry is not null && ForegroundBypassRules.IsValidEntry(entry)).ToList();
@@ -77,6 +82,7 @@ internal sealed class ProfileStore(string directory)
             }
         }
 
+        NormalizeRightShift(overrides);
         return new KeyboardProfile
         {
             Name = document.Name.Trim(),
@@ -84,6 +90,14 @@ internal sealed class ProfileStore(string directory)
             DefaultThresholdMs = document.DefaultThresholdMs,
             KeyThresholdsMs = overrides
         };
+    }
+
+    private static void NormalizeRightShift(Dictionary<string, int> overrides)
+    {
+        if (overrides.Remove("0036:1", out int threshold))
+        {
+            overrides.TryAdd("0036:0", threshold);
+        }
     }
 
     private static void SaveJson<T>(string path, T document)

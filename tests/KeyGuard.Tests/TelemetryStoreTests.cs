@@ -104,6 +104,47 @@ public sealed class TelemetryStoreTests : IDisposable
     }
 
     [Fact]
+    public void LegacyRightShiftHistoryMergesOnceAndKeepsSuggestionBaseline()
+    {
+        var rightShift = new PhysicalKey(0x36);
+        var extendedRightShift = new PhysicalKey(0x36, IsExtended: true);
+        var leftShift = new PhysicalKey(0x2A);
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("before-reset", "typing", DateTimeOffset.UnixEpoch,
+            [new(rightShift, 3, 1), new(extendedRightShift, 4, 1), new(leftShift, 10, 0)],
+            [Interval(rightShift, 20, blocked: true), Interval(rightShift, 20),
+                Interval(extendedRightShift, 20, blocked: true), Interval(extendedRightShift, 20)]));
+        store.ResetSuggestion("typing", rightShift);
+        store.ResetSuggestion("typing", extendedRightShift);
+        store.Append(new TelemetryBatch("after-reset", "typing", DateTimeOffset.UnixEpoch,
+            [new(extendedRightShift, 5, 0)], Enumerable.Repeat(Interval(extendedRightShift, 20), 5).ToArray()));
+
+        using SqliteConnection db = CreateConnection();
+        db.Open();
+        using SqliteCommand query = db.CreateCommand();
+        query.CommandText = "PRAGMA user_version = 1";
+        query.ExecuteNonQuery();
+
+        store.Initialize();
+        store.Initialize();
+
+        var totals = store.ReadTotals("typing", since: null);
+        Assert.Equal(new KeyTotals(12, 2), totals[rightShift]);
+        Assert.Equal(new KeyTotals(10, 0), totals[leftShift]);
+        Assert.False(totals.ContainsKey(extendedRightShift));
+        Assert.Equal(9, store.ReadIntervalCounts("typing", rightShift)[20]);
+        Assert.Equal(new DebounceSuggestion(20, 5), store.ReadSuggestions("typing")[rightShift]);
+        query.CommandText = "SELECT key_id FROM chatter_event ORDER BY event_id";
+        using SqliteDataReader changes = query.ExecuteReader();
+        Assert.True(changes.Read());
+        Assert.Equal(0x36, changes.GetInt32(0));
+        Assert.True(changes.Read());
+        Assert.Equal(0x36, changes.GetInt32(0));
+        Assert.False(changes.Read());
+    }
+
+    [Fact]
     public void LegacyBlockedGapsAreImportedOnceAndCombineWithNewPassedSamples()
     {
         using (SqliteConnection db = CreateConnection())

@@ -41,6 +41,25 @@ public sealed class ProfileTransferTests : IDisposable
     }
 
     [Theory]
+    [InlineData(null, 24)]
+    [InlineData(30, 30)]
+    public async Task ImportPreservesLegacyRightShiftOverride(int? canonicalOverride, int expected)
+    {
+        var source = new KeyboardProfile { KeyThresholdsMs = new() { ["0036:1"] = 24, ["002A:0"] = 10 } };
+        if (canonicalOverride is { } threshold)
+        {
+            source.KeyThresholdsMs["0036:0"] = threshold;
+        }
+
+        await ProfileStore.ExportProfileAsync(_path, source);
+        KeyboardProfile imported = ProfileStore.ImportProfile(_path);
+
+        Assert.Equal(expected, imported.GetThreshold(new PhysicalKey(0x36)));
+        Assert.Equal(10, imported.GetThreshold(new PhysicalKey(0x2A)));
+        Assert.DoesNotContain("0036:1", imported.KeyThresholdsMs.Keys);
+    }
+
+    [Theory]
     [InlineData(2, 0, "001F:0", 24)]
     [InlineData(1, -1, "001F:0", 24)]
     [InlineData(1, 0, "0000:0", 24)]

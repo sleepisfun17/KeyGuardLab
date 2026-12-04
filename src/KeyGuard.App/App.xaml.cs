@@ -9,6 +9,8 @@ public partial class App : Application
 {
     private EventWaitHandle? _openWindow;
     private RegisteredWaitHandle? _openWindowWait;
+    private EventWaitHandle? _publishExit;
+    private RegisteredWaitHandle? _publishExitWait;
 
     internal static string DataDirectory { get; } = Path.GetFullPath(
         Environment.GetEnvironmentVariable("KEYGUARD_DATA_DIRECTORY") ??
@@ -44,10 +46,17 @@ public partial class App : Application
         _openWindowWait = ThreadPool.RegisterWaitForSingleObject(openWindow,
             (_, _) => Dispatcher.BeginInvoke((Action)window.ShowFromTray),
             null, Timeout.Infinite, executeOnlyOnce: false);
+        _publishExit = new EventWaitHandle(false, EventResetMode.AutoReset,
+            $"KeyGuardLab.PublishExit.{Environment.ProcessId}", scope, out _);
+        _publishExitWait = ThreadPool.RegisterWaitForSingleObject(_publishExit,
+            (_, _) => Dispatcher.BeginInvoke((Action)window.RequestExit),
+            null, Timeout.Infinite, executeOnlyOnce: true);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _publishExitWait?.Unregister(null);
+        _publishExit?.Dispose();
         _openWindowWait?.Unregister(null);
         _openWindow?.Dispose();
         base.OnExit(e);

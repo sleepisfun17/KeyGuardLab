@@ -55,7 +55,7 @@ public static class RawKeyboardInput
             return false;
         }
 
-        key = new PhysicalKey(scanCode, (flags & PInvoke.RI_KEY_E0) != 0);
+        key = PhysicalKey.FromWindowsScanCode(scanCode, (flags & PInvoke.RI_KEY_E0) != 0);
         return true;
     }
 }

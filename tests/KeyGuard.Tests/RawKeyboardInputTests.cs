@@ -7,6 +7,18 @@ namespace KeyGuard.Tests;
 public sealed class RawKeyboardInputTests
 {
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    public void RightShiftUsesOnePhysicalKeyWithOrWithoutExtendedFlag(ushort flags, bool isDown)
+    {
+        Assert.True(RawKeyboardInput.TryDecode(0x36, flags, 0xA1, out var key, out bool down));
+        Assert.Equal(new PhysicalKey(0x36), key);
+        Assert.Equal(isDown, down);
+    }
+
+    [Theory]
     [InlineData(0x1F, 0, 0x53, false, true)]
     [InlineData(0x1F, 1, 0x53, false, false)]
     [InlineData(0x1D, 2, 0x11, true, true)]

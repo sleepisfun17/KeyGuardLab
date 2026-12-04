@@ -1,82 +1,101 @@
 # KeyGuard Lab
 
-KeyGuard Lab is a Windows x64 utility for diagnosing and filtering keyboard switch chatter. It lets you measure the timing of unexpected repeat presses, set debounce per key, and see which switches have generated the most blocked chatter.
+**Personal alpha · Windows x64**
 
-## Build and run
+KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
-On Windows, install a .NET 10 SDK that satisfies [global.json](global.json). From the repository root, double-click [publish.bat](publish.bat) or run it in PowerShell:
+![KeyGuard Lab showing the usage heatmap, blocked-chatter markers, and S key inspector](docs/images/keyguard-dashboard.png)
 
-```powershell
-.\publish.bat --no-pause
-```
+*Dashboard shown with sample data.*
 
-The script creates or refreshes **KeyGuard Lab.lnk** in the repository root. It points to the self-contained executable at `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish/KeyGuard.App.exe`. You can copy that EXE to another Windows x64 PC and run it without installing .NET there. Use **Exit** in the tray menu before republishing over a running copy.
+## Quick start
 
-### Build the beta installer
+1. Install a .NET 10 SDK that satisfies [global.json](global.json).
+2. Double-click [publish.bat](publish.bat) in the repository root.
+3. Open **KeyGuard Lab.lnk**, choose your keyboard layout, and select the key you want to inspect.
 
-On the build PC, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) and run this command from the repository root. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
+Filtering starts with the saved profile. Built-in profiles start at **0 ms** per key, so you can collect baseline measurements before applying debounce. The dashboard opens on **All Time**.
 
-```powershell
-.\installer\build-installer.ps1 -Version 0.1.0-beta.1
-```
+## Read the heatmap
 
-The installer is `installer/bin/KeyGuardLab-0.1.0-beta.1-win-x64-setup.exe`. It installs KeyGuard Lab for the current Windows user and adds a Start menu shortcut. Testers can uninstall it from Windows Settings. Profiles and switch history stay in `%LOCALAPPDATA%\KeyGuardLab`.
+The selected profile, layout, and date range apply to the same keyboard map. Choose from ANSI **65%**, **75%**, **TKL**, **96%**, and **Full-Size** layouts.
 
-## Diagnose a key and set debounce
+| On a key | Meaning |
+| --- | --- |
+| Blue fill and count | Presses in the selected period. Brighter blue means more use relative to the most-used key in the displayed layout. |
+| Coral stripe | The app blocked chatter on this key in the selected period. |
+| Amber dot | Auto-Detect has an unapplied debounce suggestion. |
 
-1. Open KeyGuard Lab, choose a profile such as **Typing**, and click **Resume filter**. Each launch starts paused.
-2. Choose an ANSI layout on the keyboard heatmap and select the key you want to inspect. Tap that key in a scratch text field, one press at a time, and watch for unintended repeats.
-3. Use the **Live Chatter Tester** to see recent same-key intervals up to 120 ms. The **Key Inspector** shows press totals, blocked chatter, and a saved interval histogram. The heatmap colors keys by blocked chatter in the selected date range.
-4. If **Auto-Detect Assistant** suggests a value, **Apply suggestion** saves it for the selected key in the active profile. You can also set the slider manually from 0 to 120 ms.
+Hover for exact press and blocked counts. Click a key to see its debounce, blocked percentage, and saved timing histogram. The **Live Chatter Tester** shows recent same-key intervals up to 120 ms and whether they passed or were blocked. The histogram uses all saved intervals for that key and profile.
 
-The built-in profiles start with 0 ms debounce. At 0 ms, the running app counts presses and observes short intervals while letting the key through. A positive threshold blocks a new press if the time since the preceding accepted release is below that key’s threshold. Holding down a key still allows Windows auto-repeat.
+## Tune a key
 
-The heatmap briefly highlights each detected press while capture is active. Turn this effect off under **Settings → General → Highlight key presses on the heatmap**.
+1. Tap the suspect key one press at a time in a scratch text field. Watch for unexpected repeats.
+2. Apply the **Auto-Detect Assistant** suggestion or move the per-key slider from **0 to 120 ms**.
+3. Type normally and check whether duplicates stop while deliberate double taps still work.
 
-Auto-Detect uses saved samples for the selected key and profile across sessions. It starts suggesting a threshold once it has at least five intervals of 35 ms or less. An amber marker on a key means it has an unapplied suggestion, even at 0 ms. Hover over the key for the suggested value or click it to review and apply the value. The histogram uses all saved intervals, even when the heatmap shows blocked counts for a shorter date range.
+A positive setting blocks a new press within that interval after the preceding accepted release. The first press and Windows held-key repeat pass through. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
 
-If a rapid-tapping test skewed a suggestion, select that key and choose **Reset Auto-Detect**. Future suggestions for that key in the active profile will use new samples. The histogram, press counts, blocked counts, and applied debounce setting are preserved. To collect fresh samples, tap with one finger and leave a pause between deliberate presses.
+Auto-Detect uses saved timings across sessions and needs at least five intervals of 35 ms or less. If deliberate rapid tapping skews a suggestion, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
 
-## Tray, startup, and games
+If isolated taps still miss in local Notepad with KeyGuard paused, check the key’s actuation or switch. KeyGuard can only filter events Windows receives.
 
-- With **Minimize to tray when closing or minimizing** enabled, closing the window hides it and the current filter keeps running. Use the tray menu to open the window, pause or resume, switch profiles, or exit.
-- Opening KeyGuard Lab again in the same Windows session brings back the running copy.
-- KeyGuard remembers the main window’s size, position, and maximized state. It fits the window to the current work area and uses the primary display if the saved monitor is disconnected.
-- **Start with Windows** opens KeyGuard Lab in the tray with filtering paused.
-- **Game Auto-Bypass** pauses filtering and capture while a listed executable has focus. Edit the list under **Settings → Game Auto-Bypass**.
+## Profiles and local data
+
+- Use the profile picker to switch between **Typing**, **Gaming**, and profiles you create in Settings.
+- **Settings → Profiles → Export active profile** saves the layout and debounce settings to JSON. Importing creates a new profile on the destination PC.
+- **Export report** saves a JSON or CSV summary for the active profile and date range.
+- KeyGuard stores per-key counts and timings locally. The live feed starts fresh each session.
+
+| File in `%LOCALAPPDATA%\KeyGuardLab` | Contents |
+| --- | --- |
+| `settings.json` | Profiles, per-key debounce, app preferences, and window placement |
+| `health.db` | Press totals, blocked chatter, and saved interval counts |
+
+Rebuilding and uninstalling preserve these files.
+
+## Windows integration
+
+- **Start with Windows** opens KeyGuard minimized on the taskbar and starts filtering with the saved profile.
+- **Minimize to tray** hides the window while the filter keeps running. Use the tray menu to reopen it, switch profiles, pause, or exit. Opening the shortcut again brings the running copy forward.
+- **Game Auto-Bypass** pauses filtering and capture while a listed game is in the foreground. Edit the list in Settings.
 - **Ctrl+Alt+Shift+F10** is the emergency stop shortcut.
+- **Highlight key presses on the heatmap** toggles live key highlights in Settings.
 
-## Remote Desktop
+### Remote Desktop
 
-Run KeyGuard Lab on the PC your physical keyboard is plugged into. Leave **Settings → Remote Desktop → Re-arm filter for Remote Desktop Connection** enabled when using the classic Windows RDP client (`mstsc.exe`). KeyGuard re-arms its hook when the client gains focus so it can filter before the client forwards input.
+Run KeyGuard on the PC your keyboard is plugged into. Enable **Settings → Remote Desktop → Re-arm filter for Remote Desktop Connection** for the classic Windows client, `mstsc.exe`. To check filtering, tap in a remote scratch field and compare what appears there with the local **Live Chatter Tester**. Full-screen use with remote Alt+Tab was tested with the classic client. Other clients may handle keyboard input differently.
 
-The full-screen setup was verified with remote **Alt+Tab** enabled. To check your own connection, resume filtering, switch into RDP, tap a key in a scratch field, and check that its **Presses** counter rises. You can use the same local profile for different destinations reached through this client. Other Remote Desktop clients can handle keyboard input differently.
+### Keyboard overlay and OBS
 
-## Keyboard overlay and recording
+Enable **Settings → Keyboard overlay → Show keyboard overlay**, or toggle it from the tray. The overlay shows held keys and quick taps, and you can adjust its opacity, size, and corner.
 
-Enable **Settings → Keyboard overlay → Show keyboard overlay**, or toggle it from the tray. The overlay follows the active ANSI layout and uses the display that contains the main window. Set its size, corner, and desktop opacity in Settings. The transparent desktop overlay is click-through and works best over windowed or borderless games.
+- **Display Capture.** Leave **Solid background for recording** off to capture the transparent overlay as it appears on your display.
+- **Game Capture.** Enable **Solid background for recording**, add **KeyGuard Keyboard Overlay** as an OBS **Window Capture** source above the game, then apply a **Color Key** filter for magenta (`#FF00FF`). Set the recording opacity in OBS.
 
-The overlay highlights held keys and briefly flashes quick taps. While the filter runs, the overlay displays the same key events that feed KeyGuard's counts. While filtering is paused or Game Auto-Bypass is active, a separate passive input feed drives the overlay without saving those presses. Hide the overlay before typing anything you want to keep out of a stream or recording.
+The overlay can still show presses while filtering is paused or auto-bypassed. Those presses are omitted from saved statistics.
 
-- **Display capture** captures the overlay as it appears on your display. Leave **Solid background for recording** off.
-- **OBS Game Capture** captures the game. Turn on **Solid background for recording**, then add **Window Capture** for **KeyGuard Keyboard Overlay** above the Game Capture source. Add a **Color Key** filter using magenta (`#FF00FF`) and adjust the filter’s opacity. Keep the overlay window open while recording. Other apps with window capture and color keying can use the same approach.
+## Build and package
 
-## Profiles and history
-
-- **Settings → Profiles → Export active profile** writes a JSON file with the layout, default debounce, and per-key overrides. **Import profile** creates and selects a new profile on the destination PC while preserving profiles already there.
-- **Export report** saves a JSON or CSV summary for the active profile and selected date range.
-- KeyGuard stores its data under `%LOCALAPPDATA%\KeyGuardLab` by default. `settings.json` contains profiles and app settings. `health.db` contains activity totals, aggregated interval counts, and blocked-chatter events. Ordinary rebuilds use the same data directory.
-- KeyGuard stores per-key statistics and timings. It does not assemble typed text. The live feed starts empty after a restart, while saved history and per-key overrides carry forward. Older versions saved exact timings for blocked chatter only, so historical passed intervals from those versions cannot be recovered from press totals.
-
-## Development
+Run the build and tests from the repository root.
 
 ```powershell
-dotnet build
-dotnet test
+dotnet build KeyGuardLab.sln -c Release
+dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
 ```
+
+For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-pause` or double-click it. The script builds the replacement, closes a running copy at the publish path cleanly, and refreshes **KeyGuard Lab.lnk**. If an older copy cannot receive the exit request, choose **Exit** in its tray menu once. The EXE is in `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish` and runs without a separate .NET installation.
+
+To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
+
+```powershell
+.\installer\build-installer.ps1 -Version 0.1.0-alpha.1
+```
+
+The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.
 
 | Project | Purpose |
 | --- | --- |
-| [KeyGuard.Core](src/KeyGuard.Core/) | Per-key debounce, Win32 keyboard hook and foreground watcher, telemetry |
-| [KeyGuard.App](src/KeyGuard.App/) | WPF dashboard, settings, system tray, and local persistence |
-| [KeyGuard.Tests](tests/KeyGuard.Tests/) | xUnit tests for the engine, telemetry, profiles, and foreground policy |
+| [KeyGuard.Core](src/KeyGuard.Core/) | Debounce engine, Windows keyboard hook, foreground watcher, and telemetry |
+| [KeyGuard.App](src/KeyGuard.App/) | WPF dashboard, overlay, tray, JSON profiles, and SQLite history |
+| [KeyGuard.Tests](tests/KeyGuard.Tests/) | xUnit coverage for filtering, telemetry, profiles, and foreground rules |

@@ -6,6 +6,10 @@ public readonly record struct PhysicalKey(ushort ScanCode, bool IsExtended = fal
 {
     internal bool IsSupported => ScanCode is > 0 and <= byte.MaxValue;
     internal int Index => ScanCode + (IsExtended ? 256 : 0);
+
+    // Some Windows keyboard input reports Right Shift with the extended flag.
+    internal static PhysicalKey FromWindowsScanCode(ushort scanCode, bool isExtended) =>
+        new(scanCode, isExtended && scanCode != 0x36);
 }
 
 public readonly record struct ChatterSample(PhysicalKey Key, long Timestamp, long GapTicks);

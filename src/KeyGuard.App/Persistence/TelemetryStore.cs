@@ -79,7 +79,8 @@ internal sealed class TelemetryStore(string directory)
         command.ExecuteNonQuery();
 
         command.CommandText = "PRAGMA user_version";
-        if ((long)command.ExecuteScalar()! == 0)
+        long version = (long)command.ExecuteScalar()!;
+        if (version == 0)
         {
             // Earlier builds saved the exact timing of blocked presses only.
             command.CommandText = """
@@ -94,9 +95,43 @@ internal sealed class TelemetryStore(string directory)
                 SELECT profile_id, key_id, MIN($max, (gap_us + 500) / 1000) AS gap_ms, COUNT(*)
                 FROM chatter_event
                 GROUP BY profile_id, key_id, gap_ms;
-                PRAGMA user_version = 1;
                 """;
             command.Parameters.AddWithValue("$max", ChatterFilterEngine.MaximumThresholdMilliseconds);
+            command.ExecuteNonQuery();
+        }
+
+        if (version < 2)
+        {
+            // Fold the old extended Right Shift identity into the physical key.
+            command.Parameters.Clear();
+            command.CommandText = """
+                INSERT INTO key_activity (profile_id, key_id, minute_utc, presses, blocked)
+                SELECT profile_id, $rightShift, minute_utc, presses, blocked
+                FROM key_activity WHERE key_id = $extendedRightShift
+                ON CONFLICT (profile_id, minute_utc, key_id) DO UPDATE SET
+                    presses = key_activity.presses + excluded.presses,
+                    blocked = key_activity.blocked + excluded.blocked;
+                DELETE FROM key_activity WHERE key_id = $extendedRightShift;
+
+                INSERT INTO key_interval_count (profile_id, key_id, gap_ms, samples)
+                SELECT profile_id, $rightShift, gap_ms, samples
+                FROM key_interval_count WHERE key_id = $extendedRightShift
+                ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET
+                    samples = key_interval_count.samples + excluded.samples;
+                DELETE FROM key_interval_count WHERE key_id = $extendedRightShift;
+
+                INSERT INTO key_suggestion_baseline (profile_id, key_id, gap_ms, samples)
+                SELECT profile_id, $rightShift, gap_ms, samples
+                FROM key_suggestion_baseline WHERE key_id = $extendedRightShift
+                ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET
+                    samples = key_suggestion_baseline.samples + excluded.samples;
+                DELETE FROM key_suggestion_baseline WHERE key_id = $extendedRightShift;
+
+                UPDATE chatter_event SET key_id = $rightShift WHERE key_id = $extendedRightShift;
+                PRAGMA user_version = 2;
+                """;
+            command.Parameters.AddWithValue("$rightShift", 0x36);
+            command.Parameters.AddWithValue("$extendedRightShift", 0x136);
             command.ExecuteNonQuery();
         }
 
