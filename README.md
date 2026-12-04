@@ -1,8 +1,12 @@
 # KeyGuard Lab
 
+**English** · [Bahasa Indonesia](README.id.md)
+
 **Personal alpha · Windows x64**
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
+
+[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.1-alpha.1/KeyGuardLab-0.1.1-alpha.1-win-x64-setup.exe) · [v0.1.1-alpha.1 prerelease](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.1-alpha.1)
 
 ![KeyGuard Lab showing the usage heatmap, blocked-chatter markers, and S key inspector](docs/images/keyguard-dashboard.png)
 
@@ -10,9 +14,9 @@ KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast
 
 ## Quick start
 
-1. Install a .NET 10 SDK that satisfies [global.json](global.json).
-2. Double-click [publish.bat](publish.bat) in the repository root.
-3. Open **KeyGuard Lab.lnk**, choose your keyboard layout, and select the key you want to inspect.
+1. Download the installer above while signed into a GitHub account with access to this repository.
+2. Run the setup EXE. It installs for your Windows account and bundles .NET.
+3. Open **KeyGuard Lab** from the Start menu, choose your keyboard layout, and select a key to inspect.
 
 Filtering starts with the saved profile. Built-in profiles start at **0 ms** per key, so you can collect baseline measurements before applying debounce. The dashboard opens on **All Time**.
 
@@ -77,7 +81,7 @@ The overlay can still show presses while filtering is paused or auto-bypassed. T
 
 ## Build and package
 
-Run the build and tests from the repository root.
+Install a .NET 10 SDK that satisfies [global.json](global.json), then run the build and tests from the repository root.
 
 ```powershell
 dotnet build KeyGuardLab.sln -c Release
@@ -89,7 +93,7 @@ For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-
 To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.0-alpha.1
+.\installer\build-installer.ps1 -Version 0.1.1-alpha.1
 ```
 
 The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.
