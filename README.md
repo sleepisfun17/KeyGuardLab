@@ -2,7 +2,7 @@
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-**Personal alpha · Windows x64**
+**Alpha · Windows x64**
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
@@ -14,7 +14,7 @@ KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast
 
 ## Quick start
 
-1. Download the installer above while signed into a GitHub account with access to this repository.
+1. Download the Windows x64 installer above.
 2. Run the setup EXE. It installs for your Windows account and bundles .NET.
 3. Open **KeyGuard Lab** from the Start menu, choose your keyboard layout, and select a key to inspect.
 
@@ -103,3 +103,7 @@ The setup EXE is created under `installer/bin`. It adds a Start menu shortcut an
 | [KeyGuard.Core](src/KeyGuard.Core/) | Debounce engine, Windows keyboard hook, foreground watcher, and telemetry |
 | [KeyGuard.App](src/KeyGuard.App/) | WPF dashboard, overlay, tray, JSON profiles, and SQLite history |
 | [KeyGuard.Tests](tests/KeyGuard.Tests/) | xUnit coverage for filtering, telemetry, profiles, and foreground rules |
+
+## License
+
+KeyGuard Lab source code is available under the [MIT License](LICENSE). Third-party components retain their own licenses.

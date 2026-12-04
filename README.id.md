@@ -2,104 +2,91 @@
 
 [English](README.md) · **Bahasa Indonesia**
 
-**Alpha untuk uji coba pribadi · Windows x64**
+**Alpha · Windows x64**
 
-KeyGuard Lab membantu menemukan dan menyaring chatter pada switch keyboard, yaitu saat satu kali menekan tombol terbaca sebagai beberapa input. Aplikasi ini mengukur jeda antartekanan, menunjukkan seberapa sering setiap tombol dipakai, dan memungkinkan Anda mengatur debounce per tombol. Gunakan untuk memeriksa switch yang bermasalah, membuat profil khusus game, atau mencari tombol yang jarang dipakai untuk menukar switch pada keyboard hot-swappable.
+Huruf **S** kadang muncul dua kali padahal tombolnya cuma ditekan sekali? Itu namanya *chatter*. KeyGuard Lab bantu kamu cari tombol yang bermasalah, lihat seberapa sering tiap tombol dipakai, dan atur filter per tombol. Kalau keyboard kamu hot-swappable, heatmap juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Unduh penginstal Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.1-alpha.1/KeyGuardLab-0.1.1-alpha.1-win-x64-setup.exe) · [Prarilis v0.1.1-alpha.1](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.1-alpha.1)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.1-alpha.1/KeyGuardLab-0.1.1-alpha.1-win-x64-setup.exe) · [Lihat rilis alpha v0.1.1-alpha.1](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.1-alpha.1)
 
-![Dasbor KeyGuard Lab dengan peta penggunaan tombol, penanda chatter yang diblokir, dan panel pemeriksaan tombol S](docs/images/keyguard-dashboard.png)
+![Tampilan KeyGuard Lab dengan heatmap keyboard dan detail tombol S](docs/images/keyguard-dashboard.png)
 
-*Dasbor menggunakan data contoh.*
+*Screenshot ini pakai data contoh.*
 
-## Mulai menggunakan
+## Mulai pakai
 
-1. Unduh penginstal di atas setelah masuk ke akun GitHub yang memiliki akses ke repositori ini.
-2. Jalankan file penginstal EXE. Aplikasi dipasang untuk akun Windows Anda dan sudah menyertakan .NET.
-3. Buka **KeyGuard Lab** dari menu Start, pilih tata letak keyboard, lalu klik tombol yang ingin diperiksa.
+Download installer di atas, jalankan file `.exe`, lalu buka **KeyGuard Lab** dari menu Start. .NET sudah ikut di installer.
 
-Filter mulai aktif dengan profil yang tersimpan. Profil bawaan memakai debounce **0 ms** per tombol sehingga Anda bisa mengumpulkan data awal sebelum menerapkan debounce. Dasbor terbuka dengan rentang **All Time** (semua waktu).
+Aplikasi langsung jalan dengan profil terakhir. Profil bawaan mulai dari **0 ms** per tombol, jadi kamu bisa lihat datanya dulu sebelum mulai memblokir chatter. Tampilan awal pakai **All Time**.
 
-## Membaca heatmap
+## Cara baca heatmap
 
-Profil, tata letak, dan rentang tanggal yang dipilih berlaku untuk peta keyboard yang sama. Pilihan tata letak ANSI mencakup **65%**, **75%**, **TKL**, **96%**, dan **Full-Size**.
+Pilih layout yang sesuai dengan keyboard kamu. Ada **65%**, **75%**, **TKL**, **96%**, dan **Full-Size**. Angka dan warna ikut berubah sesuai profil dan rentang waktu yang dipilih.
 
-| Penanda pada tombol | Arti |
-| --- | --- |
-| Warna biru dan angka | Jumlah penekanan dalam periode yang dipilih. Semakin terang warna birunya, semakin sering tombol digunakan dibandingkan tombol yang paling sering dipakai pada tata letak yang tampil. |
-| Garis merah muda | Aplikasi memblokir chatter pada tombol ini selama periode yang dipilih. |
-| Titik kuning | Auto-Detect punya saran debounce yang belum diterapkan. |
+- **Biru dan angka** menunjukkan seberapa sering tombol dipakai. Makin terang, makin sering dipakai.
+- **Garis merah** muncul kalau KeyGuard pernah memblokir chatter pada tombol itu dalam rentang yang dipilih.
+- **Titik kuning** berarti ada saran debounce yang bisa kamu coba.
 
-Arahkan kursor ke tombol untuk melihat jumlah tekanan dan blokir secara tepat. Klik tombol untuk melihat pengaturan debounce, persentase yang diblokir, dan histogram jeda yang tersimpan. **Live Chatter Tester** menampilkan jeda terbaru hingga 120 ms pada tombol yang sama, beserta hasilnya. Histogram mencakup semua jeda yang tersimpan untuk tombol dan profil tersebut.
+Arahkan kursor ke tombol untuk lihat angka pastinya, atau klik untuk buka **Key Inspector**. Panel ini menampilkan jumlah input, jumlah yang diblokir, dan grafik jedanya dari semua riwayat profil itu. Kalau mau lihat input terbaru, **Live Chatter Tester** menampilkan jeda sampai 120 ms dengan status **Passed** atau **Blocked**.
 
-## Menyetel debounce tombol
+Kalau tombol di heatmap berkedip saat kamu mengetik, efeknya bisa dimatikan lewat **Highlight key presses on the heatmap** di Settings.
 
-1. Uji tombol yang dicurigai di kolom teks kosong. Tekan sekali setiap kali dan perhatikan apakah muncul karakter ganda.
-2. Terapkan saran dari **Auto-Detect Assistant** atau atur debounce tombol dengan penggeser **0–120 ms**.
-3. Kembali mengetik seperti biasa. Pastikan karakter ganda berkurang dan dua tekanan yang disengaja tetap terbaca.
+## Atur debounce
 
-Jika nilainya di atas 0 ms, KeyGuard akan memblokir tekanan baru yang terjadi dalam jangka waktu tersebut setelah pelepasan tombol terakhir yang diterima. Tekanan pertama dan pengulangan otomatis saat tombol ditahan tetap diteruskan. Untuk game, biarkan tombol yang normal pada 0 ms dan gunakan nilai efektif terendah pada tombol yang mengalami chatter agar tekanan ulang yang cepat tetap terbaca.
+1. Coba tekan tombol yang bermasalah satu per satu di Notepad. Perhatikan apakah satu kali tekan bikin huruf muncul dua kali.
+2. Di **Key Inspector**, pilih **Apply suggestion** kalau ada saran, atau geser nilai debounce dari **0 sampai 120 ms**.
+3. Coba ketik seperti biasa. Cek apakah input ganda berkurang dan dua kali tekan yang disengaja masih terbaca.
 
-Auto-Detect memakai data dari sesi sebelumnya dan memerlukan minimal lima jeda yang masing-masing tidak melebihi 35 ms. Jika uji tekan cepat mengubah saran, pilih **Reset Auto-Detect** agar saran untuk tombol tersebut pada profil aktif memakai sampel baru. Riwayat tekanan, histogram, dan nilai debounce yang sudah diterapkan tetap tersimpan.
+Misalnya, kalau S disetel ke **40 ms**, filter memblokir input S berikutnya jika masuk kurang dari 40 ms setelah tombol dilepas. Tekanan pertama dan pengulangan saat tombol ditahan tetap jalan. Buat gaming, pakai **0 ms** untuk tombol yang normal dan nilai serendah mungkin yang masih bisa mengatasi chatter.
 
-Jika tekanan tunggal masih sesekali luput saat diuji di Notepad lokal dengan KeyGuard dijeda, periksa titik aktuasi atau switch tombol. KeyGuard hanya bisa menyaring input yang diterima Windows.
+**Auto-Detect Assistant** mulai memberi saran setelah ada minimal lima jeda 35 ms atau kurang. Kalau kamu sempat sengaja menekan tombol cepat-cepat dan sarannya jadi kurang pas, pilih **Reset Auto-Detect**. Saran berikutnya pakai data baru, sementara riwayat tombol, grafik, dan nilai debounce tetap tersimpan.
 
-## Profil dan data lokal
+Kalau tombol kadang masih tidak terbaca saat ditekan pelan dengan filter dijeda, coba bandingkan dengan tombol lain di Notepad lokal. KeyGuard hanya bisa menyaring input yang sampai ke Windows.
 
-- Gunakan pemilih profil untuk beralih antara **Typing**, **Gaming**, dan profil yang Anda buat di Settings.
-- **Settings → Profiles → Export active profile** menyimpan tata letak dan pengaturan debounce ke JSON. Mengimpor file ini akan membuat profil baru di PC tujuan.
-- **Export report** menyimpan ringkasan JSON atau CSV untuk profil dan rentang tanggal yang aktif.
-- KeyGuard menyimpan jumlah tekanan dan jeda per tombol secara lokal. Daftar aktivitas langsung dimulai dari awal setiap sesi.
+## Profil dan riwayat
 
-| File di `%LOCALAPPDATA%\KeyGuardLab` | Isi |
-| --- | --- |
-| `settings.json` | Profil, debounce per tombol, preferensi aplikasi, dan posisi jendela |
-| `health.db` | Jumlah tekanan, chatter yang diblokir, dan jumlah sampel jeda yang tersimpan |
+Pakai profil **Typing** buat kerja dan **Gaming** buat main, atau bikin profil sendiri di Settings. Kalau mau bawa pengaturan ke PC lain, pakai **Settings → Profiles → Export active profile**, lalu pilih **Import profile** di PC tujuan. Untuk simpan statistik, pakai **Export report** dan pilih JSON atau CSV.
 
-Proses build ulang dan pencopotan aplikasi tetap menyimpan kedua file tersebut.
+Pengaturan dan riwayat disimpan di `%LOCALAPPDATA%\KeyGuardLab`. File `settings.json` berisi profil dan pengaturan aplikasi. File `health.db` menyimpan hitungan tombol, chatter yang diblokir, dan jeda. Data ini tetap ada setelah build ulang atau uninstall.
 
-## Integrasi Windows
+## Startup, tray, dan game
 
-- **Start with Windows** membuka KeyGuard dalam keadaan diminimalkan di taskbar dan mengaktifkan filter dengan profil yang tersimpan.
-- **Minimize to tray** menyembunyikan jendela sementara filter tetap bekerja. Dari menu tray, Anda bisa membuka kembali jendela, mengganti profil, menjeda filter, atau keluar. Membuka pintasan saat aplikasi berjalan akan menampilkan jendela yang sudah terbuka.
-- **Game Auto-Bypass** menjeda filter dan pencatatan ketika salah satu game dalam daftar sedang aktif. Daftarnya dapat diubah di Settings.
-- **Ctrl+Alt+Shift+F10** adalah pintasan untuk menghentikan filter dalam keadaan darurat.
-- **Highlight key presses on the heatmap** di Settings mengatur apakah penekanan tombol langsung disorot di heatmap.
+- **Start with Windows** menjalankan KeyGuard saat login. Aplikasi mulai dalam keadaan minimized di taskbar dengan filter aktif.
+- **Minimize to tray when closing or minimizing** menyembunyikan aplikasi ke tray sambil tetap menjalankan filter. Dari tray, kamu bisa buka jendela, ganti profil, jeda filter, atau pilih **Exit**.
+- **Game Auto-Bypass** menjeda filter dan pencatatan saat game dari daftar sedang aktif. Daftar game bisa diubah di Settings.
+- Tekan **Ctrl+Alt+Shift+F10** untuk menghentikan filter dalam keadaan darurat.
 
-### Remote Desktop
+### Kalau pakai Remote Desktop
 
-Jalankan KeyGuard pada PC tempat keyboard terhubung. Untuk klien Windows klasik (`mstsc.exe`), aktifkan **Settings → Remote Desktop → Re-arm filter for Remote Desktop Connection**. Untuk mengecek filter, ketik di kolom tes dalam sesi remote dan bandingkan hasilnya dengan **Live Chatter Tester** di PC lokal. Mode layar penuh dengan Alt+Tab yang diarahkan ke sesi remote telah diuji pada klien klasik. Klien lain dapat menangani input keyboard secara berbeda.
+Jalankan KeyGuard di PC tempat keyboard kamu terhubung. Kalau pakai Remote Desktop Connection bawaan Windows (`mstsc.exe`), aktifkan **Settings → Remote Desktop → Re-arm filter for Remote Desktop Connection**. Untuk cek hasilnya, tekan tombol di Notepad pada PC remote dan bandingkan dengan **Live Chatter Tester** di PC lokal. Mode layar penuh dengan Alt+Tab di sisi remote sudah diuji pada klien bawaan Windows.
 
-### Overlay keyboard dan OBS
+### Overlay buat OBS
 
-Aktifkan **Settings → Keyboard overlay → Show keyboard overlay**, atau nyalakan dari menu tray. Overlay menampilkan tombol yang ditahan dan tekanan singkat. Anda dapat mengatur opasitas, ukuran, dan sudut tampilnya.
+Nyalakan **Show keyboard overlay** di Settings atau lewat tray. Overlay menampilkan tombol yang sedang ditekan. Kamu bisa atur ukuran, transparansi, dan posisinya.
 
-- **Display Capture.** Biarkan **Solid background for recording** nonaktif agar OBS menangkap overlay transparan seperti yang tampil di layar.
-- **Game Capture.** Aktifkan **Solid background for recording**, tambahkan **KeyGuard Keyboard Overlay** sebagai sumber **Window Capture** di atas sumber game, lalu gunakan filter **Color Key** untuk warna magenta (`#FF00FF`). Atur opasitas rekaman di OBS.
+- **Display Capture.** Biarkan **Solid background for recording** mati supaya overlay tetap transparan.
+- **Game Capture.** Nyalakan **Solid background for recording**. Tambahkan **KeyGuard Keyboard Overlay** sebagai sumber **Window Capture** di atas sumber game, lalu pakai **Color Key** dengan warna magenta (`#FF00FF`).
 
-Overlay tetap dapat menampilkan tekanan saat filter dijeda atau saat Auto-Bypass aktif. Tekanan tersebut tidak masuk ke statistik yang tersimpan.
+Overlay masih bisa menampilkan tombol saat filter dijeda atau saat Auto-Bypass aktif. Tekanan selama itu tidak masuk ke riwayat.
 
-## Build dan buat penginstal
+## Build sendiri
 
-Pasang .NET 10 SDK yang sesuai dengan [global.json](global.json), lalu jalankan build dan pengujian dari folder utama repositori.
+Pakai .NET 10 SDK yang sesuai dengan [global.json](global.json), lalu jalankan perintah ini dari folder repo.
 
 ```powershell
 dotnet build KeyGuardLab.sln -c Release
 dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
 ```
 
-Untuk membuat EXE Windows x64 mandiri, klik dua kali [publish.bat](publish.bat) atau jalankan dengan `--no-pause`. Skrip membangun versi baru, menutup aplikasi yang sedang berjalan dari lokasi hasil publish melalui proses keluar normal, lalu memperbarui **KeyGuard Lab.lnk**. Jika versi lama belum bisa menerima permintaan keluar, pilih **Exit** dari menu tray sekali. EXE tersedia di `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish` dan dapat berjalan tanpa pemasangan .NET terpisah.
+Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui **KeyGuard Lab.lnk** di folder utama. Setelah build berhasil, skrip menutup KeyGuard dengan normal sebelum mengganti EXE. Kalau masih pakai versi lama yang belum bisa ditutup otomatis, pilih **Exit** dari tray sekali.
 
-Untuk membuat penginstal per pengguna, pasang [Inno Setup](https://jrsoftware.org/inno-setup/downloads) pada PC build, lalu jalankan skrip penginstal. Tambahkan `-InnoCompiler` dengan jalur lengkap ke `ISCC.exe` jika program tersebut tidak ada di `PATH`.
+Kalau mau bikin installer, pasang [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, pakai `-InnoCompiler` dan isi dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
 .\installer\build-installer.ps1 -Version 0.1.1-alpha.1
 ```
 
-EXE penginstal dibuat di `installer/bin`. Penginstal menambahkan pintasan ke menu Start. Aplikasi dapat dicopot dari Settings di Windows.
+File installer ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan data ada di [KeyGuard.App](src/KeyGuard.App/), dan tesnya ada di [KeyGuard.Tests](tests/KeyGuard.Tests/).
 
-| Proyek | Fungsi |
-| --- | --- |
-| [KeyGuard.Core](src/KeyGuard.Core/) | Mesin debounce, hook keyboard Windows, pemantau aplikasi aktif, dan telemetri |
-| [KeyGuard.App](src/KeyGuard.App/) | Dasbor WPF, overlay, tray, profil JSON, dan riwayat SQLite |
-| [KeyGuard.Tests](tests/KeyGuard.Tests/) | Pengujian xUnit untuk filter, telemetri, profil, dan aturan aplikasi aktif |
+## Lisensi
+
+Kode KeyGuard Lab pakai [Lisensi MIT](LICENSE). Library pihak ketiga tetap pakai lisensi masing-masing.
