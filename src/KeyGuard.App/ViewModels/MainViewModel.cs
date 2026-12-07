@@ -139,7 +139,8 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
-            StorageStatus = $"Profiles could not load. {error.Message}";
+            string backup = _profiles.BackupInvalid() is { } name ? $" A copy was saved as {name}." : "";
+            StorageStatus = $"Profiles could not load.{backup} {error.Message}";
         }
 
         try

@@ -43,6 +43,21 @@ internal sealed class ProfileStore(string directory)
         return settings;
     }
 
+    /// <summary>Copies unreadable settings aside before defaults replace them. Returns the backup file name.</summary>
+    public string? BackupInvalid()
+    {
+        string name = $"settings.invalid-{DateTime.Now:yyyyMMdd-HHmmss}.json";
+        try
+        {
+            File.Copy(_path, Path.Combine(directory, name));
+            return name;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public void Save(AppSettings settings)
     {
         Directory.CreateDirectory(directory);
