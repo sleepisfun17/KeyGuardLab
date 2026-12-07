@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+KeyGuard Lab is a Windows x64 WPF app that detects and filters keyboard switch chatter with per-key debounce, using a low-level keyboard hook. See [AGENTS.md](AGENTS.md) for the stack guardrails and workflow rules; they apply here too.
+
+## Commands
+
+Run from the repository root. The SDK is pinned by `global.json` (10.0.300, rollForward latestFeature), and `dotnet test` uses **Microsoft.Testing.Platform** (xunit.v3), so use MTP-style arguments, not VSTest `--filter`.
+
+```powershell
+dotnet build KeyGuardLab.sln
+dotnet test --solution KeyGuardLab.sln
+# One test class / method (xunit.v3 MTP filters)
+dotnet test --project tests/KeyGuard.Tests/KeyGuard.Tests.csproj --filter-class "KeyGuard.Tests.ChatterFilterEngineTests"
+dotnet test --project tests/KeyGuard.Tests/KeyGuard.Tests.csproj --filter-method "*BounceGapSuppressesDown*"
+# Release build + test (as in README)
+dotnet build KeyGuardLab.sln -c Release
+dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
+```
+
+- `publish.bat --no-pause` (wraps `publish.ps1`) publishes a self-contained single-file EXE to `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish`, cleanly closes a running copy at that path via the named event `Local\KeyGuardLab.PublishExit.<pid>`, and refreshes `KeyGuard Lab.lnk`.
+- `.\installer\build-installer.ps1 -Version <x.y.z-tag>` builds the Inno Setup per-user installer into `installer/bin` (needs `ISCC.exe`; pass `-InnoCompiler` if not on PATH).
+- Set `KEYGUARD_DATA_DIRECTORY` to run the app against a scratch data folder instead of `%LOCALAPPDATA%\KeyGuardLab` (`settings.json` + `health.db`). Single-instance detection is keyed on this directory, so a different directory allows a second instance alongside the installed one.
+
+## Architecture
+
+Two projects plus tests: `KeyGuard.Core` (engine + all Win32 interop, no WPF) and `KeyGuard.App` (WPF/WPF-UI shell, persistence, ViewModels). Both expose internals to `KeyGuard.Tests`, which references both.
+
+### Input pipeline (hot path)
+
+1. `LowLevelKeyboardHook` (Core/Windows) owns one *hook session*: a dedicated highest-priority STA thread that installs `WH_KEYBOARD_LL` and pumps its own `GetMessage` loop. Sessions are single-use — stop and create a new one to re-arm. Control messages (`WM_APP+1` stop, `WM_APP+2` re-arm) arrive via `PostThreadMessage`.
+2. The hook callback ignores `LLKHF_INJECTED`, checks the emergency chord (Ctrl+Alt+Shift+F10 disarms the hook), optionally gates on the approved foreground window, then calls `ChatterFilterEngine.Process`. Returning `1` suppresses the key.
+3. `ChatterFilterEngine` (Core/Filtering) keys state by `PhysicalKey` (scan code + extended flag → index 0–511; Right Shift is normalized to non-extended). A down is suppressed only if it follows a *forwarded release* of the same key within the threshold (0–120 ms); a down with no intervening up (typematic repeat) always passes, and the up matching a suppressed down is also suppressed. Thresholds are `Volatile`-written from the UI thread; key state is touched only on the hook thread.
+4. Telemetry leaves the hook thread without allocation or blocking: `KeyboardActivity` accumulates per-key press/blocked counts and pushes recent same-key intervals (including blocked chatter) into a `DropOldestChannel`. The callback must never touch the Dispatcher, SQLite, files, or logging (see `.agents/skills/win32-keyboard-hook/SKILL.md`).
+
+### App layer
+
+- `MainViewModel` is one `partial` class split by concern: core state/telemetry ingest (`MainViewModel.cs`), hook lifecycle + Game Auto-Bypass + Remote Desktop re-arm (`.Filtering.cs`), settings/profiles (`.Settings.cs`), overlay (`.Overlay.cs`), live heatmap highlights (`.KeyHighlights.cs`). Hook start/stop is reconciled against desired policy (`WantsHook` / `HookMatchesPolicy` / `ReconcileCaptureAsync`) rather than toggled imperatively; any change to profile, armed state, or bypass setting triggers a reconcile.
+- Telemetry ingest: the VM drains `KeyboardActivity` into `TelemetryBatch`es and `TelemetryStore.Append` writes them to SQLite; each batch has an id recorded in `ingest_batch` so re-appending is idempotent. `TelemetryStore` also owns schema creation/migration, totals by date range, interval histograms, and Auto-Detect suggestions (with per-key reset baselines).
+- `ProfileStore` persists `AppSettings` (profiles, per-key debounce, preferences, window placement) as JSON; `KeyGuard.Core/Profiles` holds the built-in profile catalog.
+- `ForegroundProcessWatcher` (`SetWinEventHook` on foreground changes) drives Game Auto-Bypass (`ForegroundBypassRules`) and the `mstsc.exe` re-arm, which unhooks/rehooks to move KeyGuard to the front of the hook chain.
+- `KeyboardOverlayWindow` reads input independently through Raw Input (`RawKeyboardInput`), so it still shows presses when filtering is paused or bypassed; those presses are not saved.
+- `App.xaml.cs` enforces a single instance per user/session/data-directory via a named `EventWaitHandle` (second launch signals the first to show its window) and listens for the publish-exit event. `--minimized` is used by Start with Windows (`StartupRegistration`).
+
+## Conventions
+
+- All Win32 interop goes through CsWin32: add the API/struct/constant name to `src/KeyGuard.Core/NativeMethods.txt` and use the generated `Windows.Win32.PInvoke`; no hand-written `[DllImport]`.
+- ViewModels use CommunityToolkit.Mvvm source generators (`[ObservableProperty]`, `[RelayCommand]`); keep code-behind minimal. Pin `WPF-UI`/`WPF-UI.Tray` at >= 4.3.0 (never 4.1.0/4.2.0).
+- Logic intended for unit tests is exposed as `internal static` helpers on the VM or stores (e.g. `MainViewModel.ShouldRearmForForeground`) rather than requiring a running window or hook.
