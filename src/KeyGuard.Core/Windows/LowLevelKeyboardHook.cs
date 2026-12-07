@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Threading.Channels;
 using KeyGuard.Core.Filtering;
 using KeyGuard.Core.Telemetry;
 using Windows.Win32;
@@ -10,7 +9,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace KeyGuard.Core.Windows;
 
-/// <summary>Owns one hook session with exclusive use of its filter engine and one telemetry reader.</summary>
+/// <summary>Owns one hook session with exclusive use of its filter engine.</summary>
 public sealed class LowLevelKeyboardHook
 {
     private const uint StopMessage = PInvoke.WM_APP + 1;
@@ -19,7 +18,6 @@ public sealed class LowLevelKeyboardHook
     private readonly ChatterFilterEngine _engine;
     private readonly KeyboardActivity? _activity;
     private readonly bool _guardForeground;
-    private readonly DropOldestChannel<ChatterSample> _telemetry = new(1024);
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _threadIdGate = new();
@@ -51,7 +49,6 @@ public sealed class LowLevelKeyboardHook
         _thread.SetApartmentState(ApartmentState.STA);
     }
 
-    public ChannelReader<ChatterSample> Telemetry => _telemetry.Reader;
     public Task Stopped => _stopped.Task;
     public bool IsStopping => Volatile.Read(ref _stopping) != 0;
     public bool EmergencyStopped => Volatile.Read(ref _emergencyStopped);
@@ -83,7 +80,6 @@ public sealed class LowLevelKeyboardHook
         }
         catch (Exception error)
         {
-            _telemetry.Writer.TryComplete(error);
             _activity?.Complete(error);
             _ready.TrySetException(error);
             _stopped.TrySetResult();
@@ -197,7 +193,6 @@ public sealed class LowLevelKeyboardHook
 
             domain.ProcessExit -= OnProcessExit;
             domain.UnhandledException -= OnUnhandledException;
-            _telemetry.Writer.TryComplete(failure);
             _activity?.Complete(failure);
             if (failure is null)
             {
@@ -279,11 +274,6 @@ public sealed class LowLevelKeyboardHook
             (input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_EXTENDED) != 0);
         FilterDecision decision = _engine.Process(key, isDown);
         _activity?.Observe(key, isDown, decision.Chatter);
-        if (decision.Chatter is { } chatter)
-        {
-            _telemetry.Writer.TryWrite(chatter);
-        }
-
         return decision.Suppress;
     }
 
