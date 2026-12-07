@@ -31,6 +31,8 @@ internal sealed record TelemetryBatch(
 
 internal sealed class TelemetryStore(string directory)
 {
+    internal const int PruneEveryAppends = 500;
+    private int _appendsSincePrune;
     private readonly string _connectionString = new SqliteConnectionStringBuilder
     {
         DataSource = Path.Combine(directory, "health.db"),
@@ -135,6 +137,7 @@ internal sealed class TelemetryStore(string directory)
             command.ExecuteNonQuery();
         }
 
+        PruneBatchMarkers(db, transaction);
         transaction.Commit();
     }
 
@@ -142,6 +145,12 @@ internal sealed class TelemetryStore(string directory)
     {
         using SqliteConnection db = Open();
         using SqliteTransaction transaction = db.BeginTransaction();
+        if (++_appendsSincePrune >= PruneEveryAppends)
+        {
+            PruneBatchMarkers(db, transaction);
+            _appendsSincePrune = 0;
+        }
+
         long observed = batch.ObservedAt.ToUnixTimeMilliseconds();
         using (SqliteCommand marker = db.CreateCommand())
         {
@@ -180,30 +189,10 @@ internal sealed class TelemetryStore(string directory)
         if (batch.Intervals.Count > 0)
         {
             var intervalCounts = new Dictionary<(int KeyId, long GapMs), long>();
-            using SqliteCommand events = db.CreateCommand();
-            events.Transaction = transaction;
-            events.CommandText = """
-                INSERT INTO chatter_event (profile_id, key_id, recorded_utc_ms, gap_us)
-                VALUES ($profile, $key, $time, $gap)
-                """;
-            events.Parameters.AddWithValue("$profile", batch.ProfileId);
-            events.Parameters.AddWithValue("$time", observed);
-            SqliteParameter key = events.Parameters.Add("$key", SqliteType.Integer);
-            SqliteParameter gap = events.Parameters.Add("$gap", SqliteType.Integer);
             foreach (KeyInterval interval in batch.Intervals)
             {
-                int keyId = KeyAddress.Encode(interval.Key);
-                long gapUs = (long)Math.Round(interval.GapTicks * 1_000_000d / Stopwatch.Frequency);
-                long gapMs = Math.Min(ChatterFilterEngine.MaximumThresholdMilliseconds, (gapUs + 500) / 1000);
-                var bucket = (keyId, gapMs);
+                var bucket = (KeyAddress.Encode(interval.Key), (long)GapBucket(interval.GapTicks));
                 intervalCounts[bucket] = intervalCounts.GetValueOrDefault(bucket) + 1;
-
-                if (interval.Blocked)
-                {
-                    key.Value = keyId;
-                    gap.Value = gapUs;
-                    events.ExecuteNonQuery();
-                }
             }
 
             using SqliteCommand histogram = db.CreateCommand();
@@ -316,6 +305,23 @@ internal sealed class TelemetryStore(string directory)
         command.Parameters.AddWithValue("$profile", profileId);
         command.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
         command.Parameters.AddWithValue("$max_gap", DebounceSuggestion.MaximumShortGapMs);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>The histogram bucket, in whole milliseconds, for a release-to-press gap.</summary>
+    internal static int GapBucket(long gapTicks)
+    {
+        long gapUs = (long)Math.Round(gapTicks * 1_000_000d / Stopwatch.Frequency);
+        return (int)Math.Min(ChatterFilterEngine.MaximumThresholdMilliseconds, (gapUs + 500) / 1000);
+    }
+
+    // Batch markers only guard against retrying a recent write.
+    private static void PruneBatchMarkers(SqliteConnection db, SqliteTransaction transaction)
+    {
+        using SqliteCommand command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "DELETE FROM ingest_batch WHERE recorded_utc_ms < $cutoff";
+        command.Parameters.AddWithValue("$cutoff", DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds());
         command.ExecuteNonQuery();
     }
 

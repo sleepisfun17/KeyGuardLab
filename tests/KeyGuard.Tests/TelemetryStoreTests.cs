@@ -123,7 +123,13 @@ public sealed class TelemetryStoreTests : IDisposable
         using SqliteConnection db = CreateConnection();
         db.Open();
         using SqliteCommand query = db.CreateCommand();
-        query.CommandText = "PRAGMA user_version = 1";
+        query.CommandText = """
+            INSERT INTO chatter_event (profile_id, key_id, recorded_utc_ms, gap_us)
+            VALUES ('typing', $right, 0, 20000), ('typing', $extended, 0, 20000);
+            PRAGMA user_version = 1;
+            """;
+        query.Parameters.AddWithValue("$right", KeyAddress.Encode(rightShift));
+        query.Parameters.AddWithValue("$extended", KeyAddress.Encode(extendedRightShift));
         query.ExecuteNonQuery();
 
         store.Initialize();
@@ -180,7 +186,39 @@ public sealed class TelemetryStoreTests : IDisposable
         dbAfterMigration.Open();
         using SqliteCommand count = dbAfterMigration.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM chatter_event";
-        Assert.Equal(3L, (long)count.ExecuteScalar()!);
+        Assert.Equal(2L, (long)count.ExecuteScalar()!);
+    }
+
+    [Fact]
+    public void OldBatchMarkersArePrunedOnOpenAndWhileAppending()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(Empty("old", DateTimeOffset.UtcNow.AddDays(-2)));
+        store.Append(Empty("recent", DateTimeOffset.UtcNow));
+        Assert.Equal(2L, CountMarkers());
+
+        store.Initialize();
+        Assert.Equal(1L, CountMarkers());
+
+        store.Append(Empty("old-again", DateTimeOffset.UtcNow.AddDays(-2)));
+        for (int i = 0; i < TelemetryStore.PruneEveryAppends; i++)
+        {
+            store.Append(Empty($"new-{i}", DateTimeOffset.UtcNow));
+        }
+
+        Assert.Equal(1L + TelemetryStore.PruneEveryAppends, CountMarkers());
+
+        static TelemetryBatch Empty(string id, DateTimeOffset at) => new(id, "typing", at, [], []);
+    }
+
+    private long CountMarkers()
+    {
+        using SqliteConnection db = CreateConnection();
+        db.Open();
+        using SqliteCommand count = db.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM ingest_batch";
+        return (long)count.ExecuteScalar()!;
     }
 
     private static KeyInterval Interval(PhysicalKey key, int ms, bool blocked = false) =>

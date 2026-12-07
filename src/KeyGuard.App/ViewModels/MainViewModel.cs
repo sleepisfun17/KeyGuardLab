@@ -34,6 +34,11 @@ internal sealed partial class MainViewModel : ObservableObject
     private LowLevelKeyboardHook? _hook;
     private Task? _capture;
     private long _queryVersion;
+    private bool _historyLoading;
+    private bool _historyStale;
+    private DateTimeOffset? _historySince;
+    private bool _suggestionRefreshQueued;
+    private long _suggestionsReadAt;
     private bool _ready;
     private bool _closing;
     private bool _readingThreshold;
@@ -348,14 +353,12 @@ internal sealed partial class MainViewModel : ObservableObject
             RefreshHistogram();
         }
 
-        if (flushed is not null && flushed.ProfileId == SelectedProfile?.Id)
+        if (flushed is not null)
         {
             ShowLive(flushed);
         }
-        else
-        {
-            await RefreshHistoryAsync();
-        }
+
+        await RefreshHistoryAsync();
     }
 
     [RelayCommand]
@@ -562,7 +565,86 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasLiveFeed));
-        _ = RefreshHistoryAsync();
+        if (_historyLoading)
+        {
+            // The running query may or may not include this batch, so query again after it.
+            _historyStale = true;
+        }
+        else if (SelectedRange.Start() != _historySince)
+        {
+            // A new day moved the start of the range.
+            _ = RefreshHistoryAsync();
+        }
+        else
+        {
+            MergeLive(_totals, _intervalSamples, SelectedKey, batch);
+            RefreshDisplay();
+        }
+
+        _ = RefreshSuggestionsSoonAsync();
+    }
+
+    /// <summary>Adds a new batch to the loaded history, matching what the store saves.</summary>
+    internal static void MergeLive(Dictionary<PhysicalKey, KeyTotals> totals, long[] samples,
+        PhysicalKey selectedKey, TelemetryBatch batch)
+    {
+        foreach (KeyPressCounts count in batch.Counts)
+        {
+            KeyTotals total = totals.GetValueOrDefault(count.Key);
+            totals[count.Key] = new KeyTotals(total.Presses + count.Presses, total.Blocked + count.Blocked);
+        }
+
+        // The samples are empty until the selected key's history loads.
+        if (samples.Length == 0)
+        {
+            return;
+        }
+
+        foreach (KeyInterval interval in batch.Intervals)
+        {
+            if (interval.Key == selectedKey)
+            {
+                samples[TelemetryStore.GapBucket(interval.GapTicks)]++;
+            }
+        }
+    }
+
+    private async Task RefreshSuggestionsSoonAsync()
+    {
+        if (_suggestionRefreshQueued)
+        {
+            return;
+        }
+
+        _suggestionRefreshQueued = true;
+        TimeSpan wait = TimeSpan.FromSeconds(5) - Stopwatch.GetElapsedTime(_suggestionsReadAt);
+        if (wait > TimeSpan.Zero)
+        {
+            await Task.Delay(wait);
+        }
+
+        _suggestionRefreshQueued = false;
+        _suggestionsReadAt = Stopwatch.GetTimestamp();
+        if (!_ready || _closing || SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
+        long version = _queryVersion;
+        try
+        {
+            var suggestions = await Task.Run(() => _store.ReadSuggestions(profile.Id));
+            if (version == _queryVersion && !_closing)
+            {
+                _suggestions = suggestions;
+                RefreshKeySuggestions();
+                RefreshHistogram();
+            }
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            StorageStatus = $"History could not refresh. {error.Message}";
+        }
     }
 
     private static double ToMilliseconds(KeyInterval interval) => interval.GapTicks * 1000d / Stopwatch.Frequency;
@@ -577,6 +659,9 @@ internal sealed partial class MainViewModel : ObservableObject
         long version = ++_queryVersion;
         DateTimeOffset? since = SelectedRange.Start();
         PhysicalKey key = SelectedKey;
+        _historyLoading = true;
+        _historyStale = false;
+        _historySince = since;
         try
         {
             var (totals, samples, suggestions) = await Task.Run(() =>
@@ -594,6 +679,17 @@ internal sealed partial class MainViewModel : ObservableObject
             if (version == _queryVersion)
             {
                 StorageStatus = $"History could not refresh. {error.Message}";
+            }
+        }
+        finally
+        {
+            if (version == _queryVersion)
+            {
+                _historyLoading = false;
+                if (_historyStale)
+                {
+                    _ = RefreshHistoryAsync();
+                }
             }
         }
     }
