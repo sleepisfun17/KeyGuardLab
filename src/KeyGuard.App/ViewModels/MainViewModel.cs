@@ -17,6 +17,7 @@ namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel : ObservableObject
 {
+    internal const int MaximumPendingBatches = 1000;
     private static readonly PhysicalKey DefaultKey = new(0x1e);
     private static readonly HistoryRange AllTimeRange = new("All Time", null);
     private readonly ProfileStore _profiles;
@@ -37,6 +38,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private bool _closing;
     private bool _readingThreshold;
     private bool _settingsDirty;
+    private string? _writeError;
     private int? _suggestedThreshold;
     private (string ProfileId, PhysicalKey Key)? _lastSuggestionReset;
 
@@ -312,13 +314,17 @@ internal sealed partial class MainViewModel : ObservableObject
                     TelemetryBatch? batch = activity is not null && activityProfileId is not null
                         ? QueueActivity(activity, activityProfileId)
                         : null;
-                    WritePending();
+                    // Unsaved history would be counted as new after the reset, so keep the old baseline.
+                    if (WritePending() is { } failure)
+                    {
+                        throw new IOException(failure);
+                    }
                     _store.ResetSuggestion(profile.Id, key);
                     return batch;
                 }
             });
         }
-        catch (SqliteException error)
+        catch (Exception error) when (IsStorageError(error))
         {
             StorageStatus = $"Auto-Detect could not reset. {error.Message}";
             return;
@@ -440,6 +446,7 @@ internal sealed partial class MainViewModel : ObservableObject
             lock (_ingestGate)
             {
                 QueueActivity(activity, profileId);
+                WritePending();
             }
             _filterError = $"Filter paused. {error.Message}";
             IsArmed = false;
@@ -470,18 +477,71 @@ internal sealed partial class MainViewModel : ObservableObject
         }
 
         var batch = new TelemetryBatch(Guid.NewGuid().ToString("N"), profileId, DateTimeOffset.UtcNow, counts, intervals);
-        _pending.Enqueue(batch);
+        EnqueuePending(_pending, batch);
         return batch;
     }
 
-    private void WritePending()
+    /// <summary>Saves queued history. Call while holding the ingest gate; returns the storage error, if any.</summary>
+    private string? WritePending()
     {
-        while (_pending.TryPeek(out TelemetryBatch? batch))
+        if (_pending.Count == 0)
         {
-            _store.Append(batch);
-            _pending.Dequeue();
+            return null;
+        }
+
+        string? failure = DrainPending(_pending, _store.Append);
+        // Never wait for the UI thread here: it can be waiting for the ingest gate.
+        _dispatcher.BeginInvoke(() => ShowWriteResult(failure));
+        return failure;
+    }
+
+    private void ShowWriteResult(string? failure)
+    {
+        if (failure is not null)
+        {
+            _writeError = $"History could not save. {failure}";
+            StorageStatus = _writeError;
+        }
+        else if (_writeError is not null)
+        {
+            if (StorageStatus == _writeError)
+            {
+                StorageStatus = "";
+            }
+            _writeError = null;
         }
     }
+
+    internal static void EnqueuePending(Queue<TelemetryBatch> pending, TelemetryBatch batch)
+    {
+        pending.Enqueue(batch);
+        while (pending.Count > MaximumPendingBatches)
+        {
+            pending.Dequeue();
+        }
+    }
+
+    /// <summary>Writes batches in order. A batch stays queued until its write succeeds.</summary>
+    internal static string? DrainPending(Queue<TelemetryBatch> pending, Action<TelemetryBatch> append)
+    {
+        try
+        {
+            while (pending.TryPeek(out TelemetryBatch? batch))
+            {
+                append(batch);
+                pending.Dequeue();
+            }
+
+            return null;
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            return error.Message;
+        }
+    }
+
+    private static bool IsStorageError(Exception error) =>
+        error is SqliteException or IOException or UnauthorizedAccessException;
 
     private void ShowLive(TelemetryBatch batch)
     {
@@ -659,6 +719,13 @@ internal sealed partial class MainViewModel : ObservableObject
         _hook?.Stop();
         await ReconcileCaptureAsync();
         await (ToggleCaptureCommand.ExecutionTask ?? Task.CompletedTask);
+        await Task.Run(() =>
+        {
+            lock (_ingestGate)
+            {
+                WritePending();
+            }
+        });
         SaveSettings();
     }
 }
