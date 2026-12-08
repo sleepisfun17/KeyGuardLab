@@ -14,16 +14,17 @@ namespace KeyGuard.App;
 public partial class KeyboardOverlayWindow : Window
 {
     private static readonly long HighlightTicks = Stopwatch.Frequency * 120 / 1000;
+    private static readonly long IdleAfterTicks = Stopwatch.Frequency;
+    private static readonly TimeSpan ActiveInterval = TimeSpan.FromMilliseconds(25);
+    private static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(100);
     private readonly bool[] _down = new bool[512];
     private readonly long[] _highlightUntil = new long[512];
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background)
-    {
-        Interval = TimeSpan.FromMilliseconds(25)
-    };
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = ActiveInterval };
     private HwndSource? _source;
     private KeyboardActivity? _filterActivity;
     private bool _rawInputRegistered;
-    private long _filterHighlightsStartedAfter;
+    private long _filterRefreshedAt;
+    private long _filterLitAt;
     private OverlayContent? _content;
     private DesktopMonitor? _monitor;
     private string _corner = "Bottom right";
@@ -51,7 +52,8 @@ public partial class KeyboardOverlayWindow : Window
         }
 
         _filterActivity = activity;
-        _filterHighlightsStartedAfter = Stopwatch.GetTimestamp();
+        _filterRefreshedAt = _filterLitAt = Stopwatch.GetTimestamp();
+        _timer.Interval = ActiveInterval;
         UpdateRawInputRegistration();
         Array.Clear(_down);
         Array.Clear(_highlightUntil);
@@ -160,11 +162,36 @@ public partial class KeyboardOverlayWindow : Window
         long now = Stopwatch.GetTimestamp();
         if (_filterActivity is { } activity)
         {
-            long since = Math.Max(_filterHighlightsStartedAfter, now - HighlightTicks);
+            // Raw Input cannot wake this window while filtering: registering it can stop Windows calling
+            // our own keyboard hook. So keep checking the hook's state, less often once typing stops.
             foreach (KeyTile tile in _content?.Keys ?? [])
             {
-                tile.IsHighlighted = tile.Geometry.Key is { } key &&
-                    (activity.IsKeyDown(key) || activity.WasPressedAfter(key, since));
+                if (tile.Geometry.Key is not { } key)
+                {
+                    continue;
+                }
+
+                int index = KeyAddress.Encode(key);
+                // The pulse starts when the press is first seen, so a slow tick does not shorten it.
+                if (activity.WasPressedAfter(key, _filterRefreshedAt))
+                {
+                    _highlightUntil[index] = now + HighlightTicks;
+                    _filterLitAt = now;
+                }
+
+                bool down = activity.IsKeyDown(key);
+                tile.IsHighlighted = down || _highlightUntil[index] > now;
+                if (tile.IsHighlighted)
+                {
+                    _filterLitAt = now;
+                }
+            }
+
+            _filterRefreshedAt = now;
+            TimeSpan interval = FilterRefreshInterval(now - _filterLitAt);
+            if (_timer.Interval != interval)
+            {
+                _timer.Interval = interval;
             }
 
             _timer.Start();
@@ -185,8 +212,13 @@ public partial class KeyboardOverlayWindow : Window
             pendingPulse |= pulse;
         }
 
+        _timer.Interval = ActiveInterval;
         _timer.IsEnabled = pendingPulse;
     }
+
+    /// <summary>Fast while keys are lit or were just now, slow after a second without any.</summary>
+    internal static TimeSpan FilterRefreshInterval(long ticksSinceLit) =>
+        ticksSinceLit < IdleAfterTicks ? ActiveInterval : IdleInterval;
 
     private void PlaceOverlay()
     {
