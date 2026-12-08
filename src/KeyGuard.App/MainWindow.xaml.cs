@@ -369,6 +369,7 @@ public partial class MainWindow : FluentWindow
 
     private void ShowSettings(object sender, RoutedEventArgs e)
     {
+        _viewModel.RefreshStartupState();
         var settings = new SettingsWindow { Owner = this, DataContext = _viewModel };
         settings.ShowDialog();
     }

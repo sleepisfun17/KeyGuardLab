@@ -24,6 +24,12 @@ internal sealed partial class MainViewModel
     private bool _startWithWindows;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStartupNote))]
+    private string _startupNote = "";
+
+    public bool HasStartupNote => StartupNote.Length > 0;
+
+    [ObservableProperty]
     private bool _gameBypassEnabled = true;
 
     [ObservableProperty]
@@ -65,7 +71,29 @@ internal sealed partial class MainViewModel
         _bypassRules = new ForegroundBypassRules(_settings.BypassExecutables);
         try
         {
-            StartWithWindows = StartupRegistration.IsEnabled();
+            StartupRegistration.RepairStale();
+        }
+        catch (Exception error) when (IsSettingsError(error))
+        {
+            SettingsMessage = $"Windows startup could not be updated. {error.Message}";
+        }
+        _loadingOptions = false;
+        RefreshStartupState();
+
+        _foreground.Changed += ForegroundChanged;
+        ConfigureForegroundWatch();
+    }
+
+    /// <summary>Reads the Run entry again; another copy of the app can change it at any time.</summary>
+    public void RefreshStartupState()
+    {
+        bool loading = _loadingOptions;
+        _loadingOptions = true;
+        try
+        {
+            StartupStatus status = StartupRegistration.Read();
+            StartWithWindows = status.State == StartupState.ThisCopy;
+            StartupNote = status.State == StartupState.OtherCopy ? $"Starts another copy: {status.Target}" : "";
         }
         catch (Exception error) when (IsSettingsError(error))
         {
@@ -73,11 +101,8 @@ internal sealed partial class MainViewModel
         }
         finally
         {
-            _loadingOptions = false;
+            _loadingOptions = loading;
         }
-
-        _foreground.Changed += ForegroundChanged;
-        ConfigureForegroundWatch();
     }
 
     partial void OnMinimizeToTrayChanged(bool value)
@@ -99,6 +124,7 @@ internal sealed partial class MainViewModel
         try
         {
             StartupRegistration.SetEnabled(newValue);
+            StartupNote = "";
             SettingsMessage = newValue ? "Windows startup enabled." : "Windows startup disabled.";
         }
         catch (Exception error) when (IsSettingsError(error))
