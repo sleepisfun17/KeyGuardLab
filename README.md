@@ -47,6 +47,7 @@ If isolated taps still miss in local Notepad with KeyGuard paused, check the key
 ## Profiles and local data
 
 - Use the profile picker to switch between **Typing**, **Gaming**, and profiles you create in Settings.
+- **Settings → Profiles** also renames or deletes the active profile. Deleting asks whether to keep or remove its saved history.
 - **Settings → Profiles → Export active profile** saves the layout and debounce settings to JSON. Importing creates a new profile on the destination PC.
 - **Export report** saves a JSON or CSV summary for the active profile and date range.
 - KeyGuard stores per-key counts and timings locally. The live feed starts fresh each session.

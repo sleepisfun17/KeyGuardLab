@@ -177,6 +177,8 @@ internal sealed partial class MainViewModel : ObservableObject
         IsArmed = _ready;
         InitializeOptions();
         OnPropertyChanged(nameof(CanChangeProfile));
+        DeleteProfileCommand.NotifyCanExecuteChanged();
+        RenameProfileCommand.NotifyCanExecuteChanged();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
     }
@@ -217,6 +219,7 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             _hook?.Stop();
         }
+        RenameProfileName = value.Name;
         _intervalSamples = [];
         _suggestions = [];
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
@@ -374,9 +377,9 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             name = $"Profile {Profiles.Count + 1}";
         }
-        if (Profiles.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase)))
+        if (ProfileNameError(Profiles, name) is { } error)
         {
-            SettingsMessage = "Choose a profile name that is not already used.";
+            SettingsMessage = error;
             return;
         }
 

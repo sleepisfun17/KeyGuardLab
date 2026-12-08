@@ -190,6 +190,36 @@ public sealed class TelemetryStoreTests : IDisposable
     }
 
     [Fact]
+    public void DeletingProfileHistoryRemovesOnlyThatProfilesRows()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        foreach (string profile in new[] { "typing", "gaming" })
+        {
+            store.Append(new TelemetryBatch($"{profile}-batch", profile, DateTimeOffset.UnixEpoch,
+                [new(S, 5, 1)], Enumerable.Repeat(Interval(S, 20), 5).ToArray()));
+            store.ResetSuggestion(profile, S);
+        }
+        using SqliteConnection db = CreateConnection();
+        db.Open();
+        using SqliteCommand command = db.CreateCommand();
+        command.CommandText = """
+            INSERT INTO chatter_event (profile_id, key_id, recorded_utc_ms, gap_us)
+            VALUES ('typing', 31, 0, 20000), ('gaming', 31, 0, 20000)
+            """;
+        command.ExecuteNonQuery();
+
+        store.DeleteProfileHistory("typing");
+
+        foreach (string table in new[] { "key_activity", "key_interval_count", "key_suggestion_baseline", "chatter_event" })
+        {
+            command.CommandText = $"SELECT group_concat(DISTINCT profile_id) FROM {table}";
+            Assert.Equal("gaming", command.ExecuteScalar());
+        }
+        Assert.Equal(new KeyTotals(5, 1), store.ReadTotals("gaming", since: null)[S]);
+    }
+
+    [Fact]
     public void OldBatchMarkersArePrunedOnOpenAndWhileAppending()
     {
         var store = new TelemetryStore(_directory.FullName);

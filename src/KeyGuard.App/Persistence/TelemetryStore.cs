@@ -308,6 +308,24 @@ internal sealed class TelemetryStore(string directory)
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Removes everything saved for one profile.</summary>
+    public void DeleteProfileHistory(string profileId)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction transaction = db.BeginTransaction();
+        using SqliteCommand command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            DELETE FROM key_activity WHERE profile_id = $profile;
+            DELETE FROM key_interval_count WHERE profile_id = $profile;
+            DELETE FROM key_suggestion_baseline WHERE profile_id = $profile;
+            DELETE FROM chatter_event WHERE profile_id = $profile;
+            """;
+        command.Parameters.AddWithValue("$profile", profileId);
+        command.ExecuteNonQuery();
+        transaction.Commit();
+    }
+
     /// <summary>The histogram bucket, in whole milliseconds, for a release-to-press gap.</summary>
     internal static int GapBucket(long gapTicks)
     {

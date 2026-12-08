@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using KeyGuard.Core.Filtering;
 
@@ -20,10 +21,27 @@ public class ProfileCatalog
     }
 }
 
-public sealed class KeyboardProfile
+public sealed class KeyboardProfile : INotifyPropertyChanged
 {
+    private string _name = "Typing";
+
+    /// <summary>Lets pickers update when a profile is renamed.</summary>
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "Typing";
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (_name != value)
+            {
+                _name = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
+            }
+        }
+    }
+
     public string Layout { get; set; } = "TKL";
     public int DefaultThresholdMs { get; set; }
     public Dictionary<string, int> KeyThresholdsMs { get; set; } = [];
