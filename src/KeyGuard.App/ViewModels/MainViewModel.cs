@@ -241,7 +241,7 @@ internal sealed partial class MainViewModel : ObservableObject
             _engine?.SetThreshold(SelectedKey, value);
             HasOverride = true;
             ScheduleSave();
-            RefreshKeySuggestions();
+            RefreshKeyMarkers();
             RefreshHistogram();
         }
     }
@@ -281,7 +281,7 @@ internal sealed partial class MainViewModel : ObservableObject
         profile.KeyThresholdsMs.Remove(KeyAddress.Format(SelectedKey));
         _engine?.SetThreshold(SelectedKey, profile.DefaultThresholdMs);
         ReadThreshold();
-        RefreshKeySuggestions();
+        RefreshKeyMarkers();
         RefreshHistogram();
         ScheduleSave();
     }
@@ -352,7 +352,7 @@ internal sealed partial class MainViewModel : ObservableObject
         if (SelectedProfile?.Id == profile.Id)
         {
             _suggestions.Remove(key);
-            RefreshKeySuggestions();
+            RefreshKeyMarkers();
             RefreshHistogram();
         }
 
@@ -640,7 +640,7 @@ internal sealed partial class MainViewModel : ObservableObject
             if (version == _queryVersion && !_closing)
             {
                 _suggestions = suggestions;
-                RefreshKeySuggestions();
+                RefreshKeyMarkers();
                 RefreshHistogram();
             }
         }
@@ -720,7 +720,7 @@ internal sealed partial class MainViewModel : ObservableObject
             KeyTotals totals = tile.Geometry.Key is { } key ? _totals.GetValueOrDefault(key) : default;
             tile.ShowCounts(totals.Presses, totals.Blocked, mostPresses);
         }
-        RefreshKeySuggestions();
+        RefreshKeyMarkers();
 
         TotalPresses = _totals.Values.Sum(total => total.Presses);
         TotalBlocked = _totals.Values.Sum(total => total.Blocked);
@@ -742,13 +742,22 @@ internal sealed partial class MainViewModel : ObservableObject
         _readingThreshold = false;
     }
 
-    private void RefreshKeySuggestions()
+    /// <summary>Updates each key's debounce mark and Auto-Detect suggestion for the active profile.</summary>
+    private void RefreshKeyMarkers()
     {
         foreach (KeyTile tile in Keys)
         {
-            tile.SuggestedDebounceMs = SelectedProfile is { } profile && tile.Geometry.Key is { } key &&
-                _suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
-                ? suggestion.IncreaseFrom(profile.GetThreshold(key))
+            if (SelectedProfile is not { } profile || tile.Geometry.Key is not { } key)
+            {
+                tile.DebounceMs = 0;
+                tile.SuggestedDebounceMs = null;
+                continue;
+            }
+
+            int threshold = profile.GetThreshold(key);
+            tile.DebounceMs = threshold;
+            tile.SuggestedDebounceMs = _suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
+                ? suggestion.IncreaseFrom(threshold)
                 : null;
         }
     }

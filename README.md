@@ -29,6 +29,7 @@ The selected profile, layout, and date range apply to the same keyboard map. Cho
 | Blue fill and count | Presses in the selected period. Brighter blue means more use relative to the most-used key in the displayed layout. |
 | Coral stripe | The app blocked chatter on this key in the selected period. |
 | Amber dot | Auto-Detect has an unapplied debounce suggestion. |
+| Lilac corner | Debounce is above 0 ms for this key in the active profile. Hover to see the value. |
 
 Hover for exact press and blocked counts. Click a key to see its debounce, blocked percentage, and saved timing histogram. The **Live Chatter Tester** shows recent same-key intervals up to 120 ms and whether they passed or were blocked. The histogram uses all saved intervals for that key and profile.
 

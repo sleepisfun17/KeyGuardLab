@@ -9,6 +9,9 @@
     <SolidColorBrush x:Key="AccentBrush" Color="#82E0CB" />
     <SolidColorBrush x:Key="BlockedChatterBrush" Color="#FF8585" />
     <SolidColorBrush x:Key="DebounceSuggestionBrush" Color="#FFCA72" />
+    <SolidColorBrush x:Key="DebounceActiveBrush" Color="#B9A3FF" />
+    <!-- Top-right corner mark; its outer edge follows the key's inner corner radius. -->
+    <Geometry x:Key="DebounceCornerGeometry">M0,0 L5,0 A5,5 0 0 1 10,5 L10,10 Z</Geometry>
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
 
@@ -69,6 +72,9 @@
                         <Border x:Name="PressHighlight" CornerRadius="6" Background="#557EE3C9"
                                 BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"
                                 IsHitTestVisible="False" Visibility="Collapsed" />
+                        <Path x:Name="DebounceMarker" Data="{StaticResource DebounceCornerGeometry}"
+                              Fill="{StaticResource DebounceActiveBrush}" HorizontalAlignment="Right"
+                              VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed" />
                         <ContentPresenter x:Name="KeyContent" Margin="7,5" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -78,6 +84,9 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="#D0DFFF" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding HasDebounce}" Value="True">
+                            <Setter TargetName="DebounceMarker" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding HasDebounceSuggestion}" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource DebounceSuggestionBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />

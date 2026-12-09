@@ -25,6 +25,7 @@ Pilih layout yang sesuai dengan keyboard kamu. Ada **65%**, **75%**, **TKL**, **
 - **Biru dan angka** menunjukkan seberapa sering tombol dipakai. Makin terang, makin sering dipakai.
 - **Garis merah** muncul kalau KeyGuard pernah memblokir chatter pada tombol itu dalam rentang yang dipilih.
 - **Titik kuning** berarti ada saran debounce yang bisa kamu coba.
+- **Sudut ungu muda** berarti debounce tombol itu di atas 0 ms pada profil aktif. Arahkan kursor ke tombol untuk melihat nilainya.
 
 Arahkan kursor ke tombol untuk lihat angka pastinya, atau klik untuk buka **Key Inspector**. Panel ini menampilkan jumlah input, jumlah yang diblokir, dan grafik jedanya dari semua riwayat profil itu. Kalau mau lihat input terbaru, **Live Chatter Tester** menampilkan jeda sampai 120 ms dengan status **Passed** atau **Blocked**.
 

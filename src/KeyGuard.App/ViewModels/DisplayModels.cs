@@ -28,6 +28,7 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
         _ => Heat.Presses.ToString()
     };
     public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
+    public bool HasDebounce => SupportsInput && DebounceMs > 0;
     public string Tooltip
     {
         get
@@ -37,8 +38,13 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
                 return $"{Geometry.Label} · hardware function";
             }
 
-            string counts = $"{Geometry.Label} · {Heat.Presses:N0} presses · {Heat.Blocked:N0} blocked";
-            return SuggestedDebounceMs is int candidate ? $"{counts} · Try {candidate} ms" : counts;
+            string text = $"{Geometry.Label} · {Heat.Presses:N0} presses · {Heat.Blocked:N0} blocked";
+            if (HasDebounce)
+            {
+                text += $" · Debounce {DebounceMs} ms";
+            }
+
+            return SuggestedDebounceMs is int candidate ? $"{text} · Try {candidate} ms" : text;
         }
     }
 
@@ -59,6 +65,11 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasDebounceSuggestion))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
     private int? _suggestedDebounceMs;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDebounce))]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private int _debounceMs;
 
     internal void ShowCounts(long presses, long blocked, long mostPresses)
     {
