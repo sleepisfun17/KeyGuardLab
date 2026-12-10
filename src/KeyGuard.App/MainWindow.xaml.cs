@@ -17,8 +17,10 @@ public partial class MainWindow : FluentWindow
     private readonly double _normalMinHeight;
     private WindowTray? _tray;
     private KeyboardOverlayWindow? _keyboardOverlay;
+    private HwndSource? _hwndSource;
     private nint _windowHandle;
     private bool _startingMinimized;
+    private bool _userMinimizeRequested;
     private bool _placementReady;
     private bool _adjustingPlacement;
     private bool _closing;
@@ -65,10 +67,17 @@ public partial class MainWindow : FluentWindow
     {
         base.OnSourceInitialized(e);
         _windowHandle = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(_windowHandle);
+        _hwndSource?.AddHook(WndProc);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _tray = new WindowTray(_viewModel, ShowFromTray, RequestExit);
         _tray.Register();
         await _viewModel.InitializeAsync();
+        if (_startingMinimized && CanHideToTray())
+        {
+            _startingMinimized = false;
+            Hide();
+        }
     }
 
     protected override void OnStateChanged(EventArgs e)
@@ -83,6 +92,7 @@ public partial class MainWindow : FluentWindow
         if (WindowState != WindowState.Minimized)
         {
             _startingMinimized = false;
+            _userMinimizeRequested = false;
         }
 
         if (_adjustingPlacement)
@@ -90,15 +100,24 @@ public partial class MainWindow : FluentWindow
             return;
         }
 
-        if (WindowState == WindowState.Minimized && !_startingMinimized && CanHideToTray())
+        if (WindowState == WindowState.Minimized)
         {
-            _ = Dispatcher.InvokeAsync(() =>
+            bool userRequested = _userMinimizeRequested;
+            _userMinimizeRequested = false;
+            if (userRequested && CanHideToTray())
             {
-                if (WindowState == WindowState.Minimized && CanHideToTray())
+                _ = Dispatcher.InvokeAsync(() =>
                 {
-                    Hide();
-                }
-            });
+                    if (WindowState == WindowState.Minimized && CanHideToTray())
+                    {
+                        Hide();
+                    }
+                });
+            }
+            else
+            {
+                RememberWindowPlacement();
+            }
         }
         else if (WindowState == WindowState.Normal)
         {
@@ -151,9 +170,24 @@ public partial class MainWindow : FluentWindow
 
     protected override void OnClosed(EventArgs e)
     {
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource = null;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _viewModel.PropertyChanged -= OnOverlaySettingsChanged;
         base.OnClosed(e);
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        const int wmSysCommand = 0x0112;
+        const int scMinimize = 0xF020;
+
+        if (msg == wmSysCommand && (wParam.ToInt64() & 0xFFF0) == scMinimize)
+        {
+            _userMinimizeRequested = true;
+        }
+
+        return nint.Zero;
     }
 
     private bool CanHideToTray() => !_closing && _viewModel.MinimizeToTray && _tray?.IsRegistered == true;
