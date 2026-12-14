@@ -6,7 +6,7 @@ KeyGuard Lab is a Windows x64 WPF app that detects and filters keyboard switch c
 
 ## Commands
 
-Run from the repository root. The SDK is pinned by `global.json` (10.0.300, rollForward latestFeature), and `dotnet test` uses **Microsoft.Testing.Platform** (xunit.v3), so use MTP-style arguments, not VSTest `--filter`.
+Run from the repository root. The SDK is pinned by `global.json` (10.0.405, rollForward latestFeature), and `dotnet test` uses **Microsoft.Testing.Platform** (xunit.v3), so use MTP-style arguments, not VSTest `--filter`.
 
 ```powershell
 dotnet build KeyGuardLab.sln
