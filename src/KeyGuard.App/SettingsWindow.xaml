@@ -112,6 +112,25 @@
 
                 <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
                     <StackPanel>
+                        <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Check for updates automatically"
+                                  IsChecked="{Binding CheckForUpdatesAutomatically}" Margin="0,8,0,0" />
+                        <CheckBox Content="Include pre-releases"
+                                  IsChecked="{Binding IncludePrereleaseUpdates}" Margin="0,6,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <ui:Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}"
+                                       IsEnabled="{Binding IsCheckingForUpdates, Converter={StaticResource InverseBoolean}}"
+                                       Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Caption}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding UpdateStatusMessage}" Style="{StaticResource Caption}"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                    <StackPanel>
                         <TextBlock Text="Game Auto-Bypass" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,8,0,0"
                                   IsChecked="{Binding GameBypassEnabled}" AutomationProperties.AutomationId="GameBypassEnabled" />

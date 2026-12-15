@@ -43,6 +43,14 @@ public partial class MainWindow : FluentWindow
             WindowState = WindowState.Minimized;
         }
         _viewModel = new MainViewModel(App.DataDirectory);
+        _viewModel.ConfirmInstallUpdate = release =>
+            System.Windows.MessageBox.Show(
+                this,
+                $"Install KeyGuard Lab {release.TagName} now?\n\nKeyGuard Lab will close and relaunch after the update finishes. Save any open work first.",
+                "Update Available",
+                System.Windows.MessageBoxButton.YesNo,
+                MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+        _viewModel.RequestApplicationExit = RequestExit;
         DataContext = _viewModel;
         _viewModel.PropertyChanged += OnOverlaySettingsChanged;
         LocationChanged += (_, _) =>

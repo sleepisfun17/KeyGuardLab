@@ -16,5 +16,8 @@ internal sealed class AppSettings : ProfileCatalog
     public string OverlayCorner { get; set; } = "Bottom right";
     public bool GameBypassEnabled { get; set; } = true;
     public bool RearmForRemoteDesktop { get; set; } = true;
+    public bool CheckForUpdatesAutomatically { get; set; } = true;
+    public bool IncludePrereleaseUpdates { get; set; } = true;
+    public string? SkippedUpdateVersion { get; set; }
     public List<string> BypassExecutables { get; set; } = [.. ForegroundBypassRules.DefaultExecutables];
 }

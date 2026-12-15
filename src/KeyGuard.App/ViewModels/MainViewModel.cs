@@ -181,6 +181,7 @@ internal sealed partial class MainViewModel : ObservableObject
         RenameProfileCommand.NotifyCanExecuteChanged();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
+        StartUpdateCheckLoop();
     }
 
     partial void OnSelectedLayoutChanged(KeyboardLayout value)
@@ -820,6 +821,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public async Task CloseAsync()
     {
         _closing = true;
+        StopUpdateCheckLoop();
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();

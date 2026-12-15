@@ -67,6 +67,7 @@ internal sealed partial class MainViewModel
         LoadOverlayOptions();
         GameBypassEnabled = _settings.GameBypassEnabled;
         RearmForRemoteDesktop = _settings.RearmForRemoteDesktop;
+        InitializeUpdateOptions();
         BypassListText = string.Join(Environment.NewLine, _settings.BypassExecutables);
         _bypassRules = new ForegroundBypassRules(_settings.BypassExecutables);
         try

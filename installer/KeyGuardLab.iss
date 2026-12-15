@@ -23,7 +23,7 @@ Source: "bin\publish\KeyGuard.App.exe"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\KeyGuard Lab"; Filename: "{app}\KeyGuard.App.exe"; WorkingDir: "{app}"
 
 [Run]
-Filename: "{app}\KeyGuard.App.exe"; Description: "Launch KeyGuard Lab"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\KeyGuard.App.exe"; Description: "Launch KeyGuard Lab"; Flags: nowait postinstall
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

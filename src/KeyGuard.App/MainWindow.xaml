@@ -216,6 +216,19 @@
                             </ScrollViewer>
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource Panel}" Margin="0,10,0,0" Padding="12,8"
+                            Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BooleanVisibility}}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:Button Content="{Binding InstallUpdateButtonText}" Command="{Binding InstallAvailableUpdateCommand}"
+                                           IsEnabled="{Binding CanInstallUpdate}" Appearance="Primary" Margin="0,0,6,0" />
+                                <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,0" />
+                                <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding UpdateStatusMessage}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                       Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
                     <DockPanel Margin="2,10,2,0">
                         <TextBlock DockPanel.Dock="Right" Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}" />
                         <StackPanel Margin="0,0,12,0">
