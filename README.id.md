@@ -2,11 +2,11 @@
 
 [English](README.md) · **Bahasa Indonesia**
 
-**Alpha · Windows x64**
+**Windows x64**
 
 Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, biasanya karena switch keyboard mulai bermasalah. KeyGuard Lab bantu kamu cari tombol yang chatter, lihat tombol mana yang paling sering dipakai, dan atur filter (debounce) untuk tiap tombol. Kalau keyboard kamu hot-swappable, heatmap-nya juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [Lihat rilis alpha v0.1.3](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [Lihat rilis v0.1.3](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
 
 ![Tampilan KeyGuard Lab dengan heatmap keyboard dan detail tombol S](docs/images/keyguard-dashboard.png)
 

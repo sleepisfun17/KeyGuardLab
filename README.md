@@ -2,11 +2,11 @@
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-**Alpha · Windows x64**
+**Windows x64**
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
-[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [v0.1.3 prerelease](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
+[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [v0.1.3 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
 
 ![KeyGuard Lab showing the usage heatmap, blocked-chatter markers, and S key inspector](docs/images/keyguard-dashboard.png)
 
