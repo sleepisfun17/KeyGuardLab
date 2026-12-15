@@ -206,9 +206,7 @@ internal sealed class UpdateService
             string versionText = candidate.ToString();
             string expectedAssetName = $"KeyGuardLab-{versionText}-win-x64-setup.exe";
             GitHubReleaseAssetDto? asset = release.Assets?.FirstOrDefault(a =>
-                string.Equals(a.Name, expectedAssetName, StringComparison.OrdinalIgnoreCase))
-                ?? release.Assets?.FirstOrDefault(a =>
-                    a.Name is not null && a.Name.EndsWith("-win-x64-setup.exe", StringComparison.OrdinalIgnoreCase));
+                string.Equals(a.Name, expectedAssetName, StringComparison.OrdinalIgnoreCase));
 
             bestVersion = candidate;
             bestInfo = new UpdateReleaseInfo(

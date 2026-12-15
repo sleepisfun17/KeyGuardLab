@@ -131,6 +131,24 @@ public sealed class UpdateServiceTests
     }
 
     [Fact]
+    public void SelectLatestRelease_IgnoresInstallerAssetsWithoutTheExactVersionedName()
+    {
+        GitHubReleaseDto[] releases =
+        [
+            new()
+            {
+                TagName = "v0.1.3",
+                Assets = [new() { Name = "KeyGuardLab-0.1.2-win-x64-setup.exe", BrowserDownloadUrl = "https://github.com/x", Size = 1 }]
+            }
+        ];
+
+        UpdateReleaseInfo? selected = UpdateService.SelectLatestRelease(releases, new AppVersion(0, 1, 2, null), true, null);
+
+        Assert.NotNull(selected);
+        Assert.Null(selected.InstallerDownloadUrl);
+    }
+
+    [Fact]
     public void IsInstalledCopy_DetectsLocalAppDataInstallDirectory()
     {
         string installedExe = Path.Combine(
