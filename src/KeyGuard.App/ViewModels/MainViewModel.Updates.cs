@@ -19,11 +19,16 @@ internal sealed partial class MainViewModel
     [ObservableProperty]
     private bool _includePrereleaseUpdates = true;
 
+    internal static readonly TimeSpan MinimumCheckFeedback = TimeSpan.FromMilliseconds(400);
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
+    [NotifyPropertyChangedFor(nameof(CheckForUpdatesButtonText))]
     private bool _isCheckingForUpdates;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInstallUpdate))]
+    [NotifyPropertyChangedFor(nameof(InstallUpdateButtonText))]
     private bool _isInstallingUpdate;
 
     [ObservableProperty]
@@ -39,10 +44,19 @@ internal sealed partial class MainViewModel
 
     public bool CanInstallUpdate => AvailableUpdate is not null && !IsInstallingUpdate;
 
+    public bool CanCheckForUpdates => !IsCheckingForUpdates;
+
+    public string CheckForUpdatesButtonText => IsCheckingForUpdates ? "Checking…" : "Check for updates";
+
     public string InstallUpdateButtonText =>
+        IsInstallingUpdate ? "Installing…" :
         UpdateService.IsInstalledCopy() && AvailableUpdate?.InstallerDownloadUrl is not null
             ? "Install"
             : "View release";
+
+    /// <summary>How much longer a manual check must stay visibly busy so the click is never silent.</summary>
+    internal static TimeSpan RemainingCheckFeedback(TimeSpan elapsed) =>
+        elapsed >= MinimumCheckFeedback ? TimeSpan.Zero : MinimumCheckFeedback - elapsed;
 
     public string CurrentVersionText => $"v{UpdateService.GetCurrentVersion()}";
 
@@ -129,6 +143,7 @@ internal sealed partial class MainViewModel
             return;
         }
 
+        long started = Stopwatch.GetTimestamp();
         IsCheckingForUpdates = true;
         if (reportUpToDate)
         {
@@ -166,6 +181,15 @@ internal sealed partial class MainViewModel
         }
         finally
         {
+            if (reportUpToDate && !cancellationToken.IsCancellationRequested)
+            {
+                TimeSpan remaining = RemainingCheckFeedback(Stopwatch.GetElapsedTime(started));
+                if (remaining > TimeSpan.Zero)
+                {
+                    await Task.Delay(remaining, CancellationToken.None);
+                }
+            }
+
             IsCheckingForUpdates = false;
         }
     }

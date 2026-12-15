@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:anim="clr-namespace:KeyGuard.App.Animation">
     <SolidColorBrush x:Key="WindowBrush" Color="#10141D" />
     <SolidColorBrush x:Key="PanelBrush" Color="#181E2B" />
     <SolidColorBrush x:Key="InsetBrush" Color="#141A26" />
@@ -71,7 +72,9 @@
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" />
                         <Border x:Name="PressHighlight" CornerRadius="6" Background="#557EE3C9"
                                 BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"
-                                IsHitTestVisible="False" Visibility="Collapsed" />
+                                IsHitTestVisible="False" Visibility="Collapsed"
+                                anim:Presence.IsPresent="{Binding IsHighlighted}" anim:Presence.InstantEnter="True"
+                                anim:Presence.ExitMs="160" />
                         <Path x:Name="DebounceMarker" Data="{StaticResource DebounceCornerGeometry}"
                               Fill="{StaticResource DebounceActiveBrush}" HorizontalAlignment="Right"
                               VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed" />
@@ -80,6 +83,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="#9EB7CE" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="KeyContent" Property="Opacity" Value=".75" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="#D0DFFF" />
@@ -96,7 +102,6 @@
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                            <Setter TargetName="PressHighlight" Property="Visibility" Value="Visible" />
                             <Setter TargetName="KeyContent" Property="RenderTransform">
                                 <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
                             </Setter>

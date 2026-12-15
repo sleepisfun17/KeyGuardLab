@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using KeyGuard.App.Animation;
 using KeyGuard.App.Models;
 using KeyGuard.App.ViewModels;
 using KeyGuard.Core.Windows;
@@ -26,6 +27,9 @@ public partial class MainWindow : FluentWindow
     private bool _closing;
     private bool _exitRequested;
     private bool _canClose;
+    private bool _staggerPending;
+    private bool _entranceStarted;
+    private bool _motionReady;
 
     public MainWindow() : this(false)
     {
@@ -60,11 +64,70 @@ public partial class MainWindow : FluentWindow
         };
         SizeChanged += (_, _) => RememberWindowPlacement();
         IsVisibleChanged += (_, _) => _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
+        _viewModel.PropertyChanged += OnMotionTrigger;
+        _staggerPending = !startMinimized && Motion.IsEnabled;
+        if (_staggerPending)
+        {
+            // Hide the first-load panels before the first frame so the entrance does not flash.
+            foreach (UIElement panel in DashboardStack.Children.OfType<UIElement>().Take(Motion.MaxStaggerItems))
+            {
+                panel.Opacity = 0;
+            }
+        }
+    }
+
+    private void OnMotionTrigger(object? sender, PropertyChangedEventArgs args)
+    {
+        if (!_motionReady || _closing || !IsVisible)
+        {
+            return;
+        }
+
+        switch (args.PropertyName)
+        {
+            case nameof(MainViewModel.SelectedProfile):
+            case nameof(MainViewModel.SelectedRange):
+            case nameof(MainViewModel.SelectedLayout):
+                Motion.Pulse(HeatmapPanel, 0.5, Motion.PressDecayMs);
+                break;
+            case nameof(MainViewModel.CaptureStatus):
+                Motion.Pulse(CaptureStatusText, 0.4);
+                break;
+            case nameof(MainViewModel.CaptureAction):
+                Motion.Pulse(ToggleCaptureButton, 0.5);
+                break;
+            case nameof(MainViewModel.GameBypassStatus):
+                Motion.Pulse(GameBypassText, 0.4);
+                break;
+        }
+    }
+
+    private async Task RunEntranceAsync()
+    {
+        if (_staggerPending)
+        {
+            _staggerPending = false;
+            int index = 0;
+            foreach (UIElement panel in DashboardStack.Children.OfType<UIElement>().Take(Motion.MaxStaggerItems))
+            {
+                Motion.PlayEnter(panel, 0, 8, index++ * Motion.StaggerStepMs);
+            }
+        }
+
+        // Cross-fades stay off while the entrance and initial data load settle.
+        await Task.Delay(700);
+        _motionReady = true;
     }
 
     protected override void OnContentRendered(EventArgs e)
     {
         base.OnContentRendered(e);
+        if (!_entranceStarted)
+        {
+            _entranceStarted = true;
+            _ = RunEntranceAsync();
+        }
+
         if (!_placementReady)
         {
             _ = RestoreAfterShowAsync();
@@ -182,6 +245,7 @@ public partial class MainWindow : FluentWindow
         _hwndSource = null;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _viewModel.PropertyChanged -= OnOverlaySettingsChanged;
+        _viewModel.PropertyChanged -= OnMotionTrigger;
         base.OnClosed(e);
     }
 

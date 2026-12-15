@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ui:TitleBar Title="KeyGuard Lab Settings" />
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="22,18">
                 <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
 
@@ -118,9 +118,9 @@
                         <CheckBox Content="Include pre-releases"
                                   IsChecked="{Binding IncludePrereleaseUpdates}" Margin="0,6,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <ui:Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}"
-                                       IsEnabled="{Binding IsCheckingForUpdates, Converter={StaticResource InverseBoolean}}"
-                                       Margin="0,0,10,0" />
+                            <ui:Button Content="{Binding CheckForUpdatesButtonText}" Command="{Binding CheckForUpdatesCommand}"
+                                       IsEnabled="{Binding CanCheckForUpdates}" MinWidth="130"
+                                       AutomationProperties.AutomationId="CheckForUpdates" Margin="0,0,10,0" />
                             <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Caption}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
