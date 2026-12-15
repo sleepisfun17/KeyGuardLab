@@ -20,7 +20,8 @@ dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
 ```
 
 - `publish.bat --no-pause` (wraps `publish.ps1`) publishes a self-contained single-file EXE to `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish`, cleanly closes a running copy at that path via the named event `Local\KeyGuardLab.PublishExit.<pid>`, and refreshes `KeyGuard Lab.lnk`.
-- `.\installer\build-installer.ps1 -Version <x.y.z-tag>` builds the Inno Setup per-user installer into `installer/bin` (needs `ISCC.exe`; pass `-InnoCompiler` if not on PATH).
+- `.\installer\build-installer.ps1 -Version <x.y.z>` builds the Inno Setup per-user installer into `installer/bin` (needs `ISCC.exe`; pass `-InnoCompiler` if not on PATH). Keep it equal to `<Version>` in `KeyGuard.App.csproj` (currently `0.1.3`).
+- Release assets must be named `KeyGuardLab-<version>-win-x64-setup.exe`: the updater finds the installer by that name. Releases are made by hand with `gh` (no release workflow); mark alpha builds as pre-release.
 - Set `KEYGUARD_DATA_DIRECTORY` to run the app against a scratch data folder instead of `%LOCALAPPDATA%\KeyGuardLab` (`settings.json` + `health.db`). Single-instance detection is keyed on this directory, so a different directory allows a second instance alongside the installed one.
 
 ## Architecture
@@ -41,10 +42,13 @@ Two projects plus tests: `KeyGuard.Core` (engine + all Win32 interop, no WPF) an
 - `ProfileStore` persists `AppSettings` (profiles, per-key debounce, preferences, window placement) as JSON; `KeyGuard.Core/Profiles` holds the built-in profile catalog.
 - `ForegroundProcessWatcher` (`SetWinEventHook` on foreground changes) drives Game Auto-Bypass (`ForegroundBypassRules`) and the `mstsc.exe` re-arm, which unhooks/rehooks to move KeyGuard to the front of the hook chain.
 - `KeyboardOverlayWindow` reads input independently through Raw Input (`RawKeyboardInput`), so it still shows presses when filtering is paused or bypassed; those presses are not saved.
+- Auto-updater: `Updates/UpdateService` reads the GitHub Releases API (`AppVersion` handles SemVer pre-release ordering), picks the newest release (skipping drafts, the skipped tag, and pre-releases when disabled), and for an installed copy (`%LOCALAPPDATA%\Programs\KeyGuard Lab`) downloads the installer to `%TEMP%\KeyGuardLab`, checks the URL is under this repo's `releases/download/`, the size and the GitHub `sha256:` digest, then runs it with `/VERYSILENT /SUPPRESSMSGBOXES` and exits the app. State and commands live in `MainViewModel.Updates.cs`; the installer is unsigned. A failed check must throw, never read as "up to date".
+- Motion lives in `Animation/`: `Motion` (tokens, finite one-shot animations, `IsEnabled` reads `SystemParameters.ClientAreaAnimation`) and `Presence` (attached `IsPresent` show/hide with a generation counter). Animate only `Opacity`/`RenderTransform`, no new timers, nothing on the hook thread or in `KeyboardOverlayWindow`. Plan and exclusions: [docs/MOTION_PLAN.md](docs/MOTION_PLAN.md).
 - `App.xaml.cs` enforces a single instance per user/session/data-directory via a named `EventWaitHandle` (second launch signals the first to show its window) and listens for the publish-exit event. `--minimized` is used by Start with Windows (`StartupRegistration`).
 
 ## Conventions
 
 - All Win32 interop goes through CsWin32: add the API/struct/constant name to `src/KeyGuard.Core/NativeMethods.txt` and use the generated `Windows.Win32.PInvoke`; no hand-written `[DllImport]`.
 - ViewModels use CommunityToolkit.Mvvm source generators (`[ObservableProperty]`, `[RelayCommand]`); keep code-behind minimal. Pin `WPF-UI`/`WPF-UI.Tray` at >= 4.3.0 (never 4.1.0/4.2.0).
+- `StaticResource` keys resolve at runtime, so a missing key passes build and unit tests but crashes the window. `tests/KeyGuard.Tests/WpfHost.cs` hosts an STA thread with the app resources; `MotionTests` loads `SettingsWindow` and `MainWindow` through it. Add new windows there.
 - Logic intended for unit tests is exposed as `internal static` helpers on the VM or stores (e.g. `MainViewModel.ShouldRearmForForeground`) rather than requiring a running window or hook.

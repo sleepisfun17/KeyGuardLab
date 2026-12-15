@@ -6,7 +6,7 @@
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
-[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.1-alpha.1/KeyGuardLab-0.1.1-alpha.1-win-x64-setup.exe) · [v0.1.1-alpha.1 prerelease](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.1-alpha.1)
+[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [v0.1.3 prerelease](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
 
 ![KeyGuard Lab showing the usage heatmap, blocked-chatter markers, and S key inspector](docs/images/keyguard-dashboard.png)
 
@@ -81,6 +81,15 @@ Enable **Settings → Keyboard overlay → Show keyboard overlay**, or toggle it
 
 The overlay can still show presses while filtering is paused or auto-bypassed. Those presses are omitted from saved statistics.
 
+## Updates
+
+KeyGuard Lab checks GitHub Releases for a newer version a few seconds after start and then once a day. When one exists, a banner appears on the dashboard.
+
+- **Install** (installed copy only) downloads the setup EXE, checks its size and SHA-256 checksum when GitHub publishes one, asks you to confirm, then closes KeyGuard, installs silently and relaunches it. A portable EXE shows **View release** instead and opens the release page.
+- **Skip** hides that version. **Settings → Updates** turns automatic checks off, includes or excludes pre-releases, and has a **Check for updates** button.
+- Pre-releases are included by default. GitHub's pre-release flag on the release, not the version number, decides what counts as one.
+- The installer is not code-signed, so Windows SmartScreen may warn when you run it by hand.
+
 ## Build and package
 
 Install a .NET 10 SDK that satisfies [global.json](global.json), then run the build and tests from the repository root.
@@ -95,7 +104,7 @@ For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-
 To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.1-alpha.1
+.\installer\build-installer.ps1 -Version 0.1.3
 ```
 
 The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.

@@ -6,7 +6,7 @@
 
 Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, biasanya karena switch keyboard mulai bermasalah. KeyGuard Lab bantu kamu cari tombol yang chatter, lihat tombol mana yang paling sering dipakai, dan atur filter (debounce) untuk tiap tombol. Kalau keyboard kamu hot-swappable, heatmap-nya juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.1-alpha.1/KeyGuardLab-0.1.1-alpha.1-win-x64-setup.exe) · [Lihat rilis alpha v0.1.1-alpha.1](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.1-alpha.1)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [Lihat rilis alpha v0.1.3](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
 
 ![Tampilan KeyGuard Lab dengan heatmap keyboard dan detail tombol S](docs/images/keyguard-dashboard.png)
 
@@ -71,6 +71,14 @@ Nyalakan **Show keyboard overlay** di Settings atau dari tray. Overlay ini menam
 
 Overlay tetap menampilkan tombol walaupun filter sedang di-pause atau Auto-Bypass sedang aktif, tapi tekanan selama itu tidak dicatat ke riwayat.
 
+## Update
+
+KeyGuard Lab mengecek GitHub Releases beberapa detik setelah dibuka, lalu sekali sehari. Kalau ada versi baru, muncul banner di dashboard.
+
+- **Install** (hanya untuk versi yang di-install) mengunduh installer, mengecek ukuran dan checksum SHA-256 kalau GitHub menyediakannya, minta konfirmasi, lalu menutup KeyGuard, meng-install diam-diam, dan membukanya lagi. Versi portable menampilkan **View release** yang membuka halaman rilis.
+- **Skip** menyembunyikan versi itu. Di **Settings → Updates** kamu bisa mematikan cek otomatis, memilih ikut atau tidak rilis pra-rilis, dan menekan **Check for updates**.
+- Installer belum ditandatangani (code signing), jadi Windows SmartScreen bisa memberi peringatan kalau kamu menjalankannya manual.
+
 ## Build sendiri
 
 Install .NET 10 SDK yang sesuai dengan [global.json](global.json), lalu jalankan perintah ini dari folder repo.
@@ -85,7 +93,7 @@ Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui shortcu
 Untuk bikin installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC yang dipakai untuk build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, tambahkan `-InnoCompiler` dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.1-alpha.1
+.\installer\build-installer.ps1 -Version 0.1.3
 ```
 
 Hasil installer-nya ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan datanya di [KeyGuard.App](src/KeyGuard.App/), dan test-nya di [KeyGuard.Tests](tests/KeyGuard.Tests/).
