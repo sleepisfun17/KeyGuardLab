@@ -39,10 +39,18 @@ internal static class Motion
         transform.X = offsetX;
         transform.Y = offsetY;
         TimeSpan begin = TimeSpan.FromMilliseconds(delayMs);
-        Run(element, UIElement.OpacityProperty, 0, 1, EnterMs, EaseOutCurve, begin, null);
-        Run(transform, TranslateTransform.XProperty, offsetX, 0, EnterMs, EaseOutCurve, begin, null);
-        Run(transform, TranslateTransform.YProperty, offsetY, 0, EnterMs, EaseOutCurve, begin,
+        // Opacity owns the completion callback; translate clocks only exist for axes that actually move.
+        Run(element, UIElement.OpacityProperty, 0, 1, EnterMs, EaseOutCurve, begin,
             () => Settle(element, transform, opacity: 1));
+        if (offsetX != 0)
+        {
+            Run(transform, TranslateTransform.XProperty, offsetX, 0, EnterMs, EaseOutCurve, begin, null);
+        }
+
+        if (offsetY != 0)
+        {
+            Run(transform, TranslateTransform.YProperty, offsetY, 0, EnterMs, EaseOutCurve, begin, null);
+        }
     }
 
     /// <summary>Fade and glide an element out, then call <paramref name="done"/> unless superseded.</summary>
@@ -55,9 +63,16 @@ internal static class Motion
         }
 
         TranslateTransform transform = EnsureTranslate(element);
-        Run(element, UIElement.OpacityProperty, element.Opacity, 0, durationMs, ExitCurve, TimeSpan.Zero, null);
-        Run(transform, TranslateTransform.XProperty, transform.X, offsetX / 2, durationMs, ExitCurve, TimeSpan.Zero, null);
-        Run(transform, TranslateTransform.YProperty, transform.Y, offsetY / 2, durationMs, ExitCurve, TimeSpan.Zero, done);
+        Run(element, UIElement.OpacityProperty, element.Opacity, 0, durationMs, ExitCurve, TimeSpan.Zero, done);
+        if (offsetX != 0)
+        {
+            Run(transform, TranslateTransform.XProperty, transform.X, offsetX / 2, durationMs, ExitCurve, TimeSpan.Zero, null);
+        }
+
+        if (offsetY != 0)
+        {
+            Run(transform, TranslateTransform.YProperty, transform.Y, offsetY / 2, durationMs, ExitCurve, TimeSpan.Zero, null);
+        }
     }
 
     /// <summary>Brief dip-and-recover for a value that was swapped (Morph / cross-fade). Base opacity stays 1.</summary>

@@ -108,6 +108,28 @@ public sealed class UpdateServiceTests
         Assert.Equal(expected, UpdateService.IsTrustedDownloadUrl(url));
     }
 
+    [Theory]
+    [InlineData("https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe", true)]
+    [InlineData("https://github.com/someone-else/KeyGuardLab/releases/download/v0.1.3/setup.exe", false)]
+    [InlineData("https://github.com/sleepisfun17/KeyGuardLab/archive/main.zip", false)]
+    [InlineData("https://objects.githubusercontent.com/github-production-release-asset-123/setup.exe", false)]
+    [InlineData(null, false)]
+    public void IsRepositoryInstallerUrl_PinsTheReleaseDownloadPath(string? url, bool expected)
+    {
+        Assert.Equal(expected, UpdateService.IsRepositoryInstallerUrl(url));
+    }
+
+    [Theory]
+    [InlineData("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF")]
+    [InlineData("sha256:abc", null)]
+    [InlineData("sha1:0123456789abcdef0123456789abcdef01234567", null)]
+    [InlineData("sha256:zzzz456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", null)]
+    [InlineData(null, null)]
+    public void ParseSha256_AcceptsOnlyWellFormedDigests(string? digest, string? expected)
+    {
+        Assert.Equal(expected, UpdateService.ParseSha256(digest));
+    }
+
     [Fact]
     public void IsInstalledCopy_DetectsLocalAppDataInstallDirectory()
     {

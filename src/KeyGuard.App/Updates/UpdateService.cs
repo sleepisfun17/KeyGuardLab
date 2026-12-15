@@ -114,7 +114,8 @@ internal sealed record UpdateReleaseInfo(
     string? InstallerAssetName,
     string? InstallerDownloadUrl,
     long? InstallerSizeBytes,
-    bool IsPrerelease);
+    bool IsPrerelease,
+    string? InstallerSha256 = null);
 
 internal sealed class GitHubReleaseDto
 {
@@ -144,6 +145,10 @@ internal sealed class GitHubReleaseAssetDto
 
     [JsonPropertyName("size")]
     public long Size { get; set; }
+
+    /// <summary>GitHub's "sha256:&lt;hex&gt;" digest of the asset, when the API provides one.</summary>
+    [JsonPropertyName("digest")]
+    public string? Digest { get; set; }
 }
 
 internal sealed class UpdateService
@@ -212,7 +217,8 @@ internal sealed class UpdateService
                 asset?.Name,
                 asset?.BrowserDownloadUrl,
                 asset?.Size,
-                release.Prerelease);
+                release.Prerelease,
+                ParseSha256(asset?.Digest));
         }
 
         return bestInfo;
@@ -229,10 +235,8 @@ internal sealed class UpdateService
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
         using HttpResponseMessage response = await client.GetAsync(ReleasesApiUrl, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            return null;
-        }
+        // A failed request (rate limit, outage) must not be reported as "you are up to date".
+        response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         List<GitHubReleaseDto>? releases = await JsonSerializer.DeserializeAsync<List<GitHubReleaseDto>>(
@@ -273,9 +277,28 @@ internal sealed class UpdateService
                uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>The installer must come from this repository's release downloads, not just any GitHub URL.</summary>
+    internal static bool IsRepositoryInstallerUrl(string? url) =>
+        IsTrustedDownloadUrl(url) &&
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) &&
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+        uri.AbsolutePath.StartsWith("/sleepisfun17/KeyGuardLab/releases/download/", StringComparison.OrdinalIgnoreCase);
+
+    internal static string? ParseSha256(string? digest)
+    {
+        const string prefix = "sha256:";
+        if (digest is null || !digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        string hex = digest[prefix.Length..];
+        return hex.Length == 64 && hex.All(Uri.IsHexDigit) ? hex.ToUpperInvariant() : null;
+    }
+
     public async Task<string> DownloadInstallerAsync(UpdateReleaseInfo release, CancellationToken cancellationToken)
     {
-        if (!IsTrustedDownloadUrl(release.InstallerDownloadUrl))
+        if (!IsRepositoryInstallerUrl(release.InstallerDownloadUrl))
         {
             throw new InvalidOperationException("The release does not have a trusted installer download URL.");
         }
@@ -283,7 +306,41 @@ internal sealed class UpdateService
         string tempDir = Path.Combine(Path.GetTempPath(), "KeyGuardLab");
         Directory.CreateDirectory(tempDir);
         string fileName = Path.GetFileName(release.InstallerAssetName ?? "KeyGuardLab-setup.exe");
+        if (!fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("The release installer must be an .exe file.");
+        }
+
         string destinationPath = Path.Combine(tempDir, fileName);
+        try
+        {
+            await DownloadAndVerifyAsync(release, destinationPath, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            TryDelete(destinationPath);
+            throw;
+        }
+
+        return destinationPath;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static async Task DownloadAndVerifyAsync(UpdateReleaseInfo release, string destinationPath, CancellationToken cancellationToken)
+    {
 
         using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("KeyGuardLab", GetCurrentVersion().ToString()));
@@ -305,12 +362,19 @@ internal sealed class UpdateService
             long actualSize = new FileInfo(destinationPath).Length;
             if (actualSize != expectedSize)
             {
-                File.Delete(destinationPath);
                 throw new InvalidOperationException($"Downloaded installer size ({actualSize} bytes) did not match expected size ({expectedSize} bytes).");
             }
         }
 
-        return destinationPath;
+        if (release.InstallerSha256 is { } expectedHash)
+        {
+            await using var verify = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            string actualHash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(verify, cancellationToken).ConfigureAwait(false));
+            if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Downloaded installer did not match the published SHA-256 checksum.");
+            }
+        }
     }
 
     public static void LaunchSilentInstaller(string installerPath)
