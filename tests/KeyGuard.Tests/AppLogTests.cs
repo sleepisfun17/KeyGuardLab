@@ -3,6 +3,9 @@ using Xunit;
 
 namespace KeyGuard.Tests;
 
+// AppLog.Directory is shared by the whole process, so nothing else may run while these tests set it.
+[CollectionDefinition(nameof(AppLogTests), DisableParallelization = true)]
+[Collection(nameof(AppLogTests))]
 public sealed class AppLogTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"keyguard-log-{Guid.NewGuid():N}");

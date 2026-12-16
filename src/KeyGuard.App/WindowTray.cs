@@ -76,13 +76,15 @@ internal sealed class WindowTray : IDisposable
         _icon.Dispose();
     }
 
+    private static Brush ThemeBrush(string key) => (Brush)Application.Current.FindResource(key);
+
     private static BitmapSource CreateIcon()
     {
         var visual = new DrawingVisual();
         using (DrawingContext drawing = visual.RenderOpen())
         {
-            drawing.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(32, 61, 65)), null, new Rect(0, 0, 32, 32), 6, 6);
-            var pen = new Pen(new SolidColorBrush(Color.FromRgb(130, 224, 203)), 2.5)
+            drawing.DrawRoundedRectangle(ThemeBrush("TintBrush"), null, new Rect(0, 0, 32, 32), 6, 6);
+            var pen = new Pen(ThemeBrush("AccentBrush"), 2.5)
             {
                 LineJoin = PenLineJoin.Round,
                 StartLineCap = PenLineCap.Round,

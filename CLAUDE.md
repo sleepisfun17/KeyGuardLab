@@ -52,5 +52,6 @@ Two projects plus tests: `KeyGuard.Core` (engine + all Win32 interop, no WPF) an
 
 - All Win32 interop goes through CsWin32: add the API/struct/constant name to `src/KeyGuard.Core/NativeMethods.txt` and use the generated `Windows.Win32.PInvoke`; no hand-written `[DllImport]`.
 - ViewModels use CommunityToolkit.Mvvm source generators (`[ObservableProperty]`, `[RelayCommand]`); keep code-behind minimal. Pin `WPF-UI`/`WPF-UI.Tray` at >= 4.3.0 (never 4.1.0/4.2.0).
+- Colors live only in `Theme.xaml`; views and code refer to them by key (`ThemeBrush` converter for keys supplied by a view model). `ThemeTests` fails on a hex color in any other XAML file. The overlay's magenta recording background stays in code: it is the OBS color key.
 - `StaticResource` keys resolve at runtime, so a missing key passes build and unit tests but crashes the window. `tests/KeyGuard.Tests/WpfHost.cs` hosts an STA thread with the app resources; `MotionTests` loads `SettingsWindow` and `MainWindow` through it. Add new windows there.
 - Logic intended for unit tests is exposed as `internal static` helpers on the VM or stores (e.g. `MainViewModel.ShouldRearmForForeground`) rather than requiring a running window or hook.

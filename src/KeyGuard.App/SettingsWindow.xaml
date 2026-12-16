@@ -134,7 +134,7 @@
                         <TextBlock Text="Game Auto-Bypass" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,8,0,0"
                                   IsChecked="{Binding GameBypassEnabled}" AutomationProperties.AutomationId="GameBypassEnabled" />
-                        <Border Background="#203236" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
+                        <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
                             <TextBlock Text="{Binding GameBypassStatus}" Foreground="{StaticResource AccentBrush}"
                                        TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsGameBypassStatus" />
                         </Border>

@@ -20,14 +20,14 @@
                             BorderThickness="2" AutomationProperties.AutomationId="{Binding AutomationId}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="#18212E" />
-                                <Setter Property="BorderBrush" Value="#4A596C" />
-                                <Setter Property="TextElement.Foreground" Value="#EDF2FA" />
+                                <Setter Property="Background" Value="{StaticResource OverlayKeyBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource OverlayKeyLineBrush}" />
+                                <Setter Property="TextElement.Foreground" Value="{StaticResource OverlayTextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                        <Setter Property="Background" Value="#82E0CB" />
-                                        <Setter Property="BorderBrush" Value="#D4FFF3" />
-                                        <Setter Property="TextElement.Foreground" Value="#0D2422" />
+                                        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource OverlayPressedLineBrush}" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource OverlayPressedTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
