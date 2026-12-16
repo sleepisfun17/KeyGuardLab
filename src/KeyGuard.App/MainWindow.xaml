@@ -32,7 +32,7 @@
                               Stroke="{StaticResource AccentBrush}" StrokeThickness="2" StrokeLineJoin="Round" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Switch health" Foreground="{StaticResource TextBrush}" FontSize="25" FontWeight="SemiBold" />
+                        <TextBlock Text="Switch health" Style="{StaticResource PageTitle}" />
                         <TextBlock x:Name="CaptureStatusText" Text="{Binding CaptureStatus}" Style="{StaticResource Caption}"
                                    AutomationProperties.AutomationId="CaptureStatus" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="GameBypassText" Text="{Binding GameBypassStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}"
@@ -278,17 +278,17 @@
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="8" Padding="9" Margin="0,0,0,12">
                             <UniformGrid Columns="3">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding KeyPresses, StringFormat=N0}" Style="{StaticResource Metric}" FontSize="17"
+                                    <TextBlock Text="{Binding KeyPresses, StringFormat=N0}" Style="{StaticResource CompactMetric}"
                                                AutomationProperties.AutomationId="KeyPresses" />
                                     <TextBlock Text="Presses" Style="{StaticResource Caption}" />
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding KeyBlocked, StringFormat=N0}" Style="{StaticResource Metric}" FontSize="17"
+                                    <TextBlock Text="{Binding KeyBlocked, StringFormat=N0}" Style="{StaticResource CompactMetric}"
                                                AutomationProperties.AutomationId="KeyBlocked" />
                                     <TextBlock Text="Blocked" Style="{StaticResource Caption}" />
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding KeyBounceRate}" Style="{StaticResource Metric}" FontSize="17"
+                                    <TextBlock Text="{Binding KeyBounceRate}" Style="{StaticResource CompactMetric}"
                                                AutomationProperties.AutomationId="BounceRate" />
                                     <TextBlock Text="Bounce rate" Style="{StaticResource Caption}" />
                                 </StackPanel>
@@ -297,7 +297,7 @@
                         <DockPanel Margin="0,0,0,3">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Threshold, StringFormat={}{0} ms}"
                                        Foreground="{StaticResource AccentBrush}" AutomationProperties.AutomationId="ThresholdValue" />
-                            <TextBlock Text="Per-key debounce" Style="{StaticResource SectionTitle}" FontSize="14" />
+                            <TextBlock Text="Per-key debounce" Style="{StaticResource SubSectionTitle}" />
                         </DockPanel>
                         <Slider AutomationProperties.AutomationId="ThresholdSlider" AutomationProperties.Name="Per-key debounce in milliseconds"
                                 Minimum="0" Maximum="{Binding MaximumThreshold}" Value="{Binding Threshold, Mode=TwoWay}"
@@ -306,9 +306,9 @@
                             <ui:Button DockPanel.Dock="Right" Content="Reset override" Padding="6,2" FontSize="11"
                                        AutomationProperties.AutomationId="ResetOverride" Command="{Binding ResetOverrideCommand}"
                                        IsEnabled="{Binding HasOverride}" />
-                            <TextBlock Text="0 ms leaves filtering off" Style="{StaticResource Caption}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="0 ms leaves filtering off" Style="{StaticResource SmallCaption}" VerticalAlignment="Center" />
                         </DockPanel>
-                        <TextBlock Text="Interval histogram" Style="{StaticResource SectionTitle}" FontSize="14" />
+                        <TextBlock Text="Interval histogram" Style="{StaticResource SubSectionTitle}" />
                         <TextBlock Text="{Binding HistogramSummary}" Style="{StaticResource Caption}" Margin="0,3,0,6"
                                    AutomationProperties.AutomationId="HistogramSummary" />
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="7" Padding="7,5" Margin="0,0,0,12">
@@ -336,9 +336,9 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <Grid Margin="0,4,0,0">
-                                    <TextBlock Text="0" Style="{StaticResource Caption}" HorizontalAlignment="Left" FontSize="10" />
-                                    <TextBlock Text="60" Style="{StaticResource Caption}" HorizontalAlignment="Center" FontSize="10" />
-                                    <TextBlock Text="120 ms" Style="{StaticResource Caption}" HorizontalAlignment="Right" FontSize="10" />
+                                    <TextBlock Text="0" Style="{StaticResource MicroCaption}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="60" Style="{StaticResource MicroCaption}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="120 ms" Style="{StaticResource MicroCaption}" HorizontalAlignment="Right" />
                                 </Grid>
                             </StackPanel>
                         </Border>

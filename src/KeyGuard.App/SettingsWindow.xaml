@@ -15,7 +15,7 @@
         <ui:TitleBar Title="KeyGuard Lab Settings" />
         <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="22,18">
-                <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
 
                 <Border Style="{StaticResource Panel}" Margin="0,14,0,0">
                     <StackPanel>

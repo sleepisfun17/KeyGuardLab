@@ -24,3 +24,24 @@ jobs:
           global-json-file: global.json
       - run: dotnet build KeyGuardLab.sln -c Release
       - run: dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
+      - name: Check relative docs links
+        shell: pwsh
+        run: |
+          $docs = @('README.md', 'README.id.md', 'CLAUDE.md', 'AGENTS.md', 'CHANGELOG.md') | Where-Object { Test-Path $_ }
+          $missing = @()
+          foreach ($doc in $docs) {
+            $dir = Split-Path -Parent (Resolve-Path $doc)
+            $text = Get-Content -Raw $doc
+            foreach ($m in [regex]::Matches($text, '\[[^\]]+\]\(([^)#\s]+)(?:#[^)]+)?\)')) {
+              $target = $m.Groups[1].Value
+              if ($target -match '^(https?://|mailto:|file:)') { continue }
+              $resolved = Join-Path $dir $target
+              if (-not (Test-Path $resolved)) {
+                $missing += "$doc -> $target"
+              }
+            }
+          }
+          if ($missing.Count -gt 0) {
+            throw "Broken relative doc links:`n$($missing -join "`n")"
+          }
+          Write-Host "All relative doc links valid."
