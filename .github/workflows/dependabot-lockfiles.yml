@@ -41,9 +41,12 @@ jobs:
         id: diff
         shell: pwsh
         run: |
-          $patch = git diff -- '*packages.lock.json' | Out-String
-          if ([string]::IsNullOrWhiteSpace($patch)) { exit 0 }
-          "patch=$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($patch)))" >> $env:GITHUB_OUTPUT
+          # Let git write the file: a PowerShell pipeline would turn the line endings into CRLF, and the patch
+          # would then not apply on Linux.
+          $file = Join-Path $env:RUNNER_TEMP 'lockfiles.patch'
+          git diff --output=$file -- '*packages.lock.json'
+          if ((Get-Item $file).Length -eq 0) { exit 0 }
+          "patch=$([Convert]::ToBase64String([IO.File]::ReadAllBytes($file)))" >> $env:GITHUB_OUTPUT
 
   push:
     needs: regenerate
