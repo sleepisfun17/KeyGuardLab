@@ -11,6 +11,7 @@ internal sealed partial class MainViewModel
 {
     private readonly UpdateService _updateService = new();
     private CancellationTokenSource? _updateLoopCts;
+    private CancellationTokenSource? _downloadCts;
 
     internal Func<UpdateReleaseInfo, bool>? ConfirmInstallUpdate { get; set; }
     internal Action? RequestApplicationExit { get; set; }
@@ -34,6 +35,13 @@ internal sealed partial class MainViewModel
     private bool _isInstallingUpdate;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstallUpdateButtonText))]
+    private bool _isDownloadingUpdate;
+
+    [ObservableProperty]
+    private int _downloadPercent;
+
+    [ObservableProperty]
     private string _updateStatusMessage = "";
 
     [ObservableProperty]
@@ -51,6 +59,7 @@ internal sealed partial class MainViewModel
     public string CheckForUpdatesButtonText => IsCheckingForUpdates ? "Checking…" : "Check for updates";
 
     public string InstallUpdateButtonText =>
+        IsDownloadingUpdate ? "Downloading…" :
         IsInstallingUpdate ? "Installing…" :
         UpdateService.IsInstalledCopy() && AvailableUpdate?.InstallerDownloadUrl is not null
             ? "Install"
@@ -217,13 +226,33 @@ internal sealed partial class MainViewModel
         }
 
         IsInstallingUpdate = true;
+        using var cancellation = new CancellationTokenSource();
+        _downloadCts = cancellation;
+        DownloadPercent = 0;
+        IsDownloadingUpdate = true;
         UpdateStatusMessage = $"Downloading {release.TagName}...";
+        var progress = new Progress<int>(percent =>
+        {
+            // Reports are posted to the UI thread, so one can arrive after the download ended.
+            if (_downloadCts == cancellation && IsDownloadingUpdate)
+            {
+                DownloadPercent = percent;
+                UpdateStatusMessage = $"Downloading {release.TagName}... {percent}%";
+            }
+        });
         try
         {
-            string installerPath = await _updateService.DownloadInstallerAsync(release, CancellationToken.None);
+            string installerPath = await _updateService.DownloadInstallerAsync(release, progress, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            IsDownloadingUpdate = false;
             UpdateStatusMessage = "Launching installer...";
             UpdateService.LaunchSilentInstaller(installerPath);
             RequestApplicationExit?.Invoke();
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            UpdateStatusMessage = "Download cancelled.";
+            IsInstallingUpdate = false;
         }
         catch (Exception error)
         {
@@ -231,7 +260,15 @@ internal sealed partial class MainViewModel
             UpdateStatusMessage = $"Update failed: {error.Message}";
             IsInstallingUpdate = false;
         }
+        finally
+        {
+            IsDownloadingUpdate = false;
+            _downloadCts = null;
+        }
     }
+
+    [RelayCommand]
+    private void CancelUpdateDownload() => _downloadCts?.Cancel();
 
     [RelayCommand]
     private void ViewAvailableUpdate()

@@ -149,6 +149,48 @@ public sealed class UpdateServiceTests
     }
 
     [Fact]
+    public async Task CopyWithProgress_CopiesEverythingAndReportsEachPercentOnce()
+    {
+        byte[] data = new byte[250_000];
+        Random.Shared.NextBytes(data);
+        using var destination = new MemoryStream();
+        var progress = new PercentLog();
+
+        await UpdateService.CopyWithProgressAsync(
+            new MemoryStream(data), destination, data.Length, progress, TestContext.Current.CancellationToken);
+
+        Assert.Equal(data, destination.ToArray());
+        Assert.Equal(progress.Percents.Distinct().Order(), progress.Percents);
+        Assert.Equal(100, progress.Percents[^1]);
+    }
+
+    [Fact]
+    public async Task CopyWithProgress_StopsWhenCancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var progress = new PercentLog { OnReport = cancellation.Cancel };
+        using var destination = new MemoryStream();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => UpdateService.CopyWithProgressAsync(
+            new MemoryStream(new byte[250_000]), destination, 250_000, progress, cancellation.Token));
+
+        Assert.True(destination.Length < 250_000);
+    }
+
+    private sealed class PercentLog : IProgress<int>
+    {
+        public List<int> Percents { get; } = [];
+
+        public Action? OnReport { get; init; }
+
+        public void Report(int value)
+        {
+            Percents.Add(value);
+            OnReport?.Invoke();
+        }
+    }
+
+    [Fact]
     public void IsInstalledCopy_DetectsLocalAppDataInstallDirectory()
     {
         string installedExe = Path.Combine(

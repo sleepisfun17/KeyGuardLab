@@ -224,11 +224,19 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:Button Content="{Binding InstallUpdateButtonText}" Command="{Binding InstallAvailableUpdateCommand}"
                                            IsEnabled="{Binding CanInstallUpdate}" Appearance="Primary" Margin="0,0,6,0" />
+                                <ui:Button Content="Cancel" Command="{Binding CancelUpdateDownloadCommand}" Margin="0,0,6,0"
+                                           Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                           AutomationProperties.AutomationId="CancelUpdateDownload" />
                                 <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,0" />
-                                <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" />
+                                <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}" />
                             </StackPanel>
-                            <TextBlock Text="{Binding UpdateStatusMessage}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                       Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding UpdateStatusMessage}"
+                                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                                <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                             Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                             AutomationProperties.Name="Update download progress" />
+                            </StackPanel>
                         </DockPanel>
                     </Border>
                     <DockPanel Margin="2,10,2,0">

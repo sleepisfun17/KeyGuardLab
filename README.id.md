@@ -75,7 +75,7 @@ Overlay tetap menampilkan tombol walaupun filter sedang di-pause atau Auto-Bypas
 
 KeyGuard Lab mengecek GitHub Releases beberapa detik setelah dibuka, lalu sekali sehari. Kalau ada versi baru, muncul banner di dashboard.
 
-- **Install** (hanya untuk versi yang di-install) mengunduh installer, mengecek ukuran dan checksum SHA-256 kalau GitHub menyediakannya, minta konfirmasi, lalu menutup KeyGuard, meng-install diam-diam, dan membukanya lagi. Versi portable menampilkan **View release** yang membuka halaman rilis.
+- **Install** (hanya untuk versi yang di-install) minta konfirmasi dulu, lalu mengunduh installer dengan progress bar dan tombol **Cancel**. Setelah mengecek ukuran dan checksum SHA-256 (kalau GitHub menyediakannya), KeyGuard ditutup, di-install diam-diam, dan dibuka lagi. Versi portable menampilkan **View release** yang membuka halaman rilis.
 - **Skip** menyembunyikan versi itu. Di **Settings → Updates** kamu bisa mematikan cek otomatis, memilih ikut atau tidak rilis pra-rilis, dan menekan **Check for updates**.
 - Installer belum ditandatangani (code signing), jadi Windows SmartScreen bisa memberi peringatan kalau kamu menjalankannya manual.
 

@@ -86,7 +86,7 @@ The overlay can still show presses while filtering is paused or auto-bypassed. T
 
 KeyGuard Lab checks GitHub Releases for a newer version a few seconds after start and then once a day. When one exists, a banner appears on the dashboard.
 
-- **Install** (installed copy only) downloads the setup EXE, checks its size and SHA-256 checksum when GitHub publishes one, asks you to confirm, then closes KeyGuard, installs silently and relaunches it. A portable EXE shows **View release** instead and opens the release page.
+- **Install** (installed copy only) asks you to confirm, then downloads the setup EXE with a progress bar and a **Cancel** button. After checking its size and SHA-256 checksum (when GitHub publishes one), it closes KeyGuard, installs silently and relaunches it. A portable EXE shows **View release** instead and opens the release page.
 - **Skip** hides that version. **Settings → Updates** turns automatic checks off, includes or excludes pre-releases, and has a **Check for updates** button.
 - Pre-releases are included by default. GitHub's pre-release flag on the release, not the version number, decides what counts as one.
 - The installer is not code-signed, so Windows SmartScreen may warn when you run it by hand.

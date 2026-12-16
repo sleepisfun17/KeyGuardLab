@@ -832,6 +832,7 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         _closing = true;
         StopUpdateCheckLoop();
+        CancelUpdateDownload();
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
