@@ -57,6 +57,7 @@ If isolated taps still miss in local Notepad with KeyGuard paused, check the key
 | --- | --- |
 | `settings.json` | Profiles, per-key debounce, app preferences, and window placement |
 | `health.db` | Press totals, blocked chatter, and saved interval counts |
+| `keyguard.log` | Errors and crashes, kept under about 512 KB with `keyguard.log.old`. It can contain file paths with your Windows user name, so check it before attaching it to a bug report. |
 
 Rebuilding and uninstalling preserve these files.
 

@@ -49,7 +49,7 @@ Pakai profil **Typing** untuk kerja dan **Gaming** untuk main, atau bikin profil
 
 Untuk pindahkan pengaturan ke PC lain, pakai **Settings → Profiles → Export active profile**, lalu **Import profile** di PC tujuan. Untuk simpan statistik, pakai **Export report** dan pilih JSON atau CSV.
 
-Semua data disimpan di `%LOCALAPPDATA%\KeyGuardLab`. `settings.json` berisi profil dan pengaturan aplikasi, sedangkan `health.db` berisi jumlah tekan, chatter yang diblokir, dan data jeda. File-file ini tidak hilang walaupun kamu build ulang atau uninstall aplikasinya.
+Semua data disimpan di `%LOCALAPPDATA%\KeyGuardLab`. `settings.json` berisi profil dan pengaturan aplikasi, sedangkan `health.db` berisi jumlah tekan, chatter yang diblokir, dan data jeda. File-file ini tidak hilang walaupun kamu build ulang atau uninstall aplikasinya. Error dan crash dicatat di `keyguard.log` (maksimal sekitar 512 KB bersama `keyguard.log.old`). Log ini bisa berisi path file dengan nama user Windows kamu, jadi cek dulu sebelum dilampirkan ke laporan bug.
 
 ## Startup, tray, dan game
 

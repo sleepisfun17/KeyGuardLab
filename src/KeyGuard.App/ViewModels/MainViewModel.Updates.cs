@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyGuard.App.Updates;
 
+using KeyGuard.App.Diagnostics;
+
 namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel
@@ -172,8 +174,9 @@ internal sealed partial class MainViewModel
         catch (OperationCanceledException)
         {
         }
-        catch
+        catch (Exception error)
         {
+            AppLog.Error("UpdateCheck", error);
             if (reportUpToDate)
             {
                 UpdateStatusMessage = "Could not check for updates right now.";
@@ -224,6 +227,7 @@ internal sealed partial class MainViewModel
         }
         catch (Exception error)
         {
+            AppLog.Error("UpdateInstall", error);
             UpdateStatusMessage = $"Update failed: {error.Message}";
             IsInstallingUpdate = false;
         }

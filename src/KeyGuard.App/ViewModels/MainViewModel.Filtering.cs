@@ -5,6 +5,8 @@ using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Telemetry;
 using KeyGuard.Core.Windows;
 
+using KeyGuard.App.Diagnostics;
+
 namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel
@@ -229,6 +231,7 @@ internal sealed partial class MainViewModel
             if (error is not OperationCanceledException)
             {
                 IsArmed = false;
+                AppLog.Error("StartFilter", error);
                 _filterError = $"Filter paused. {error.Message}";
             }
             UpdateCaptureStatus();

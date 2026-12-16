@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using KeyGuard.App.Diagnostics;
 using KeyGuard.App.Animation;
 using KeyGuard.App.Models;
 using KeyGuard.App.ViewModels;
@@ -143,7 +144,18 @@ public partial class MainWindow : FluentWindow
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _tray = new WindowTray(_viewModel, ShowFromTray, RequestExit);
         _tray.Register();
-        await _viewModel.InitializeAsync();
+        try
+        {
+            await _viewModel.InitializeAsync();
+        }
+        catch (Exception error)
+        {
+            // Stay open and visible so the failure is noticed.
+            AppLog.Error("Startup", error);
+            _viewModel.ReportStartupFailure(error);
+            return;
+        }
+
         if (_startingMinimized && CanHideToTray())
         {
             _startingMinimized = false;
@@ -232,7 +244,16 @@ public partial class MainWindow : FluentWindow
         {
             _closing = true;
             CloseOverlay();
-            await _viewModel.CloseAsync();
+            try
+            {
+                await _viewModel.CloseAsync();
+            }
+            catch (Exception error)
+            {
+                // Exit anyway: a failed shutdown must not leave a window that cannot be closed.
+                AppLog.Error("Shutdown", error);
+            }
+
             _tray?.Dispose();
             _canClose = true;
             await Dispatcher.InvokeAsync(Close);
