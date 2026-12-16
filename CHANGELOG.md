@@ -4,6 +4,8 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+## [0.1.4]
+
 - New: errors and crashes are recorded in `keyguard.log` next to your settings.
 - New: update downloads show progress and can be cancelled.
 - Change: the updater only accepts the installer with the exact versioned file name.
