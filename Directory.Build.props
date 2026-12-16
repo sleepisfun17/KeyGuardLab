@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- packages.lock.json records exact versions; CI restores in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Keeps the self-contained win-x64 graph in the lock files, so publishing needs no extra resolution. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+</Project>

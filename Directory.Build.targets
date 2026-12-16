@@ -1,0 +1,8 @@
+<Project>
+  <!-- A single-file publish adds an SDK package (ILLink.Tasks) whose version follows the installed SDK. Give it a
+       throwaway lock file so publishing neither fails the locked restore nor rewrites the committed one. -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <RestoreLockedMode>false</RestoreLockedMode>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/obj/publish.packages.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>
