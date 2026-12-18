@@ -165,6 +165,28 @@ internal sealed partial class MainViewModel
         enabled && bypassedExecutable is null &&
         string.Equals(Path.GetFileName(executablePath), "mstsc.exe", StringComparison.OrdinalIgnoreCase);
 
+    internal async Task RecoverAfterSessionChangeAsync()
+    {
+        if (_closing || !_ready)
+        {
+            return;
+        }
+
+        if (_hook is { } hook && IsArmed)
+        {
+            hook.Stop();
+        }
+
+        if (_watchingForeground)
+        {
+            CheckForeground(force: true);
+        }
+        else
+        {
+            await ReconcileCaptureAsync();
+        }
+    }
+
     private async Task ReconcileCaptureAsync()
     {
         await _captureGate.WaitAsync();

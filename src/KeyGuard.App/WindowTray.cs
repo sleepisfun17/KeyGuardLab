@@ -12,15 +12,18 @@ namespace KeyGuard.App;
 internal sealed class WindowTray : IDisposable
 {
     private readonly MainViewModel _viewModel;
-    private readonly NotifyIcon _icon;
+    private readonly ContextMenu _menu;
+    private readonly BitmapSource _iconImage;
     private readonly MenuItem _toggle;
     private readonly MenuItem _profiles;
     private readonly MenuItem _overlay;
+    private NotifyIcon _icon;
+    private bool _disposed;
 
     public WindowTray(MainViewModel viewModel, Action showWindow, Action exit)
     {
         _viewModel = viewModel;
-        var menu = new ContextMenu();
+        _menu = new ContextMenu();
         var open = new MenuItem { Header = "Open Window" };
         open.Click += (_, _) => showWindow();
         _toggle = new MenuItem { Command = viewModel.ToggleCaptureCommand };
@@ -28,20 +31,53 @@ internal sealed class WindowTray : IDisposable
         _overlay = new MenuItem { Header = "Keyboard Overlay", IsCheckable = true, Command = viewModel.ToggleKeyboardOverlayCommand };
         var quit = new MenuItem { Header = "Exit" };
         quit.Click += (_, _) => exit();
-        menu.Items.Add(open);
-        menu.Items.Add(_toggle);
-        menu.Items.Add(_profiles);
-        menu.Items.Add(_overlay);
-        menu.Items.Add(new Separator());
-        menu.Items.Add(quit);
-        menu.Opened += (_, _) => PopulateMenu();
-        _icon = new NotifyIcon { Icon = CreateIcon(), Menu = menu, TooltipText = viewModel.TrayTooltip };
+        _menu.Items.Add(open);
+        _menu.Items.Add(_toggle);
+        _menu.Items.Add(_profiles);
+        _menu.Items.Add(_overlay);
+        _menu.Items.Add(new Separator());
+        _menu.Items.Add(quit);
+        _menu.Opened += (_, _) => PopulateMenu();
+        _iconImage = CreateIcon();
+        _icon = CreateNotifyIcon();
         viewModel.PropertyChanged += OnViewModelChanged;
     }
 
-    public bool IsRegistered => _icon.IsRegistered;
+    public bool IsRegistered => !_disposed && _icon.IsRegistered;
 
-    public void Register() => _icon.Register();
+    public void Register()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _icon.Register();
+    }
+
+    public void Reregister()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        NotifyIcon previous = _icon;
+        try
+        {
+            previous.Dispose();
+        }
+        catch
+        {
+            // Explorer may have already discarded the previous shell icon.
+        }
+
+        _icon = CreateNotifyIcon();
+        _icon.Register();
+    }
+
+    private NotifyIcon CreateNotifyIcon() =>
+        new() { Icon = _iconImage, Menu = _menu, TooltipText = _viewModel.TrayTooltip };
 
     private void PopulateMenu()
     {
@@ -72,6 +108,12 @@ internal sealed class WindowTray : IDisposable
 
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         _viewModel.PropertyChanged -= OnViewModelChanged;
         _icon.Dispose();
     }

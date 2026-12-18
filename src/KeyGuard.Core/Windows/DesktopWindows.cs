@@ -50,6 +50,9 @@ public static class DesktopWindows
         PInvoke.SetWindowPos((HWND)window, default, bounds.Left, bounds.Top, bounds.Width, bounds.Height,
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
 
+    public static int RegisterWindowMessage(string name) =>
+        unchecked((int)PInvoke.RegisterWindowMessage(name));
+
     private static unsafe DesktopMonitor? GetMonitor(HMONITOR handle)
     {
         var info = new MONITORINFOEXW();

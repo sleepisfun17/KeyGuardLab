@@ -20,6 +20,9 @@ public partial class MainWindow : FluentWindow
     private KeyboardOverlayWindow? _keyboardOverlay;
     private HwndSource? _hwndSource;
     private nint _windowHandle;
+    private int _taskbarCreatedMessage;
+    private int _recoveryVersion;
+    private bool _pendingCaptureRecovery;
     private bool _startingMinimized;
     private bool _userMinimizeRequested;
     private bool _placementReady;
@@ -138,9 +141,12 @@ public partial class MainWindow : FluentWindow
     {
         base.OnSourceInitialized(e);
         _windowHandle = new WindowInteropHelper(this).Handle;
+        _taskbarCreatedMessage = DesktopWindows.RegisterWindowMessage("TaskbarCreated");
         _hwndSource = HwndSource.FromHwnd(_windowHandle);
         _hwndSource?.AddHook(WndProc);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
         _tray = new WindowTray(_viewModel, ShowFromTray, RequestExit);
         _tray.Register();
         await _viewModel.InitializeAsync();
@@ -244,6 +250,8 @@ public partial class MainWindow : FluentWindow
         _hwndSource?.RemoveHook(WndProc);
         _hwndSource = null;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _viewModel.PropertyChanged -= OnOverlaySettingsChanged;
         _viewModel.PropertyChanged -= OnMotionTrigger;
         base.OnClosed(e);
@@ -257,6 +265,10 @@ public partial class MainWindow : FluentWindow
         if (msg == wmSysCommand && (wParam.ToInt64() & 0xFFF0) == scMinimize)
         {
             _userMinimizeRequested = true;
+        }
+        else if (_taskbarCreatedMessage != 0 && msg == _taskbarCreatedMessage)
+        {
+            ScheduleShellRecovery(rearmCapture: false);
         }
 
         return nint.Zero;
@@ -314,6 +326,54 @@ public partial class MainWindow : FluentWindow
                 RestoreWindowPlacement(restoreMaximized: false);
             }
             UpdateOverlayLayout();
+        });
+    }
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (ShouldRecoverOnSessionSwitch(e.Reason))
+        {
+            ScheduleShellRecovery(rearmCapture: true);
+        }
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+        {
+            ScheduleShellRecovery(rearmCapture: true);
+        }
+    }
+
+    internal static bool ShouldRecoverOnSessionSwitch(SessionSwitchReason reason) =>
+        reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect;
+
+    private void ScheduleShellRecovery(bool rearmCapture)
+    {
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            if (_closing)
+            {
+                return;
+            }
+
+            _pendingCaptureRecovery |= rearmCapture;
+            int version = ++_recoveryVersion;
+            // Coalesce bursty unlock/resume/Explorer events and let the shell finish initializing.
+            await Task.Delay(350);
+            if (_closing || version != _recoveryVersion)
+            {
+                return;
+            }
+
+            bool shouldRearm = _pendingCaptureRecovery;
+            _pendingCaptureRecovery = false;
+            _tray?.Reregister();
+            UpdateOverlayLayout();
+            if (shouldRearm)
+            {
+                await _viewModel.RecoverAfterSessionChangeAsync();
+            }
         });
     }
 
