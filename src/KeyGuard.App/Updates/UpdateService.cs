@@ -294,7 +294,10 @@ internal sealed class UpdateService
         return hex.Length == 64 && hex.All(Uri.IsHexDigit) ? hex.ToUpperInvariant() : null;
     }
 
-    public async Task<string> DownloadInstallerAsync(UpdateReleaseInfo release, CancellationToken cancellationToken)
+    public async Task<string> DownloadInstallerAsync(
+        UpdateReleaseInfo release,
+        IProgress<int>? progress,
+        CancellationToken cancellationToken)
     {
         if (!IsRepositoryInstallerUrl(release.InstallerDownloadUrl))
         {
@@ -312,7 +315,7 @@ internal sealed class UpdateService
         string destinationPath = Path.Combine(tempDir, fileName);
         try
         {
-            await DownloadAndVerifyAsync(release, destinationPath, cancellationToken).ConfigureAwait(false);
+            await DownloadAndVerifyAsync(release, destinationPath, progress, cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -337,9 +340,12 @@ internal sealed class UpdateService
         }
     }
 
-    private static async Task DownloadAndVerifyAsync(UpdateReleaseInfo release, string destinationPath, CancellationToken cancellationToken)
+    private static async Task DownloadAndVerifyAsync(
+        UpdateReleaseInfo release,
+        string destinationPath,
+        IProgress<int>? progress,
+        CancellationToken cancellationToken)
     {
-
         using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("KeyGuardLab", GetCurrentVersion().ToString()));
 
@@ -352,7 +358,8 @@ internal sealed class UpdateService
         await using (var remoteStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
         await using (var localStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
         {
-            await remoteStream.CopyToAsync(localStream, cancellationToken).ConfigureAwait(false);
+            long? total = release.InstallerSizeBytes ?? response.Content.Headers.ContentLength;
+            await CopyWithProgressAsync(remoteStream, localStream, total, progress, cancellationToken).ConfigureAwait(false);
         }
 
         if (release.InstallerSizeBytes is long expectedSize && expectedSize > 0)
@@ -371,6 +378,34 @@ internal sealed class UpdateService
             if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("Downloaded installer did not match the published SHA-256 checksum.");
+            }
+        }
+    }
+
+    /// <summary>Copies the download, reporting each new whole percent. Nothing is reported without a known size.</summary>
+    internal static async Task CopyWithProgressAsync(
+        Stream source,
+        Stream destination,
+        long? totalBytes,
+        IProgress<int>? progress,
+        CancellationToken cancellationToken)
+    {
+        byte[] buffer = new byte[81920];
+        long copied = 0;
+        int reported = -1;
+        int read;
+        while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            copied += read;
+            if (totalBytes is > 0)
+            {
+                int percent = (int)Math.Min(100, copied * 100 / totalBytes.Value);
+                if (percent != reported)
+                {
+                    reported = percent;
+                    progress?.Report(percent);
+                }
             }
         }
     }

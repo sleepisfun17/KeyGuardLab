@@ -6,7 +6,7 @@
 
 Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, biasanya karena switch keyboard mulai bermasalah. KeyGuard Lab bantu kamu cari tombol yang chatter, lihat tombol mana yang paling sering dipakai, dan atur filter (debounce) untuk tiap tombol. Kalau keyboard kamu hot-swappable, heatmap-nya juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.3/KeyGuardLab-0.1.3-win-x64-setup.exe) · [Lihat rilis v0.1.3](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.3)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.4/KeyGuardLab-0.1.4-win-x64-setup.exe) · [Lihat rilis v0.1.4](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.4)
 
 ![Tampilan KeyGuard Lab dengan heatmap keyboard dan detail tombol S](docs/images/keyguard-dashboard.png)
 
@@ -49,7 +49,7 @@ Pakai profil **Typing** untuk kerja dan **Gaming** untuk main, atau bikin profil
 
 Untuk pindahkan pengaturan ke PC lain, pakai **Settings → Profiles → Export active profile**, lalu **Import profile** di PC tujuan. Untuk simpan statistik, pakai **Export report** dan pilih JSON atau CSV.
 
-Semua data disimpan di `%LOCALAPPDATA%\KeyGuardLab`. `settings.json` berisi profil dan pengaturan aplikasi, sedangkan `health.db` berisi jumlah tekan, chatter yang diblokir, dan data jeda. File-file ini tidak hilang walaupun kamu build ulang atau uninstall aplikasinya.
+Semua data disimpan di `%LOCALAPPDATA%\KeyGuardLab`. `settings.json` berisi profil dan pengaturan aplikasi, sedangkan `health.db` berisi jumlah tekan, chatter yang diblokir, dan data jeda. File-file ini tidak hilang walaupun kamu build ulang atau uninstall aplikasinya. Error dan crash dicatat di `keyguard.log` (maksimal sekitar 512 KB bersama `keyguard.log.old`). Log ini bisa berisi path file dengan nama user Windows kamu, jadi cek dulu sebelum dilampirkan ke laporan bug.
 
 ## Startup, tray, dan game
 
@@ -75,7 +75,7 @@ Overlay tetap menampilkan tombol walaupun filter sedang di-pause atau Auto-Bypas
 
 KeyGuard Lab mengecek GitHub Releases beberapa detik setelah dibuka, lalu sekali sehari. Kalau ada versi baru, muncul banner di dashboard.
 
-- **Install** (hanya untuk versi yang di-install) mengunduh installer, mengecek ukuran dan checksum SHA-256 kalau GitHub menyediakannya, minta konfirmasi, lalu menutup KeyGuard, meng-install diam-diam, dan membukanya lagi. Versi portable menampilkan **View release** yang membuka halaman rilis.
+- **Install** (hanya untuk versi yang di-install) minta konfirmasi dulu, lalu mengunduh installer dengan progress bar dan tombol **Cancel**. Setelah mengecek ukuran dan checksum SHA-256 (kalau GitHub menyediakannya), KeyGuard ditutup, di-install diam-diam, dan dibuka lagi. Versi portable menampilkan **View release** yang membuka halaman rilis.
 - **Skip** menyembunyikan versi itu. Di **Settings → Updates** kamu bisa mematikan cek otomatis, memilih ikut atau tidak rilis pra-rilis, dan menekan **Check for updates**.
 - Installer belum ditandatangani (code signing), jadi Windows SmartScreen bisa memberi peringatan kalau kamu menjalankannya manual.
 
@@ -93,7 +93,7 @@ Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui shortcu
 Untuk bikin installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC yang dipakai untuk build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, tambahkan `-InnoCompiler` dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.3
+.\installer\build-installer.ps1 -Version 0.1.4
 ```
 
 Hasil installer-nya ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan datanya di [KeyGuard.App](src/KeyGuard.App/), dan test-nya di [KeyGuard.Tests](tests/KeyGuard.Tests/).

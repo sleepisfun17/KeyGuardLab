@@ -1,0 +1,76 @@
+# Pushing a version tag (for example v0.1.4) builds the installer and creates a DRAFT release with it attached.
+# Nothing is published automatically: review the draft on GitHub and publish it by hand.
+# Before tagging, set <Version> in KeyGuard.App.csproj and add a "## [x.y.z]" section to CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Every restore, including the one inside publish, fails if it differs from the lock files.
+      RestoreLockedMode: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Check the tag matches the app version and has release notes
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = ([xml](Get-Content src/KeyGuard.App/KeyGuard.App.csproj -Raw)).Project.PropertyGroup.Version |
+            Where-Object { $_ } | Select-Object -First 1
+          if ("v$version" -cne $env:TAG) { throw "Tag $env:TAG does not match <Version>$version</Version>." }
+          ./scripts/release-notes.ps1 -Version $version | Set-Content -Encoding utf8 release-notes.md
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build and test
+        run: |
+          dotnet build KeyGuardLab.sln -c Release
+          dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          (Get-Item $iscc).VersionInfo.FileVersion
+          ./installer/build-installer.ps1 -Version $env:VERSION -InnoCompiler $iscc
+
+      - name: Keep the installer as a workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KeyGuardLab-${{ steps.version.outputs.version }}
+          path: installer/bin/KeyGuardLab-${{ steps.version.outputs.version }}-win-x64-setup.exe
+          if-no-files-found: error
+
+      - name: Create the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $flags = @('--draft', '--verify-tag', '--title', "KeyGuard Lab $env:VERSION", '--notes-file', 'release-notes.md')
+          if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
+          gh release create $env:TAG "installer/bin/KeyGuardLab-$env:VERSION-win-x64-setup.exe" @flags

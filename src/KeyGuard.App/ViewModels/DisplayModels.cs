@@ -1,4 +1,3 @@
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using KeyGuard.App.Models;
 using KeyGuard.Core.Filtering;
@@ -10,14 +9,14 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
 {
     internal static IReadOnlyList<HeatmapBand> PressLegend { get; } =
     [
-        new("Unused", BrushFor(0x232B3B)), new("Rare", BrushFor(0x243D68)),
-        new("Light", BrushFor(0x2A508D)), new("Frequent", BrushFor(0x3466AA)), new("Highest", BrushFor(0x5A7CC5))
+        new("Unused", "Heat0Brush"), new("Rare", "Heat1Brush"),
+        new("Light", "Heat2Brush"), new("Frequent", "Heat3Brush"), new("Highest", "Heat4Brush")
     ];
 
     public KeyGeometry Geometry { get; } = geometry;
     public string AutomationId => Geometry.Key is { } key ? $"Key-{KeyAddress.Format(key)}" : $"Key-{Geometry.Label}";
     public bool SupportsInput => Geometry.Key.HasValue;
-    public Brush Fill => PressLegend[Heat.PressBand].Fill;
+    public string FillKey => PressLegend[Heat.PressBand].FillKey;
     public bool HasBlockedChatter => Heat.Blocked > 0;
     public string CountLabel => Heat.Presses switch
     {
@@ -49,7 +48,7 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Fill))]
+    [NotifyPropertyChangedFor(nameof(FillKey))]
     [NotifyPropertyChangedFor(nameof(HasBlockedChatter))]
     [NotifyPropertyChangedFor(nameof(CountLabel))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
@@ -79,16 +78,9 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
         };
         Heat = new(presses, blocked, band);
     }
-
-    private static Brush BrushFor(int rgb)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
-        brush.Freeze();
-        return brush;
-    }
 }
 
-public sealed record HeatmapBand(string Label, Brush Fill);
+public sealed record HeatmapBand(string Label, string FillKey);
 
 public readonly record struct HeatmapValue(long Presses, long Blocked, int PressBand);
 

@@ -13,6 +13,8 @@ using KeyGuard.Core.Telemetry;
 using KeyGuard.Core.Windows;
 using Microsoft.Data.Sqlite;
 
+using KeyGuard.App.Diagnostics;
+
 namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel : ObservableObject
@@ -144,6 +146,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
+            AppLog.Error("LoadProfiles", error);
             string backup = _profiles.BackupInvalid() is { } name ? $" A copy was saved as {name}." : "";
             StorageStatus = $"Profiles could not load.{backup} {error.Message}";
         }
@@ -155,6 +158,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
         {
+            AppLog.Error("OpenHistory", error);
             StorageStatus = $"History could not open. {error.Message}";
         }
 
@@ -456,6 +460,7 @@ internal sealed partial class MainViewModel : ObservableObject
                 QueueActivity(activity, profileId);
                 WritePending();
             }
+            AppLog.Error("Capture", error);
             _filterError = $"Filter paused. {error.Message}";
             IsArmed = false;
         }
@@ -544,6 +549,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception error) when (IsStorageError(error))
         {
+            AppLog.Error("SaveHistory", error);
             return error.Message;
         }
     }
@@ -814,14 +820,19 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            AppLog.Error("SaveSettings", error);
             StorageStatus = $"Profile changes could not save. {error.Message}";
         }
     }
+
+    internal void ReportStartupFailure(Exception error) =>
+        StorageStatus = $"KeyGuard did not start correctly. {error.Message}";
 
     public async Task CloseAsync()
     {
         _closing = true;
         StopUpdateCheckLoop();
+        CancelUpdateDownload();
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();

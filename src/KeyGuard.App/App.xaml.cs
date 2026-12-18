@@ -2,6 +2,8 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
+using System.Windows.Threading;
+using KeyGuard.App.Diagnostics;
 
 namespace KeyGuard.App;
 
@@ -11,6 +13,7 @@ public partial class App : Application
     private RegisteredWaitHandle? _openWindowWait;
     private EventWaitHandle? _publishExit;
     private RegisteredWaitHandle? _publishExitWait;
+    private Exception? _loggedCrash;
 
     internal static string DataDirectory { get; } = Path.GetFullPath(
         Environment.GetEnvironmentVariable("KEYGUARD_DATA_DIRECTORY") ??
@@ -39,6 +42,7 @@ public partial class App : Application
         }
 
         _openWindow = openWindow;
+        StartErrorLogging();
         base.OnStartup(e);
         var window = new MainWindow(minimized);
         MainWindow = window;
@@ -51,6 +55,33 @@ public partial class App : Application
         _publishExitWait = ThreadPool.RegisterWaitForSingleObject(_publishExit,
             (_, _) => Dispatcher.BeginInvoke((Action)window.RequestExit),
             null, Timeout.Infinite, executeOnlyOnce: true);
+    }
+
+    // Records crashes without handling them: after an unknown failure the app still exits, so the
+    // keyboard hook is never left running in a broken process.
+    private void StartErrorLogging()
+    {
+        AppLog.Directory = DataDirectory;
+        DispatcherUnhandledException += OnDispatcherError;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            // Dispatcher crashes reach this too; they are already logged by OnDispatcherError.
+            if (args.ExceptionObject is Exception error && !ReferenceEquals(error, _loggedCrash))
+            {
+                AppLog.Error("Unhandled", error);
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("UnobservedTask", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private void OnDispatcherError(object sender, DispatcherUnhandledExceptionEventArgs args)
+    {
+        _loggedCrash = args.Exception;
+        AppLog.Error("Dispatcher", args.Exception);
     }
 
     protected override void OnExit(ExitEventArgs e)

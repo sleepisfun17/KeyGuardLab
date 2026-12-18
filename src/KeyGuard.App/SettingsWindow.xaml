@@ -15,7 +15,7 @@
         <ui:TitleBar Title="KeyGuard Lab Settings" />
         <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="22,18">
-                <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
 
                 <Border Style="{StaticResource Panel}" Margin="0,14,0,0">
                     <StackPanel>
@@ -134,7 +134,7 @@
                         <TextBlock Text="Game Auto-Bypass" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,8,0,0"
                                   IsChecked="{Binding GameBypassEnabled}" AutomationProperties.AutomationId="GameBypassEnabled" />
-                        <Border Background="#203236" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
+                        <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
                             <TextBlock Text="{Binding GameBypassStatus}" Foreground="{StaticResource AccentBrush}"
                                        TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsGameBypassStatus" />
                         </Border>
