@@ -63,11 +63,13 @@ $checks = @(
     @{ Fg = 'DebounceSuggestionBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Debounce suggestion on panel' },
     @{ Fg = 'DebounceActiveBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Debounce active on panel' },
     @{ Fg = 'WarningBrush'; Bg = 'StatusSurfaceBrush'; Min = 4.5; Label = 'Warning on status surface' },
-    @{ Fg = 'KeyCountBrush'; Bg = 'Heat0Brush'; Min = 4.5; Label = 'Key count on Heat0' },
-    @{ Fg = 'KeyCountBrush'; Bg = 'Heat1Brush'; Min = 4.5; Label = 'Key count on Heat1' },
-    @{ Fg = 'KeyCountBrush'; Bg = 'Heat2Brush'; Min = 4.5; Label = 'Key count on Heat2' },
-    @{ Fg = 'KeyCountBrush'; Bg = 'Heat3Brush'; Min = 4.5; Label = 'Key count on Heat3' },
-    @{ Fg = 'KeyCountBrush'; Bg = 'Heat4Brush'; Min = 3.0; Label = 'Key count on Heat4 (large/UI)' },
+    @{ Fg = 'TextBrush'; Bg = 'Heat0Brush'; Min = 4.5; Label = 'Key text on Heat0' },
+    @{ Fg = 'TextBrush'; Bg = 'Heat1Brush'; Min = 4.5; Label = 'Key text on Heat1' },
+    @{ Fg = 'TextBrush'; Bg = 'Heat2Brush'; Min = 4.5; Label = 'Key text on Heat2' },
+    @{ Fg = 'TextBrush'; Bg = 'Heat3Brush'; Min = 4.5; Label = 'Key text on Heat3' },
+    @{ Fg = 'HeatDarkTextBrush'; Bg = 'Heat4Brush'; Min = 4.5; Label = 'Key text on Heat4' },
+    @{ Fg = 'HeatDarkTextBrush'; Bg = 'Heat5Brush'; Min = 4.5; Label = 'Key text on Heat5' },
+    @{ Fg = 'HeatDarkTextBrush'; Bg = 'Heat6Brush'; Min = 4.5; Label = 'Key text on Heat6' },
     @{ Fg = 'OverlayTextBrush'; Bg = 'OverlayKeyBrush'; Min = 4.5; Label = 'Overlay text on key' },
     @{ Fg = 'OverlayPressedTextBrush'; Bg = 'AccentBrush'; Min = 4.5; Label = 'Overlay pressed text on accent' }
 )

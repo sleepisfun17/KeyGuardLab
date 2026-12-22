@@ -23,6 +23,26 @@ public sealed class KeyTileTests
         Assert.Equal(marked, tile.Tooltip.Contains($"Debounce {milliseconds} ms", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(0, "Unused")]
+    [InlineData(1, "Rare")]
+    [InlineData(300, "Rare")]
+    [InlineData(301, "Light")]
+    [InlineData(1_800, "Light")]
+    [InlineData(4_800, "Moderate")]
+    [InlineData(9_000, "Frequent")]
+    [InlineData(13_500, "Heavy")]
+    [InlineData(13_501, "Highest")]
+    [InlineData(30_000, "Highest")]
+    public void PressBandsSpreadKeysBelowTheMostUsedOne(long presses, string label)
+    {
+        KeyTile tile = Tile();
+        tile.ShowCounts(presses, 0, mostPresses: 30_000);
+
+        Assert.Equal(label, KeyTile.PressLegend[tile.Heat.PressBand].Label);
+        Assert.Equal(KeyTile.PressLegend[tile.Heat.PressBand].TextKey, tile.TextKey);
+    }
+
     [Fact]
     public void HardwareFunctionKeysNeverShowTheMark()
     {

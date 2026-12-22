@@ -30,7 +30,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private readonly Queue<TelemetryBatch> _pending = new();
     private AppSettings _settings = new();
     private Dictionary<PhysicalKey, KeyTotals> _totals = [];
-    private Dictionary<PhysicalKey, DebounceSuggestion> _suggestions = [];
+    private ChatterAnalysis _chatter = ChatterAnalysis.Empty;
     private long[] _intervalSamples = [];
     private ChatterFilterEngine? _engine;
     private LowLevelKeyboardHook? _hook;
@@ -125,7 +125,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private string _histogramSummary = "No short intervals saved";
 
     [ObservableProperty]
-    private string _suggestion = "Collect at least five short intervals (35 ms or less) on this key.";
+    private string _suggestion = "No chatter found on this key.";
 
     [ObservableProperty]
     private bool _isCapturing;
@@ -226,7 +226,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         RenameProfileName = value.Name;
         _intervalSamples = [];
-        _suggestions = [];
+        _chatter = ChatterAnalysis.Empty;
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
         LiveFeed.Clear();
         OnPropertyChanged(nameof(HasLiveFeed));
@@ -356,7 +356,8 @@ internal sealed partial class MainViewModel : ObservableObject
         _lastSuggestionReset = (profile.Id, key);
         if (SelectedProfile?.Id == profile.Id)
         {
-            _suggestions.Remove(key);
+            _chatter.Suggestions.Remove(key);
+            _chatter.Passed.Remove(key);
             RefreshKeyMarkers();
             RefreshHistogram();
         }
@@ -643,10 +644,10 @@ internal sealed partial class MainViewModel : ObservableObject
         long version = _queryVersion;
         try
         {
-            var suggestions = await Task.Run(() => _store.ReadSuggestions(profile.Id));
+            ChatterAnalysis chatter = await Task.Run(() => _store.ReadChatterAnalysis(profile.Id));
             if (version == _queryVersion && !_closing)
             {
-                _suggestions = suggestions;
+                _chatter = chatter;
                 RefreshKeyMarkers();
                 RefreshHistogram();
             }
@@ -674,13 +675,13 @@ internal sealed partial class MainViewModel : ObservableObject
         _historySince = since;
         try
         {
-            var (totals, samples, suggestions) = await Task.Run(() =>
-                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key), _store.ReadSuggestions(profile.Id)));
+            var (totals, samples, chatter) = await Task.Run(() =>
+                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key), _store.ReadChatterAnalysis(profile.Id)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
                 _intervalSamples = samples;
-                _suggestions = suggestions;
+                _chatter = chatter;
                 RefreshDisplay();
             }
         }
@@ -758,16 +759,22 @@ internal sealed partial class MainViewModel : ObservableObject
             {
                 tile.DebounceMs = 0;
                 tile.SuggestedDebounceMs = null;
+                tile.PassedChatter = 0;
                 continue;
             }
 
             int threshold = profile.GetThreshold(key);
             tile.DebounceMs = threshold;
-            tile.SuggestedDebounceMs = _suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
+            tile.SuggestedDebounceMs = _chatter.Suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
                 ? suggestion.IncreaseFrom(threshold)
                 : null;
+            tile.PassedChatter = PassedChatter(_chatter, key, threshold);
         }
     }
+
+    /// <summary>Chatter that got through, or 0 once the key's debounce is long enough to block it.</summary>
+    internal static long PassedChatter(ChatterAnalysis chatter, PhysicalKey key, int thresholdMs) =>
+        thresholdMs > ChatterAnalysis.BounceGapMs ? 0 : chatter.Passed.GetValueOrDefault(key);
 
     private void RefreshHistogram()
     {
@@ -786,14 +793,23 @@ internal sealed partial class MainViewModel : ObservableObject
 
         _suggestedThreshold = null;
         Suggestion = _lastSuggestionReset == (SelectedProfile?.Id, SelectedKey)
-            ? "Baseline reset. Collect five new intervals of 35 ms or less."
-            : "Collect at least five short intervals (35 ms or less) on this key.";
-        if (_suggestions.TryGetValue(SelectedKey, out DebounceSuggestion suggestion) && SelectedProfile is { } profile)
+            ? "Baseline reset. New chatter on this key will bring a new suggestion."
+            : "No chatter found on this key.";
+        if (SelectedProfile is { } profile)
         {
-            _suggestedThreshold = suggestion.IncreaseFrom(profile.GetThreshold(SelectedKey));
-            Suggestion = _suggestedThreshold is int candidate
-                ? $"Try {candidate} ms. Most of the {suggestion.ShortSamples:N0} short intervals were {suggestion.PercentileGapMs} ms or less."
-                : "The current threshold covers the observed short intervals.";
+            int threshold = profile.GetThreshold(SelectedKey);
+            if (_chatter.Suggestions.TryGetValue(SelectedKey, out DebounceSuggestion suggestion))
+            {
+                _suggestedThreshold = suggestion.IncreaseFrom(threshold);
+                Suggestion = _suggestedThreshold is int candidate
+                    ? $"Try {candidate} ms. This key repeated {suggestion.Bounces:N0} times within {ChatterAnalysis.BounceGapMs} ms of release, too fast for a finger."
+                    : "The current threshold covers the chatter seen on this key.";
+            }
+            else if (PassedChatter(_chatter, SelectedKey, threshold) is > 0 and long passed)
+            {
+                Suggestion = $"Suspected chatter: about {passed:N0} repeats within {ChatterAnalysis.BounceGapMs} ms got through, " +
+                    "most of them before the last reset. Raise the debounce, or reset again if you fixed the switch.";
+            }
         }
         OnPropertyChanged(nameof(HasSuggestion));
     }

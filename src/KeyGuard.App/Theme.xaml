@@ -14,6 +14,8 @@
     <SolidColorBrush x:Key="DebounceActiveBrush" Color="#B9A3FF" />
     <!-- Top-right corner mark; its outer edge follows the key's inner corner radius. -->
     <Geometry x:Key="DebounceCornerGeometry">M0,0 L5,0 A5,5 0 0 1 10,5 L10,10 Z</Geometry>
+    <!-- Warning triangle with a cut-out exclamation mark. -->
+    <Geometry x:Key="SuspectedChatterGeometry">F0 M5.5,0 L11,10 L0,10 Z M4.8,3.4 L6.2,3.4 L6,6.6 L5,6.6 Z M4.9,7.4 L6.1,7.4 L6.1,8.7 L4.9,8.7 Z</Geometry>
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
     <SolidColorBrush x:Key="TintBrush" Color="#203D41" />
     <SolidColorBrush x:Key="TintLineBrush" Color="#50817C" />
@@ -24,13 +26,16 @@
     <SolidColorBrush x:Key="KeyLineBrush" Color="#3B485F" />
     <SolidColorBrush x:Key="KeyHoverLineBrush" Color="#9EB7CE" />
     <SolidColorBrush x:Key="KeyFocusLineBrush" Color="#D0DFFF" />
-    <SolidColorBrush x:Key="KeyCountBrush" Color="#F0F5FF" />
-    <SolidColorBrush x:Key="PressHighlightBrush" Color="#557EE3C9" />
+    <SolidColorBrush x:Key="PressHighlightBrush" Color="#807EE3C9" />
     <SolidColorBrush x:Key="Heat0Brush" Color="#232B3B" />
-    <SolidColorBrush x:Key="Heat1Brush" Color="#243D68" />
-    <SolidColorBrush x:Key="Heat2Brush" Color="#2A508D" />
-    <SolidColorBrush x:Key="Heat3Brush" Color="#3466AA" />
-    <SolidColorBrush x:Key="Heat4Brush" Color="#5A7CC5" />
+    <SolidColorBrush x:Key="Heat1Brush" Color="#1D3A69" />
+    <SolidColorBrush x:Key="Heat2Brush" Color="#22529B" />
+    <SolidColorBrush x:Key="Heat3Brush" Color="#2A6BC9" />
+    <SolidColorBrush x:Key="Heat4Brush" Color="#5698EE" />
+    <SolidColorBrush x:Key="Heat5Brush" Color="#8ABFFF" />
+    <SolidColorBrush x:Key="Heat6Brush" Color="#CBE4FF" />
+    <!-- Labels on the bright bands, and the outline that keeps key marks visible on them. -->
+    <SolidColorBrush x:Key="HeatDarkTextBrush" Color="#0B1626" />
     <SolidColorBrush x:Key="OverlayKeyBrush" Color="#18212E" />
     <SolidColorBrush x:Key="OverlayKeyLineBrush" Color="#4A596C" />
     <SolidColorBrush x:Key="OverlayTextBrush" Color="#EDF2FA" />
@@ -116,7 +121,8 @@
                                 anim:Presence.IsPresent="{Binding IsHighlighted}" anim:Presence.InstantEnter="True"
                                 anim:Presence.ExitMs="160" />
                         <Path x:Name="DebounceMarker" Data="{StaticResource DebounceCornerGeometry}"
-                              Fill="{StaticResource DebounceActiveBrush}" HorizontalAlignment="Right"
+                              Fill="{StaticResource DebounceActiveBrush}" Stroke="{StaticResource HeatDarkTextBrush}"
+                              StrokeThickness="1" HorizontalAlignment="Right"
                               VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed" />
                         <ContentPresenter x:Name="KeyContent" Margin="7,5" />
                     </Grid>

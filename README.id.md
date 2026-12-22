@@ -24,6 +24,7 @@ Pilih layout yang cocok dengan keyboard kamu: **65%**, **75%**, **TKL**, **96%**
 
 - **Warna biru dan angka** = seberapa sering tombol itu ditekan. Makin terang, makin sering.
 - **Garis merah** = KeyGuard pernah blokir chatter di tombol itu dalam rentang waktu yang dipilih.
+- **Segitiga merah** = tombol ini dicurigai chatter: ada tekan ulang yang terlalu cepat untuk jari dan lolos dari filter. Datanya dari semua riwayat, dan tandanya hilang kalau debounce-nya sudah cukup atau kamu klik **Reset Auto-Detect**.
 - **Titik kuning** = ada saran debounce yang belum kamu pakai.
 - **Sudut ungu** = debounce tombol itu lebih dari 0 ms di profil yang aktif.
 
@@ -39,7 +40,7 @@ Tombol di heatmap ikut menyala waktu kamu mengetik. Kalau mengganggu, matikan **
 
 Contohnya, kalau S diset **40 ms**, tekanan S berikutnya diblokir kalau datang kurang dari 40 ms setelah S dilepas. Tekanan pertama tetap masuk, begitu juga huruf yang berulang waktu tombol ditahan. Untuk gaming, biarkan tombol yang normal di **0 ms**, dan untuk tombol yang chatter pakai nilai sekecil mungkin yang masih bisa menahan chatter-nya, supaya tekan cepat tetap kebaca.
 
-**Auto-Detect Assistant** baru kasih saran setelah ada minimal lima jeda yang 35 ms atau kurang. Kalau tadi kamu sempat sengaja tekan cepat-cepat dan sarannya jadi aneh, klik **Reset Auto-Detect** supaya saran berikutnya mulai dari data baru. Riwayat tombol, grafik, dan nilai debounce-nya tidak ikut terhapus.
+**Auto-Detect Assistant** baru kasih saran kalau tombol tertekan lagi dalam 10 ms setelah dilepas, minimal lima kali dan minimal sekali per 1.000 tekan. Ketukan ganda yang cepat tidak dihitung karena jari tidak secepat itu. Habis membersihkan atau menukar switch, klik **Reset Auto-Detect** supaya saran berikutnya mulai dari data baru. Riwayat tombol, grafik, dan nilai debounce-nya tidak ikut terhapus.
 
 Kalau tombol masih kadang tidak kebaca walaupun KeyGuard sedang di-pause, masalahnya ada di switch atau keyboard-nya, bukan di filter. KeyGuard cuma bisa menyaring input yang memang sampai ke Windows.
 

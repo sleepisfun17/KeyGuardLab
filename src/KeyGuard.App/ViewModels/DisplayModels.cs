@@ -9,14 +9,17 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
 {
     internal static IReadOnlyList<HeatmapBand> PressLegend { get; } =
     [
-        new("Unused", "Heat0Brush"), new("Rare", "Heat1Brush"),
-        new("Light", "Heat2Brush"), new("Frequent", "Heat3Brush"), new("Highest", "Heat4Brush")
+        new("Unused", "Heat0Brush", "TextBrush"), new("Rare", "Heat1Brush", "TextBrush"),
+        new("Light", "Heat2Brush", "TextBrush"), new("Moderate", "Heat3Brush", "TextBrush"),
+        new("Frequent", "Heat4Brush", "HeatDarkTextBrush"), new("Heavy", "Heat5Brush", "HeatDarkTextBrush"),
+        new("Highest", "Heat6Brush", "HeatDarkTextBrush")
     ];
 
     public KeyGeometry Geometry { get; } = geometry;
     public string AutomationId => Geometry.Key is { } key ? $"Key-{KeyAddress.Format(key)}" : $"Key-{Geometry.Label}";
     public bool SupportsInput => Geometry.Key.HasValue;
     public string FillKey => PressLegend[Heat.PressBand].FillKey;
+    public string TextKey => PressLegend[Heat.PressBand].TextKey;
     public bool HasBlockedChatter => Heat.Blocked > 0;
     public string CountLabel => Heat.Presses switch
     {
@@ -27,6 +30,7 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
         _ => Heat.Presses.ToString()
     };
     public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
+    public bool HasSuspectedChatter => PassedChatter > 0;
     public bool HasDebounce => SupportsInput && DebounceMs > 0;
     public string Tooltip
     {
@@ -43,12 +47,18 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
                 text += $" · Debounce {DebounceMs} ms";
             }
 
+            if (HasSuspectedChatter)
+            {
+                text += $" · Suspected chatter, about {PassedChatter:N0} got through";
+            }
+
             return SuggestedDebounceMs is int candidate ? $"{text} · Try {candidate} ms" : text;
         }
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FillKey))]
+    [NotifyPropertyChangedFor(nameof(TextKey))]
     [NotifyPropertyChangedFor(nameof(HasBlockedChatter))]
     [NotifyPropertyChangedFor(nameof(CountLabel))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
@@ -65,6 +75,12 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [NotifyPropertyChangedFor(nameof(Tooltip))]
     private int? _suggestedDebounceMs;
 
+    /// <summary>Estimated chatter that reached apps, over all saved history.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSuspectedChatter))]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private long _passedChatter;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDebounce))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
@@ -72,15 +88,16 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
 
     internal void ShowCounts(long presses, long blocked, long mostPresses)
     {
+        // Space is pressed far more than any other key, so equal steps would leave most keys in one band.
         int band = (presses / (double)Math.Max(1, mostPresses)) switch
         {
-            0 => 0, <= .1 => 1, <= .25 => 2, <= .6 => 3, _ => 4
+            0 => 0, <= .01 => 1, <= .06 => 2, <= .16 => 3, <= .3 => 4, <= .45 => 5, _ => 6
         };
         Heat = new(presses, blocked, band);
     }
 }
 
-public sealed record HeatmapBand(string Label, string FillKey);
+public sealed record HeatmapBand(string Label, string FillKey, string TextKey);
 
 public readonly record struct HeatmapValue(long Presses, long Blocked, int PressBand);
 

@@ -29,8 +29,11 @@ public sealed class ThemeTests
     [Fact]
     public void HeatmapBandsNameBrushesThatExist()
     {
-        WpfHost.Run(() => Assert.All(KeyTile.PressLegend,
-            band => Assert.IsType<SolidColorBrush>(Application.Current.TryFindResource(band.FillKey))));
+        WpfHost.Run(() => Assert.All(KeyTile.PressLegend, band =>
+        {
+            Assert.IsType<SolidColorBrush>(Application.Current.TryFindResource(band.FillKey));
+            Assert.IsType<SolidColorBrush>(Application.Current.TryFindResource(band.TextKey));
+        }));
     }
 
     [Fact]

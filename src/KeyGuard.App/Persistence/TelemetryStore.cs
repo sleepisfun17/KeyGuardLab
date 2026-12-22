@@ -10,18 +10,6 @@ namespace KeyGuard.App.Persistence;
 
 internal readonly record struct KeyTotals(long Presses, long Blocked);
 
-internal readonly record struct DebounceSuggestion(int PercentileGapMs, long ShortSamples)
-{
-    public const int MaximumShortGapMs = 35;
-    public const int MinimumSamples = 5;
-
-    public int? IncreaseFrom(int currentThresholdMs)
-    {
-        int candidate = Math.Max(5, PercentileGapMs + 4);
-        return candidate > currentThresholdMs ? candidate : null;
-    }
-}
-
 internal sealed record TelemetryBatch(
     string Id,
     string ProfileId,
@@ -33,6 +21,9 @@ internal sealed class TelemetryStore(string directory)
 {
     internal const int PruneEveryAppends = 500;
     private int _appendsSincePrune;
+    // All-time totals per profile. Summing the whole history on every Auto-Detect refresh gets slow.
+    private readonly object _totalsGate = new();
+    private readonly Dictionary<string, Dictionary<PhysicalKey, KeyTotals>> _allTimeTotals = [];
     private readonly string _connectionString = new SqliteConnectionStringBuilder
     {
         DataSource = Path.Combine(directory, "health.db"),
@@ -76,6 +67,13 @@ internal sealed class TelemetryStore(string directory)
                 gap_ms INTEGER NOT NULL,
                 samples INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, key_id, gap_ms)
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS key_reset_totals (
+                profile_id TEXT NOT NULL,
+                key_id INTEGER NOT NULL,
+                presses INTEGER NOT NULL,
+                blocked INTEGER NOT NULL,
+                PRIMARY KEY (profile_id, key_id)
             ) WITHOUT ROWID;
             """;
         command.ExecuteNonQuery();
@@ -139,6 +137,10 @@ internal sealed class TelemetryStore(string directory)
 
         PruneBatchMarkers(db, transaction);
         transaction.Commit();
+        lock (_totalsGate)
+        {
+            _allTimeTotals.Clear();
+        }
     }
 
     public void Append(TelemetryBatch batch)
@@ -214,7 +216,33 @@ internal sealed class TelemetryStore(string directory)
             }
         }
 
-        transaction.Commit();
+        // Commit inside the gate, so a first read of the totals cannot count this batch twice.
+        lock (_totalsGate)
+        {
+            transaction.Commit();
+            if (_allTimeTotals.TryGetValue(batch.ProfileId, out var totals))
+            {
+                foreach (KeyPressCounts count in batch.Counts)
+                {
+                    KeyTotals total = totals.GetValueOrDefault(count.Key);
+                    totals[count.Key] = new KeyTotals(total.Presses + count.Presses, total.Blocked + count.Blocked);
+                }
+            }
+        }
+    }
+
+    private Dictionary<PhysicalKey, KeyTotals> ReadAllTimeTotals(string profileId)
+    {
+        lock (_totalsGate)
+        {
+            if (!_allTimeTotals.TryGetValue(profileId, out var totals))
+            {
+                totals = ReadTotals(profileId, since: null);
+                _allTimeTotals.Add(profileId, totals);
+            }
+
+            return new Dictionary<PhysicalKey, KeyTotals>(totals);
+        }
     }
 
     public Dictionary<PhysicalKey, KeyTotals> ReadTotals(string profileId, DateTimeOffset? since)
@@ -257,55 +285,94 @@ internal sealed class TelemetryStore(string directory)
         return samples;
     }
 
-    public Dictionary<PhysicalKey, DebounceSuggestion> ReadSuggestions(string profileId)
+    public ChatterAnalysis ReadChatterAnalysis(string profileId)
     {
+        Dictionary<PhysicalKey, KeyTotals> totals = ReadAllTimeTotals(profileId);
         using SqliteConnection db = Open();
         using SqliteCommand query = db.CreateCommand();
-        // For integer counts, n - n / 10 is the rank of the 90th percentile (rounded up).
         query.CommandText = """
-            WITH fresh AS (
-                SELECT counts.key_id, counts.gap_ms, counts.samples - COALESCE(baseline.samples, 0) AS samples
-                FROM key_interval_count AS counts
-                LEFT JOIN key_suggestion_baseline AS baseline USING (profile_id, key_id, gap_ms)
-                WHERE counts.profile_id = $profile AND counts.gap_ms <= $max_gap
-                    AND counts.samples > COALESCE(baseline.samples, 0)
-            ),
-            ranked AS (
-                SELECT key_id, gap_ms, SUM(samples) OVER (PARTITION BY key_id) AS short_samples,
-                    SUM(samples) OVER (PARTITION BY key_id ORDER BY gap_ms ROWS UNBOUNDED PRECEDING) AS cumulative
-                FROM fresh
-            )
-            SELECT key_id, MIN(gap_ms), short_samples FROM ranked
-            WHERE short_samples >= $minimum AND cumulative >= short_samples - short_samples / 10
-            GROUP BY key_id, short_samples
+            SELECT counts.key_id, counts.gap_ms, counts.samples, COALESCE(baseline.samples, 0),
+                reset.presses, reset.blocked
+            FROM key_interval_count AS counts
+            LEFT JOIN key_suggestion_baseline AS baseline USING (profile_id, key_id, gap_ms)
+            LEFT JOIN key_reset_totals AS reset USING (profile_id, key_id)
+            WHERE counts.profile_id = $profile AND counts.gap_ms <= $max_gap
             """;
         query.Parameters.AddWithValue("$profile", profileId);
-        query.Parameters.AddWithValue("$max_gap", DebounceSuggestion.MaximumShortGapMs);
-        query.Parameters.AddWithValue("$minimum", DebounceSuggestion.MinimumSamples);
-        using SqliteDataReader records = query.ExecuteReader();
-        var suggestions = new Dictionary<PhysicalKey, DebounceSuggestion>();
-        while (records.Read())
+        query.Parameters.AddWithValue("$max_gap", ChatterAnalysis.MaximumGapMs);
+        var fresh = new Dictionary<PhysicalKey, long[]>();
+        var bounces = new Dictionary<PhysicalKey, long>();
+        using (SqliteDataReader records = query.ExecuteReader())
         {
-            suggestions.Add(KeyAddress.Decode(records.GetInt32(0)), new DebounceSuggestion(records.GetInt32(1), records.GetInt64(2)));
+            while (records.Read())
+            {
+                PhysicalKey key = KeyAddress.Decode(records.GetInt32(0));
+                int gap = records.GetInt32(1);
+                long samples = records.GetInt64(2);
+                long sinceReset = Math.Max(0, samples - records.GetInt64(3));
+                bool resetKnown = !records.IsDBNull(4);
+                if (!fresh.TryGetValue(key, out long[]? counts))
+                {
+                    fresh.Add(key, counts = new long[ChatterAnalysis.MaximumGapMs + 1]);
+                    if (resetKnown)
+                    {
+                        KeyTotals total = totals.GetValueOrDefault(key);
+                        totals[key] = new KeyTotals(Math.Max(0, total.Presses - records.GetInt64(4)),
+                            Math.Max(0, total.Blocked - records.GetInt64(5)));
+                    }
+                }
+
+                counts[gap] = sinceReset;
+                if (gap <= ChatterAnalysis.BounceGapMs)
+                {
+                    // Resets from earlier versions did not save press totals, so they only restart suggestions.
+                    bounces[key] = bounces.GetValueOrDefault(key) + (resetKnown ? sinceReset : samples);
+                }
+            }
         }
 
-        return suggestions;
+        ChatterAnalysis analysis = ChatterAnalysis.Empty;
+        foreach (var (key, counts) in fresh)
+        {
+            KeyTotals total = totals.GetValueOrDefault(key);
+            if (ChatterAnalysis.Suggest(counts, total.Presses) is { } suggestion)
+            {
+                analysis.Suggestions.Add(key, suggestion);
+            }
+
+            // Saved intervals do not say which were blocked, so take every block off to avoid false alarms.
+            long passed = bounces.GetValueOrDefault(key) - total.Blocked;
+            if (ChatterAnalysis.IsChatter(passed, total.Presses))
+            {
+                analysis.Passed.Add(key, passed);
+            }
+        }
+
+        return analysis;
     }
 
     public void ResetSuggestion(string profileId, PhysicalKey key)
     {
         using SqliteConnection db = Open();
+        using SqliteTransaction transaction = db.BeginTransaction();
         using SqliteCommand command = db.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO key_suggestion_baseline (profile_id, key_id, gap_ms, samples)
             SELECT profile_id, key_id, gap_ms, samples FROM key_interval_count
             WHERE profile_id = $profile AND key_id = $key AND gap_ms <= $max_gap
-            ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET samples = excluded.samples
+            ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET samples = excluded.samples;
+            INSERT INTO key_reset_totals VALUES ($profile, $key, $presses, $blocked)
+            ON CONFLICT (profile_id, key_id) DO UPDATE SET presses = excluded.presses, blocked = excluded.blocked;
             """;
+        KeyTotals totals = ReadAllTimeTotals(profileId).GetValueOrDefault(key);
+        command.Parameters.AddWithValue("$presses", totals.Presses);
+        command.Parameters.AddWithValue("$blocked", totals.Blocked);
         command.Parameters.AddWithValue("$profile", profileId);
         command.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
-        command.Parameters.AddWithValue("$max_gap", DebounceSuggestion.MaximumShortGapMs);
+        command.Parameters.AddWithValue("$max_gap", ChatterAnalysis.MaximumGapMs);
         command.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     /// <summary>Removes everything saved for one profile.</summary>
@@ -319,11 +386,16 @@ internal sealed class TelemetryStore(string directory)
             DELETE FROM key_activity WHERE profile_id = $profile;
             DELETE FROM key_interval_count WHERE profile_id = $profile;
             DELETE FROM key_suggestion_baseline WHERE profile_id = $profile;
+            DELETE FROM key_reset_totals WHERE profile_id = $profile;
             DELETE FROM chatter_event WHERE profile_id = $profile;
             """;
         command.Parameters.AddWithValue("$profile", profileId);
         command.ExecuteNonQuery();
-        transaction.Commit();
+        lock (_totalsGate)
+        {
+            transaction.Commit();
+            _allTimeTotals.Remove(profileId);
+        }
     }
 
     /// <summary>The histogram bucket, in whole milliseconds, for a release-to-press gap.</summary>

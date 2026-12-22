@@ -28,6 +28,7 @@ The selected profile, layout, and date range apply to the same keyboard map. Cho
 | --- | --- |
 | Blue fill and count | Presses in the selected period. Brighter blue means more use relative to the most-used key in the displayed layout. |
 | Coral stripe | The app blocked chatter on this key in the selected period. |
+| Coral triangle | Suspected chatter: repeats too fast for a finger got through. Uses all saved history, and clears when the debounce covers them or you reset Auto-Detect. |
 | Amber dot | Auto-Detect has an unapplied debounce suggestion. |
 | Lilac corner | Debounce is above 0 ms for this key in the active profile. Hover to see the value. |
 
@@ -41,7 +42,7 @@ Hover for exact press and blocked counts. Click a key to see its debounce, block
 
 A positive setting blocks a new press within that interval after the preceding accepted release. The first press and Windows held-key repeat pass through. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
 
-Auto-Detect uses saved timings across sessions and needs at least five intervals of 35 ms or less. If deliberate rapid tapping skews a suggestion, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
+Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. After you clean or swap a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
 
 If isolated taps still miss in local Notepad with KeyGuard paused, check the key’s actuation or switch. KeyGuard can only filter events Windows receives.
 

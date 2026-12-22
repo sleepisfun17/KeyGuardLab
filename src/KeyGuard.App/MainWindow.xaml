@@ -116,16 +116,22 @@
                                                         AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Tooltip}">
                                                     <Grid>
                                                         <TextBlock Text="{Binding Geometry.Label}" VerticalAlignment="Top"
-                                                                   Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="SemiBold" />
-                                                        <Border x:Name="BlockedChatterMarker" Width="3" Height="11" CornerRadius="1.5"
+                                                                   Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" FontSize="13" FontWeight="SemiBold" />
+                                                        <Border x:Name="BlockedChatterMarker" Width="5" Height="13" CornerRadius="2.5"
                                                                 Background="{StaticResource BlockedChatterBrush}" HorizontalAlignment="Left"
-                                                                VerticalAlignment="Center" Margin="-4,0,0,0" IsHitTestVisible="False"
+                                                                BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="1"
+                                                                VerticalAlignment="Center" Margin="-5,0,0,0" IsHitTestVisible="False"
                                                                 Visibility="{Binding HasBlockedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                                                  Margin="0,0,0,1" Fill="{StaticResource DebounceSuggestionBrush}"
+                                                                 Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="1"
                                                                  Visibility="{Binding HasDebounceSuggestion, Converter={StaticResource BooleanVisibility}}" />
+                                                        <Path Data="{StaticResource SuspectedChatterGeometry}" HorizontalAlignment="Right"
+                                                              VerticalAlignment="Center" Fill="{StaticResource BlockedChatterBrush}"
+                                                              Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="0.6" IsHitTestVisible="False"
+                                                              Visibility="{Binding HasSuspectedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
-                                                                   VerticalAlignment="Bottom" FontSize="10" Foreground="{StaticResource KeyCountBrush}" />
+                                                                   VerticalAlignment="Bottom" FontSize="10" Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" />
                                                     </Grid>
                                                 </Button>
                                             </DataTemplate>
@@ -152,6 +158,12 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                                     <Border Width="3" Height="11" CornerRadius="1.5" Background="{StaticResource BlockedChatterBrush}" Margin="0,3,5,0" />
                                     <TextBlock Text="Blocked chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,12,0"
+                                            ToolTip="Repeats too fast for a finger got through. Based on all saved history.">
+                                    <Path Data="{StaticResource SuspectedChatterGeometry}" Fill="{StaticResource BlockedChatterBrush}"
+                                          Margin="0,4,5,0" VerticalAlignment="Top" />
+                                    <TextBlock Text="Suspected chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />

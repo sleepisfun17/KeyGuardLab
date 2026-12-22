@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using KeyGuard.App.Persistence;
+using KeyGuard.App.ViewModels;
 using KeyGuard.Core.Filtering;
 using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Telemetry;
@@ -21,21 +22,21 @@ public sealed class TelemetryStoreTests : IDisposable
         store.Initialize();
         store.Append(new TelemetryBatch("earlier", "typing", DateTimeOffset.UnixEpoch,
             [new(S, 9, 0), new(E, 4, 0)],
-            [.. Enumerable.Repeat(Interval(S, 20), 9), .. Enumerable.Repeat(Interval(E, 35), 4)]));
+            [.. Enumerable.Repeat(Interval(S, 9), 9), .. Enumerable.Repeat(Interval(E, 10), 4)]));
         store.Append(new TelemetryBatch("newer", "typing", DateTimeOffset.UnixEpoch.AddDays(1),
-            [new(S, 1, 0), new(E, 1, 0)], [Interval(S, 35), Interval(E, 36)]));
+            [new(S, 1, 0), new(E, 1, 0)], [Interval(S, 35), Interval(E, 11)]));
         store.Append(new TelemetryBatch("gaming", "gaming", DateTimeOffset.UnixEpoch,
             [new(E, 5, 0)], Enumerable.Repeat(Interval(E, 8), 5).ToArray()));
 
-        KeyValuePair<PhysicalKey, DebounceSuggestion> typing = Assert.Single(store.ReadSuggestions("typing"));
+        KeyValuePair<PhysicalKey, DebounceSuggestion> typing = Assert.Single(store.ReadChatterAnalysis("typing").Suggestions);
         Assert.Equal(S, typing.Key);
-        Assert.Equal(new DebounceSuggestion(20, 10), typing.Value);
-        Assert.Equal(24, typing.Value.IncreaseFrom(0));
-        Assert.Equal(24, typing.Value.IncreaseFrom(23));
-        Assert.Null(typing.Value.IncreaseFrom(24));
+        Assert.Equal(new DebounceSuggestion(9, 9), typing.Value);
+        Assert.Equal(13, typing.Value.IncreaseFrom(0));
+        Assert.Equal(13, typing.Value.IncreaseFrom(12));
+        Assert.Null(typing.Value.IncreaseFrom(13));
         Assert.Null(typing.Value.IncreaseFrom(40));
 
-        KeyValuePair<PhysicalKey, DebounceSuggestion> gaming = Assert.Single(store.ReadSuggestions("gaming"));
+        KeyValuePair<PhysicalKey, DebounceSuggestion> gaming = Assert.Single(store.ReadChatterAnalysis("gaming").Suggestions);
         Assert.Equal(E, gaming.Key);
         Assert.Equal(new DebounceSuggestion(8, 5), gaming.Value);
     }
@@ -47,32 +48,80 @@ public sealed class TelemetryStoreTests : IDisposable
         store.Initialize();
         store.Append(new TelemetryBatch("old-typing", "typing", DateTimeOffset.UnixEpoch,
             [new(S, 5, 1), new(E, 5, 0)],
-            [Interval(S, 20, blocked: true), .. Enumerable.Repeat(Interval(S, 20), 4), .. Enumerable.Repeat(Interval(E, 8), 5)]));
+            [Interval(S, 9, blocked: true), .. Enumerable.Repeat(Interval(S, 9), 4), .. Enumerable.Repeat(Interval(E, 8), 5)]));
         store.Append(new TelemetryBatch("old-gaming", "gaming", DateTimeOffset.UnixEpoch,
-            [new(S, 5, 0)], Enumerable.Repeat(Interval(S, 25), 5).ToArray()));
-        Assert.Equal(new DebounceSuggestion(20, 5), store.ReadSuggestions("typing")[S]);
+            [new(S, 5, 0)], Enumerable.Repeat(Interval(S, 7), 5).ToArray()));
+        Assert.Equal(new DebounceSuggestion(9, 5), store.ReadChatterAnalysis("typing").Suggestions[S]);
 
         store.ResetSuggestion("typing", S);
 
         var reopened = new TelemetryStore(_directory.FullName);
         reopened.Initialize();
-        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+        Assert.False(reopened.ReadChatterAnalysis("typing").Suggestions.ContainsKey(S));
         Assert.Equal(new KeyTotals(5, 1), reopened.ReadTotals("typing", since: null)[S]);
-        Assert.Equal(5, reopened.ReadIntervalCounts("typing", S)[20]);
-        Assert.Equal(new DebounceSuggestion(8, 5), reopened.ReadSuggestions("typing")[E]);
-        Assert.Equal(new DebounceSuggestion(25, 5), reopened.ReadSuggestions("gaming")[S]);
+        Assert.Equal(5, reopened.ReadIntervalCounts("typing", S)[9]);
+        Assert.Equal(new DebounceSuggestion(8, 5), reopened.ReadChatterAnalysis("typing").Suggestions[E]);
+        Assert.Equal(new DebounceSuggestion(7, 5), reopened.ReadChatterAnalysis("gaming").Suggestions[S]);
 
         reopened.Append(new TelemetryBatch("fresh-four", "typing", DateTimeOffset.UnixEpoch.AddSeconds(1),
-            [new(S, 4, 0)], Enumerable.Repeat(Interval(S, 12), 4).ToArray()));
-        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+            [new(S, 4, 0)], Enumerable.Repeat(Interval(S, 6), 4).ToArray()));
+        Assert.False(reopened.ReadChatterAnalysis("typing").Suggestions.ContainsKey(S));
         reopened.Append(new TelemetryBatch("fresh-fifth", "typing", DateTimeOffset.UnixEpoch.AddSeconds(2),
-            [new(S, 1, 0)], [Interval(S, 12)]));
-        Assert.Equal(new DebounceSuggestion(12, 5), reopened.ReadSuggestions("typing")[S]);
+            [new(S, 1, 0)], [Interval(S, 6)]));
+        Assert.Equal(new DebounceSuggestion(6, 5), reopened.ReadChatterAnalysis("typing").Suggestions[S]);
         Assert.Equal(10, reopened.ReadIntervalCounts("typing", S).Sum());
 
         reopened.ResetSuggestion("typing", S);
-        Assert.False(reopened.ReadSuggestions("typing").ContainsKey(S));
+        Assert.False(reopened.ReadChatterAnalysis("typing").Suggestions.ContainsKey(S));
         Assert.Equal(10, reopened.ReadIntervalCounts("typing", S).Sum());
+    }
+
+    [Fact]
+    public void PassedChatterIsReportedUntilTheKeyIsReset()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("first", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 4000, 2), new(E, 6000, 0)],
+            [.. Enumerable.Repeat(Interval(S, 3, blocked: true), 2), .. Enumerable.Repeat(Interval(S, 3), 4),
+                .. Enumerable.Repeat(Interval(E, 3), 5)]));
+        // The first read loads the totals; the next batch must be added to them exactly once.
+        Assert.Empty(store.ReadChatterAnalysis("typing").Passed);
+        store.Append(new TelemetryBatch("second", "typing", DateTimeOffset.UnixEpoch, [new(S, 1000, 0)], [Interval(S, 3)]));
+
+        ChatterAnalysis analysis = store.ReadChatterAnalysis("typing");
+        Assert.Equal(new KeyValuePair<PhysicalKey, long>(S, 5), Assert.Single(analysis.Passed));
+        Assert.Equal(5, MainViewModel.PassedChatter(analysis, S, 0));
+        Assert.Equal(5, MainViewModel.PassedChatter(analysis, S, 10));
+        Assert.Equal(0, MainViewModel.PassedChatter(analysis, S, 11));
+
+        store.ResetSuggestion("typing", S);
+        Assert.Empty(store.ReadChatterAnalysis("typing").Passed);
+        // Presses from before the reset no longer dilute the rate.
+        store.Append(new TelemetryBatch("third", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 5000, 0)], Enumerable.Repeat(Interval(S, 3), 5).ToArray()));
+        Assert.Equal(5, store.ReadChatterAnalysis("typing").Passed[S]);
+    }
+
+    [Fact]
+    public void ResetsFromEarlierVersionsRestartSuggestionsButKeepPassedChatterVisible()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("first", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 100, 0)], Enumerable.Repeat(Interval(S, 3), 8).ToArray()));
+        store.ResetSuggestion("typing", S);
+        using (SqliteConnection db = CreateConnection())
+        {
+            db.Open();
+            using SqliteCommand command = db.CreateCommand();
+            command.CommandText = "DELETE FROM key_reset_totals";
+            command.ExecuteNonQuery();
+        }
+
+        ChatterAnalysis analysis = store.ReadChatterAnalysis("typing");
+        Assert.Empty(analysis.Suggestions);
+        Assert.Equal(8, analysis.Passed[S]);
     }
 
     [Fact]
@@ -113,12 +162,12 @@ public sealed class TelemetryStoreTests : IDisposable
         store.Initialize();
         store.Append(new TelemetryBatch("before-reset", "typing", DateTimeOffset.UnixEpoch,
             [new(rightShift, 3, 1), new(extendedRightShift, 4, 1), new(leftShift, 10, 0)],
-            [Interval(rightShift, 20, blocked: true), Interval(rightShift, 20),
-                Interval(extendedRightShift, 20, blocked: true), Interval(extendedRightShift, 20)]));
+            [Interval(rightShift, 8, blocked: true), Interval(rightShift, 8),
+                Interval(extendedRightShift, 8, blocked: true), Interval(extendedRightShift, 8)]));
         store.ResetSuggestion("typing", rightShift);
         store.ResetSuggestion("typing", extendedRightShift);
         store.Append(new TelemetryBatch("after-reset", "typing", DateTimeOffset.UnixEpoch,
-            [new(extendedRightShift, 5, 0)], Enumerable.Repeat(Interval(extendedRightShift, 20), 5).ToArray()));
+            [new(extendedRightShift, 5, 0)], Enumerable.Repeat(Interval(extendedRightShift, 8), 5).ToArray()));
 
         using SqliteConnection db = CreateConnection();
         db.Open();
@@ -139,8 +188,8 @@ public sealed class TelemetryStoreTests : IDisposable
         Assert.Equal(new KeyTotals(12, 2), totals[rightShift]);
         Assert.Equal(new KeyTotals(10, 0), totals[leftShift]);
         Assert.False(totals.ContainsKey(extendedRightShift));
-        Assert.Equal(9, store.ReadIntervalCounts("typing", rightShift)[20]);
-        Assert.Equal(new DebounceSuggestion(20, 5), store.ReadSuggestions("typing")[rightShift]);
+        Assert.Equal(9, store.ReadIntervalCounts("typing", rightShift)[8]);
+        Assert.Equal(new DebounceSuggestion(8, 5), store.ReadChatterAnalysis("typing").Suggestions[rightShift]);
         query.CommandText = "SELECT key_id FROM chatter_event ORDER BY event_id";
         using SqliteDataReader changes = query.ExecuteReader();
         Assert.True(changes.Read());
@@ -211,7 +260,7 @@ public sealed class TelemetryStoreTests : IDisposable
 
         store.DeleteProfileHistory("typing");
 
-        foreach (string table in new[] { "key_activity", "key_interval_count", "key_suggestion_baseline", "chatter_event" })
+        foreach (string table in new[] { "key_activity", "key_interval_count", "key_suggestion_baseline", "key_reset_totals", "chatter_event" })
         {
             command.CommandText = $"SELECT group_concat(DISTINCT profile_id) FROM {table}";
             Assert.Equal("gaming", command.ExecuteScalar());
