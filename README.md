@@ -40,7 +40,7 @@ Hover for exact press and blocked counts. Click a key to see its debounce, block
 2. Apply the **Auto-Detect Assistant** suggestion or move the per-key slider from **0 to 120 ms**.
 3. Type normally and check whether duplicates stop while deliberate double taps still work.
 
-A positive setting blocks a new press within that interval after the preceding accepted release. The first press and Windows held-key repeat pass through. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
+A positive setting blocks a new press within that interval after the preceding accepted release. The first press and Windows held-key repeat pass through. If a key chatters as you press it and you keep holding it, KeyGuard presses it again for you: Ctrl, Shift and Alt when the interval ends, other keys after the Windows repeat delay so a normal tap is not doubled. Caps Lock, Num Lock and Scroll Lock are left alone. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
 
 Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. After you clean or swap a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
 

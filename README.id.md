@@ -38,7 +38,7 @@ Tombol di heatmap ikut menyala waktu kamu mengetik. Kalau mengganggu, matikan **
 2. Di **Key Inspector**, klik **Apply suggestion** kalau ada saran, atau geser debounce-nya antara **0 sampai 120 ms**.
 3. Coba ketik seperti biasa. Cek apakah huruf dobelnya hilang, tapi tekan dua kali yang memang disengaja masih masuk.
 
-Contohnya, kalau S diset **40 ms**, tekanan S berikutnya diblokir kalau datang kurang dari 40 ms setelah S dilepas. Tekanan pertama tetap masuk, begitu juga huruf yang berulang waktu tombol ditahan. Untuk gaming, biarkan tombol yang normal di **0 ms**, dan untuk tombol yang chatter pakai nilai sekecil mungkin yang masih bisa menahan chatter-nya, supaya tekan cepat tetap kebaca.
+Contohnya, kalau S diset **40 ms**, tekanan S berikutnya diblokir kalau datang kurang dari 40 ms setelah S dilepas. Tekanan pertama tetap masuk, begitu juga huruf yang berulang waktu tombol ditahan. Kalau tombol chatter pas ditekan lalu tetap ditahan, KeyGuard menekannya lagi secara otomatis: Ctrl, Shift, dan Alt begitu jeda debounce selesai, tombol lain setelah jeda repeat Windows supaya ketukan biasa tidak jadi dobel. Untuk gaming, biarkan tombol yang normal di **0 ms**, dan untuk tombol yang chatter pakai nilai sekecil mungkin yang masih bisa menahan chatter-nya, supaya tekan cepat tetap kebaca.
 
 **Auto-Detect Assistant** baru kasih saran kalau tombol tertekan lagi dalam 10 ms setelah dilepas, minimal lima kali dan minimal sekali per 1.000 tekan. Ketukan ganda yang cepat tidak dihitung karena jari tidak secepat itu. Habis membersihkan atau menukar switch, klik **Reset Auto-Detect** supaya saran berikutnya mulai dari data baru. Riwayat tombol, grafik, dan nilai debounce-nya tidak ikut terhapus.
 

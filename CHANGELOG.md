@@ -5,6 +5,7 @@ Release notes come from the section that matches the version being tagged.
 ## [Unreleased]
 
 - New: a "Suspected chatter" mark on keys where chatter gets through because their debounce is off or too low.
+- Fix: a key that chatters as you press it and is then held no longer stays dropped. Ctrl, Shift and Alt come back when the debounce window ends, other keys after the Windows repeat delay.
 - Fix: Auto-Detect no longer mistakes fast double taps for chatter. It now needs repeats within 10 ms of release, at a meaningful share of the key's presses.
 - Change: the heatmap has seven press levels and brighter colors, so differences between keys stay visible when one key (usually Space) is used far more than the rest. The live press highlight is stronger too.
 

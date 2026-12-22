@@ -297,5 +297,109 @@ public sealed class ChatterFilterEngineTests
         Assert.True(averageMicroseconds < 10, $"Expected less than 10 µs/event, measured {averageMicroseconds:F3} µs/event.");
     }
 
+    [Theory]
+    [InlineData(0x1D, false)]
+    [InlineData(0x1D, true)]
+    [InlineData(0x2A, false)]
+    [InlineData(0x36, false)]
+    [InlineData(0x38, true)]
+    public void HeldModifierIsRestoredWhenTheDebounceWindowEnds(int scanCode, bool isExtended)
+    {
+        var key = new PhysicalKey((ushort)scanCode, isExtended);
+        ChatterFilterEngine engine = BounceAndHold(key);
+        var sent = new List<(PhysicalKey, bool)>();
+        bool Send(PhysicalKey k, bool down) { sent.Add((k, down)); return true; }
+
+        Assert.True(engine.RestoreHeldKeys(Ticks(49), Send));
+        Assert.Empty(sent);
+        Assert.False(engine.RestoreHeldKeys(Ticks(50), Send));
+        Assert.Equal((key, true), Assert.Single(sent));
+
+        Assert.False(engine.RestoreHeldKeys(Ticks(900), Send));
+        Assert.Single(sent);
+        Assert.False(engine.Process(key, isDown: false, timestamp: Ticks(901)).Suppress);
+    }
+
+    [Fact]
+    public void HeldCharacterWaitsForTheRepeatDelaySoANormalTapIsNotDuplicated()
+    {
+        ChatterFilterEngine engine = BounceAndHold(A);
+        engine.HeldRestoreDelayTicks = Ticks(500);
+        int sent = 0;
+        bool Send(PhysicalKey key, bool down) { sent++; return true; }
+
+        Assert.True(engine.RestoreHeldKeys(Ticks(150), Send));
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(151)).Suppress);
+        Assert.False(engine.RestoreHeldKeys(Ticks(2000), Send));
+        Assert.Equal(0, sent);
+
+        engine = BounceAndHold(A);
+        Assert.False(engine.Process(B, isDown: true, timestamp: Ticks(100)).Suppress);
+        Assert.False(engine.RestoreHeldKeys(Ticks(2000), Send));
+        Assert.Equal(1, sent);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(2001)).Suppress);
+    }
+
+    [Fact]
+    public void WindowsRepeatCancelsTheRestore()
+    {
+        ChatterFilterEngine engine = BounceAndHold(A);
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(400)).Suppress);
+        Assert.False(engine.RestoreHeldKeys(Ticks(2000), (_, _) => throw new InvalidOperationException()));
+    }
+
+    [Theory]
+    [InlineData(0x3A)]
+    [InlineData(0x45)]
+    [InlineData(0x46)]
+    public void HeldLockKeyIsNotRestored(int scanCode)
+    {
+        ChatterFilterEngine engine = BounceAndHold(new PhysicalKey((ushort)scanCode));
+        Assert.False(engine.RestoreHeldKeys(Ticks(5000), (_, _) => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void ReleaseWhileRestoringDoesNotLeaveTheKeyDown()
+    {
+        var control = new PhysicalKey(0x1D);
+        ChatterFilterEngine engine = BounceAndHold(control);
+        var sent = new List<bool>();
+        engine.RestoreHeldKeys(Ticks(50), (key, down) =>
+        {
+            sent.Add(down);
+            if (down)
+            {
+                Assert.False(engine.Process(key, isDown: false, timestamp: Ticks(50)).Suppress);
+            }
+
+            return true;
+        });
+        Assert.Equal([true, false], sent);
+    }
+
+    [Fact]
+    public void RejectedRestoreIsNotRetriedAndKeepsTheReleaseSuppressed()
+    {
+        var control = new PhysicalKey(0x1D);
+        ChatterFilterEngine engine = BounceAndHold(control);
+        int attempts = 0;
+        bool Reject(PhysicalKey key, bool down) { attempts++; return false; }
+
+        Assert.False(engine.RestoreHeldKeys(Ticks(50), Reject));
+        Assert.False(engine.RestoreHeldKeys(Ticks(60), Reject));
+        Assert.Equal(1, attempts);
+        Assert.True(engine.Process(control, isDown: false, timestamp: Ticks(70)).Suppress);
+    }
+
+    // Down at 0, up at 10, then a blocked down at 14 that stays held. The window ends at 50.
+    private static ChatterFilterEngine BounceAndHold(PhysicalKey key)
+    {
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 40);
+        engine.Process(key, isDown: true, timestamp: 0);
+        engine.Process(key, isDown: false, timestamp: Ticks(10));
+        Assert.True(engine.Process(key, isDown: true, timestamp: Ticks(14)).Suppress);
+        return engine;
+    }
+
     private static long Ticks(int milliseconds) => (Stopwatch.Frequency * milliseconds + 999) / 1000;
 }

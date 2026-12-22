@@ -7,6 +7,12 @@ public readonly record struct PhysicalKey(ushort ScanCode, bool IsExtended = fal
     internal bool IsSupported => ScanCode is > 0 and <= byte.MaxValue;
     internal int Index => ScanCode + (IsExtended ? 256 : 0);
 
+    // Left and right Ctrl, Shift and Alt. They type nothing, so pressing one again cannot duplicate a character.
+    internal bool IsModifier => ScanCode is 0x1D or 0x2A or 0x36 or 0x38;
+
+    // Pressing Caps Lock, Num Lock or Scroll Lock again would undo the first press.
+    internal bool IsLock => ScanCode is 0x3A or 0x45 or 0x46;
+
     // Some Windows keyboard input reports Right Shift with the extended flag.
     internal static PhysicalKey FromWindowsScanCode(ushort scanCode, bool isExtended) =>
         new(scanCode, isExtended && scanCode != 0x36);
@@ -23,6 +29,9 @@ public sealed class ChatterFilterEngine
 
     private readonly long[] _thresholds = new long[512];
     private readonly KeyState[] _keys = new KeyState[512];
+
+    /// <summary>How long a blocked key other than a modifier must stay held before it is restored.</summary>
+    internal long HeldRestoreDelayTicks { get; set; } = Stopwatch.Frequency / 2;
 
     public ChatterFilterEngine(
         IReadOnlyDictionary<PhysicalKey, int>? keyThresholdMilliseconds = null,
@@ -93,12 +102,56 @@ public sealed class ChatterFilterEngine
             if (gap >= 0 && gap < threshold)
             {
                 state.Press = PressState.Suppressed;
+                state.RestoreAt = key.IsLock ? long.MaxValue
+                    : key.IsModifier ? state.LastRelease + threshold
+                    : now + HeldRestoreDelayTicks;
                 return new FilterDecision(Suppress: true, new ChatterSample(key, now, gap));
             }
         }
 
         state.Press = PressState.Forwarded;
         return default;
+    }
+
+    /// <summary>
+    /// Sends the missing down for blocked keys that are still held. Call on the input thread.
+    /// The callback sends one transition and returns whether Windows accepted it.
+    /// </summary>
+    /// <returns>Whether any blocked key is still waiting to be restored.</returns>
+    internal bool RestoreHeldKeys(long now, Func<PhysicalKey, bool, bool> send)
+    {
+        bool waiting = false;
+        for (int index = 0; index < _keys.Length; index++)
+        {
+            ref KeyState state = ref _keys[index];
+            if (state.Press != PressState.Suppressed || state.RestoreAt == long.MaxValue)
+            {
+                continue;
+            }
+
+            if (now < state.RestoreAt)
+            {
+                waiting = true;
+                continue;
+            }
+
+            // Sending can re-enter Process, so a release that arrives meanwhile must already be forwarded.
+            var key = new PhysicalKey((ushort)(index & 255), index >= 256);
+            state.Press = PressState.Forwarded;
+            bool sent = send(key, true);
+            if (sent && state.Press != PressState.Forwarded)
+            {
+                // The key was released while sending. Do not leave it stuck down.
+                send(key, false);
+            }
+            else if (!sent && state.Press == PressState.Forwarded)
+            {
+                state.Press = PressState.Suppressed;
+                state.RestoreAt = long.MaxValue;
+            }
+        }
+
+        return waiting;
     }
 
     internal void Reset() => Array.Clear(_keys);
@@ -114,6 +167,7 @@ public sealed class ChatterFilterEngine
     {
         public PressState Press;
         public long LastRelease;
+        public long RestoreAt;
         public bool HasRelease;
     }
 

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using KeyGuard.Core.Filtering;
 using KeyGuard.Core.Telemetry;
@@ -14,6 +15,7 @@ public sealed class LowLevelKeyboardHook
 {
     private const uint StopMessage = PInvoke.WM_APP + 1;
     private const uint RearmMessage = PInvoke.WM_APP + 2;
+    private const uint RestoreIntervalMilliseconds = 10;
 
     private readonly ChatterFilterEngine _engine;
     private readonly KeyboardActivity? _activity;
@@ -23,6 +25,8 @@ public sealed class LowLevelKeyboardHook
     private readonly object _threadIdGate = new();
     private readonly Thread _thread;
     private readonly HOOKPROC _callback;
+    private readonly Func<PhysicalKey, bool, bool> _sendKey = SendKey;
+    private nuint _restoreTimer;
     private uint _threadId;
     private int _started;
     private int _stopping;
@@ -122,6 +126,7 @@ public sealed class LowLevelKeyboardHook
             }
 
             _engine.Reset();
+            _engine.HeldRestoreDelayTicks = ReadRepeatDelayTicks();
             HMODULE module = PInvoke.GetModuleHandle(default(PCWSTR));
             if (module == default)
             {
@@ -146,6 +151,12 @@ public sealed class LowLevelKeyboardHook
                 if (result == 0 || message.message == StopMessage)
                 {
                     break;
+                }
+
+                if (message.message == PInvoke.WM_TIMER && _restoreTimer != 0 && message.wParam.Value == _restoreTimer)
+                {
+                    RestoreHeldKeys();
+                    continue;
                 }
 
                 if (message.message == RearmMessage)
@@ -181,6 +192,7 @@ public sealed class LowLevelKeyboardHook
         {
             Volatile.Write(ref _stopping, 1);
             failure ??= _callbackFailure;
+            StopRestoreTimer();
             if (hook != default && !PInvoke.UnhookWindowsHookEx(hook))
             {
                 failure ??= new Win32Exception(Marshal.GetLastPInvokeError(), "Could not release the keyboard hook.");
@@ -230,6 +242,51 @@ public sealed class LowLevelKeyboardHook
         return PInvoke.CallNextHookEx(default(HHOOK), code, message, data);
     }
 
+    /// <summary>Presses blocked keys that are still held, so a bounce on press does not drop the hold.</summary>
+    private void RestoreHeldKeys()
+    {
+        // Input missed in another window can include the release, so the held state is unknown there.
+        nint current = _guardForeground ? ForegroundProcessWatcher.CurrentWindow : 0;
+        bool stateIsCurrent = !_guardForeground ||
+            (current != 0 && !_missedForegroundInput && current == _observedForeground &&
+             current == Volatile.Read(ref _approvedForeground));
+        if (IsStopping || !stateIsCurrent || !_engine.RestoreHeldKeys(Stopwatch.GetTimestamp(), _sendKey))
+        {
+            StopRestoreTimer();
+        }
+    }
+
+    private void StopRestoreTimer()
+    {
+        if (_restoreTimer != 0)
+        {
+            PInvoke.KillTimer(default(HWND), _restoreTimer);
+            _restoreTimer = 0;
+        }
+    }
+
+    private static unsafe bool SendKey(PhysicalKey key, bool isDown)
+    {
+        var input = new INPUT { type = INPUT_TYPE.INPUT_KEYBOARD };
+        input.Anonymous.ki.wScan = key.ScanCode;
+        input.Anonymous.ki.dwFlags = KEYBD_EVENT_FLAGS.KEYEVENTF_SCANCODE |
+            (key.IsExtended ? KEYBD_EVENT_FLAGS.KEYEVENTF_EXTENDEDKEY : 0) |
+            (isDown ? 0 : KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP);
+        return PInvoke.SendInput(1, &input, sizeof(INPUT)) == 1;
+    }
+
+    private static unsafe long ReadRepeatDelayTicks()
+    {
+        // 0 to 3, in steps of about 250 ms. Fall back to the Windows default of 1.
+        int setting = 1;
+        if (!PInvoke.SystemParametersInfo(SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETKEYBOARDDELAY, 0, &setting, 0))
+        {
+            setting = 1;
+        }
+
+        return Stopwatch.Frequency * (Math.Clamp(setting, 0, 3) + 1) / 4;
+    }
+
     private bool CanFilterForeground()
     {
         if (!_guardForeground)
@@ -274,6 +331,11 @@ public sealed class LowLevelKeyboardHook
             (input.flags & KBDLLHOOKSTRUCT_FLAGS.LLKHF_EXTENDED) != 0);
         FilterDecision decision = _engine.Process(key, isDown);
         _activity?.Observe(key, isDown, decision.Chatter);
+        if (isDown && decision.Suppress && _restoreTimer == 0)
+        {
+            _restoreTimer = PInvoke.SetTimer(default(HWND), 0, RestoreIntervalMilliseconds, null);
+        }
+
         return decision.Suppress;
     }
 
