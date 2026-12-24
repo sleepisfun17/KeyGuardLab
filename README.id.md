@@ -94,7 +94,7 @@ Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui shortcu
 Untuk bikin installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC yang dipakai untuk build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, tambahkan `-InnoCompiler` dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.4
+.\installer\build-installer.ps1 -Version 0.1.5
 ```
 
 Hasil installer-nya ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan datanya di [KeyGuard.App](src/KeyGuard.App/), dan test-nya di [KeyGuard.Tests](tests/KeyGuard.Tests/).

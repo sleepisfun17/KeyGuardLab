@@ -20,7 +20,7 @@ dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
 ```
 
 - `publish.bat --no-pause` (wraps `publish.ps1`) publishes a self-contained single-file EXE to `src/KeyGuard.App/bin/Release/net10.0-windows/win-x64/phase3-publish`, cleanly closes a running copy at that path via the named event `Local\KeyGuardLab.PublishExit.<pid>`, and refreshes `KeyGuard Lab.lnk`.
-- `.\installer\build-installer.ps1 -Version <x.y.z>` builds the Inno Setup per-user installer into `installer/bin` (needs `ISCC.exe`; pass `-InnoCompiler` if not on PATH). Keep it equal to `<Version>` in `KeyGuard.App.csproj` (currently `0.1.4`).
+- `.\installer\build-installer.ps1 -Version <x.y.z>` builds the Inno Setup per-user installer into `installer/bin` (needs `ISCC.exe`; pass `-InnoCompiler` if not on PATH). Keep it equal to `<Version>` in `KeyGuard.App.csproj` (currently `0.1.5`).
 - Release assets must be named `KeyGuardLab-<version>-win-x64-setup.exe`: the updater finds the installer by that name. To release: set `<Version>`, rename the `Unreleased` section of `CHANGELOG.md` to `## [x.y.z]`, commit, then push tag `vx.y.z`. `release.yml` creates a **draft** release to publish by hand (versions with a `-` suffix are marked pre-release). Add user-visible changes to `Unreleased` as you make them.
 - NuGet versions are locked (`packages.lock.json`) and CI restores in locked mode: after changing a package, run `dotnet restore KeyGuardLab.sln --force-evaluate` and commit the lock files.
 - Set `KEYGUARD_DATA_DIRECTORY` to run the app against a scratch data folder instead of `%LOCALAPPDATA%\KeyGuardLab` (`settings.json` + `health.db`). Single-instance detection is keyed on this directory, so a different directory allows a second instance alongside the installed one.

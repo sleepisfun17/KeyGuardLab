@@ -106,7 +106,7 @@ For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-
 To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.4
+.\installer\build-installer.ps1 -Version 0.1.5
 ```
 
 The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.
