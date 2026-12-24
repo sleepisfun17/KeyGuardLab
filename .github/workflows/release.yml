@@ -1,5 +1,5 @@
-# Pushing a version tag (for example v0.1.4) builds the installer and creates a DRAFT release with it attached.
-# Nothing is published automatically: review the draft on GitHub and publish it by hand.
+# Pushing a version tag (for example v0.1.4) builds the installer and PUBLISHES a release with it attached.
+# There is no manual step: installed copies are offered the update as soon as this finishes, so test before tagging.
 # Before tagging, set <Version> in KeyGuard.App.csproj and add a "## [x.y.z]" section to CHANGELOG.md.
 name: Release
 
@@ -64,13 +64,13 @@ jobs:
           path: installer/bin/KeyGuardLab-${{ steps.version.outputs.version }}-win-x64-setup.exe
           if-no-files-found: error
 
-      - name: Create the draft release
+      - name: Publish the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $flags = @('--draft', '--verify-tag', '--title', "KeyGuard Lab $env:VERSION", '--notes-file', 'release-notes.md')
+          $flags = @('--verify-tag', '--title', "KeyGuard Lab $env:VERSION", '--notes-file', 'release-notes.md')
           if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
           gh release create $env:TAG "installer/bin/KeyGuardLab-$env:VERSION-win-x64-setup.exe" @flags
