@@ -29,6 +29,11 @@
                                         <Setter Property="BorderBrush" Value="{StaticResource OverlayPressedLineBrush}" />
                                         <Setter Property="TextElement.Foreground" Value="{StaticResource OverlayPressedTextBrush}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsBlockedFlash}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource BlockedChatterBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BlockedFlashLineBrush}" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource HeatDarkTextBrush}" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>

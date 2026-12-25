@@ -75,6 +75,14 @@ internal sealed class TelemetryStore(string directory)
                 blocked INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, key_id)
             ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS passed_repeat (
+                profile_id TEXT NOT NULL,
+                minute_utc INTEGER NOT NULL,
+                key_id INTEGER NOT NULL,
+                gap_ms INTEGER NOT NULL,
+                samples INTEGER NOT NULL,
+                PRIMARY KEY (profile_id, minute_utc, key_id, gap_ms)
+            ) WITHOUT ROWID;
             """;
         command.ExecuteNonQuery();
 
@@ -191,10 +199,15 @@ internal sealed class TelemetryStore(string directory)
         if (batch.Intervals.Count > 0)
         {
             var intervalCounts = new Dictionary<(int KeyId, long GapMs), long>();
+            var passedCounts = new Dictionary<(int KeyId, long GapMs), long>();
             foreach (KeyInterval interval in batch.Intervals)
             {
                 var bucket = (KeyAddress.Encode(interval.Key), (long)GapBucket(interval.GapTicks));
                 intervalCounts[bucket] = intervalCounts.GetValueOrDefault(bucket) + 1;
+                if (!interval.Blocked && bucket.Item2 <= ChatterAnalysis.MaximumGapMs)
+                {
+                    passedCounts[bucket] = passedCounts.GetValueOrDefault(bucket) + 1;
+                }
             }
 
             using SqliteCommand histogram = db.CreateCommand();
@@ -208,6 +221,19 @@ internal sealed class TelemetryStore(string directory)
             SqliteParameter histogramGap = histogram.Parameters.Add("$gap", SqliteType.Integer);
             SqliteParameter samples = histogram.Parameters.Add("$samples", SqliteType.Integer);
             foreach (var (bucket, count) in intervalCounts)
+            {
+                histogramKey.Value = bucket.KeyId;
+                histogramGap.Value = bucket.GapMs;
+                samples.Value = count;
+                histogram.ExecuteNonQuery();
+            }
+
+            histogram.CommandText = """
+                INSERT INTO passed_repeat VALUES ($profile, $minute, $key, $gap, $samples)
+                ON CONFLICT (profile_id, minute_utc, key_id, gap_ms) DO UPDATE SET samples = samples + excluded.samples
+                """;
+            histogram.Parameters.AddWithValue("$minute", observed / 60_000);
+            foreach (var (bucket, count) in passedCounts)
             {
                 histogramKey.Value = bucket.KeyId;
                 histogramGap.Value = bucket.GapMs;
@@ -285,6 +311,33 @@ internal sealed class TelemetryStore(string directory)
         return samples;
     }
 
+    /// <summary>Fast repeats that reached apps since a date, by key and gap. Earlier versions did not save the date.</summary>
+    public Dictionary<PhysicalKey, long[]> ReadPassedRepeats(string profileId, DateTimeOffset since)
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand query = db.CreateCommand();
+        query.CommandText = """
+            SELECT key_id, gap_ms, SUM(samples) FROM passed_repeat
+            WHERE profile_id = $profile AND minute_utc >= $since GROUP BY key_id, gap_ms
+            """;
+        query.Parameters.AddWithValue("$profile", profileId);
+        query.Parameters.AddWithValue("$since", since.ToUnixTimeSeconds() / 60);
+        using SqliteDataReader records = query.ExecuteReader();
+        var passed = new Dictionary<PhysicalKey, long[]>();
+        while (records.Read())
+        {
+            PhysicalKey key = KeyAddress.Decode(records.GetInt32(0));
+            if (!passed.TryGetValue(key, out long[]? gaps))
+            {
+                passed.Add(key, gaps = new long[ChatterAnalysis.MaximumGapMs + 1]);
+            }
+
+            gaps[records.GetInt32(1)] = records.GetInt64(2);
+        }
+
+        return passed;
+    }
+
     public ChatterAnalysis ReadChatterAnalysis(string profileId)
     {
         Dictionary<PhysicalKey, KeyTotals> totals = ReadAllTimeTotals(profileId);
@@ -301,7 +354,7 @@ internal sealed class TelemetryStore(string directory)
         query.Parameters.AddWithValue("$profile", profileId);
         query.Parameters.AddWithValue("$max_gap", ChatterAnalysis.MaximumGapMs);
         var fresh = new Dictionary<PhysicalKey, long[]>();
-        var bounces = new Dictionary<PhysicalKey, long>();
+        var visible = new Dictionary<PhysicalKey, long[]>();
         using (SqliteDataReader records = query.ExecuteReader())
         {
             while (records.Read())
@@ -314,6 +367,7 @@ internal sealed class TelemetryStore(string directory)
                 if (!fresh.TryGetValue(key, out long[]? counts))
                 {
                     fresh.Add(key, counts = new long[ChatterAnalysis.MaximumGapMs + 1]);
+                    visible.Add(key, new long[ChatterAnalysis.MaximumGapMs + 1]);
                     if (resetKnown)
                     {
                         KeyTotals total = totals.GetValueOrDefault(key);
@@ -323,11 +377,8 @@ internal sealed class TelemetryStore(string directory)
                 }
 
                 counts[gap] = sinceReset;
-                if (gap <= ChatterAnalysis.BounceGapMs)
-                {
-                    // Resets from earlier versions did not save press totals, so they only restart suggestions.
-                    bounces[key] = bounces.GetValueOrDefault(key) + (resetKnown ? sinceReset : samples);
-                }
+                // Resets from earlier versions did not save press totals, so they only restart suggestions.
+                visible[key][gap] = resetKnown ? sinceReset : samples;
             }
         }
 
@@ -340,12 +391,9 @@ internal sealed class TelemetryStore(string directory)
                 analysis.Suggestions.Add(key, suggestion);
             }
 
-            // Saved intervals do not say which were blocked, so take every block off to avoid false alarms.
-            long passed = bounces.GetValueOrDefault(key) - total.Blocked;
-            if (ChatterAnalysis.IsChatter(passed, total.Presses))
-            {
-                analysis.Passed.Add(key, passed);
-            }
+            // The all-time intervals do not say which were blocked, so take every block off to avoid false alarms.
+            analysis.Passed.Add(key,
+                new PassedRepeats(ChatterAnalysis.WithoutBlocked(visible[key], total.Blocked), total.Presses));
         }
 
         return analysis;
@@ -388,6 +436,7 @@ internal sealed class TelemetryStore(string directory)
             DELETE FROM key_suggestion_baseline WHERE profile_id = $profile;
             DELETE FROM key_reset_totals WHERE profile_id = $profile;
             DELETE FROM chatter_event WHERE profile_id = $profile;
+            DELETE FROM passed_repeat WHERE profile_id = $profile;
             """;
         command.Parameters.AddWithValue("$profile", profileId);
         command.ExecuteNonQuery();

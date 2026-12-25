@@ -19,6 +19,7 @@ public partial class KeyboardOverlayWindow : Window
     private static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(100);
     private readonly bool[] _down = new bool[512];
     private readonly long[] _highlightUntil = new long[512];
+    private readonly long[] _blockedUntil = new long[512];
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = ActiveInterval };
     private HwndSource? _source;
     private KeyboardActivity? _filterActivity;
@@ -57,6 +58,7 @@ public partial class KeyboardOverlayWindow : Window
         UpdateRawInputRegistration();
         Array.Clear(_down);
         Array.Clear(_highlightUntil);
+        Array.Clear(_blockedUntil);
         RefreshHighlights();
     }
 
@@ -179,9 +181,15 @@ public partial class KeyboardOverlayWindow : Window
                     _filterLitAt = now;
                 }
 
+                if (activity.WasBlockedAfter(key, _filterRefreshedAt))
+                {
+                    _blockedUntil[index] = now + MainViewModel.BlockedFlashTicks;
+                }
+
                 bool down = activity.IsKeyDown(key);
                 tile.IsHighlighted = down || _highlightUntil[index] > now;
-                if (tile.IsHighlighted)
+                tile.IsBlockedFlash = _blockedUntil[index] > now;
+                if (tile.IsHighlighted || tile.IsBlockedFlash)
                 {
                     _filterLitAt = now;
                 }
@@ -209,6 +217,7 @@ public partial class KeyboardOverlayWindow : Window
             int index = KeyAddress.Encode(key);
             bool pulse = !_down[index] && _highlightUntil[index] > now;
             tile.IsHighlighted = _down[index] || pulse;
+            tile.IsBlockedFlash = false; // Nothing is blocked while the filter is not running.
             pendingPulse |= pulse;
         }
 

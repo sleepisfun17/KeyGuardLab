@@ -8,6 +8,8 @@ namespace KeyGuard.App.ViewModels;
 internal sealed partial class MainViewModel
 {
     private static readonly long KeyHighlightTicks = Stopwatch.Frequency * 120 / 1000;
+    /// <summary>A blocked press flashes longer than a normal one so it can be noticed.</summary>
+    internal static readonly long BlockedFlashTicks = Stopwatch.Frequency * 400 / 1000;
     private readonly DispatcherTimer _keyHighlightTimer;
     [ObservableProperty]
     private KeyboardActivity? _activity;
@@ -55,16 +57,20 @@ internal sealed partial class MainViewModel
             foreach (KeyTile tile in Keys)
             {
                 tile.IsHighlighted = false;
+                tile.IsBlockedFlash = false;
             }
         }
     }
 
     private void RefreshKeyHighlights()
     {
-        long since = Math.Max(_highlightStartedAfter, Stopwatch.GetTimestamp() - KeyHighlightTicks);
+        long now = Stopwatch.GetTimestamp();
+        long since = Math.Max(_highlightStartedAfter, now - KeyHighlightTicks);
+        long blockedSince = Math.Max(_highlightStartedAfter, now - BlockedFlashTicks);
         foreach (KeyTile tile in Keys)
         {
             tile.IsHighlighted = tile.Geometry.Key is { } key && Activity?.WasPressedAfter(key, since) == true;
+            tile.IsBlockedFlash = tile.Geometry.Key is { } blocked && Activity?.WasBlockedAfter(blocked, blockedSince) == true;
         }
     }
 }

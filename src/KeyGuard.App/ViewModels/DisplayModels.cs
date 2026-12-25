@@ -70,6 +70,10 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [ObservableProperty]
     private bool _isHighlighted;
 
+    /// <summary>Chatter on this key was blocked a moment ago.</summary>
+    [ObservableProperty]
+    private bool _isBlockedFlash;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDebounceSuggestion))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]

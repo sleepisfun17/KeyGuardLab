@@ -13,7 +13,7 @@ internal sealed class WindowTray : IDisposable
 {
     private readonly MainViewModel _viewModel;
     private readonly ContextMenu _menu;
-    private readonly BitmapSource _iconImage;
+    private readonly Dictionary<string, BitmapSource> _iconImages = [];
     private readonly MenuItem _toggle;
     private readonly MenuItem _profiles;
     private readonly MenuItem _overlay;
@@ -38,7 +38,6 @@ internal sealed class WindowTray : IDisposable
         _menu.Items.Add(new Separator());
         _menu.Items.Add(quit);
         _menu.Opened += (_, _) => PopulateMenu();
-        _iconImage = CreateIcon();
         _icon = CreateNotifyIcon();
         viewModel.PropertyChanged += OnViewModelChanged;
     }
@@ -77,7 +76,7 @@ internal sealed class WindowTray : IDisposable
     }
 
     private NotifyIcon CreateNotifyIcon() =>
-        new() { Icon = _iconImage, Menu = _menu, TooltipText = _viewModel.TrayTooltip };
+        new() { Icon = IconImage(), Menu = _menu, TooltipText = _viewModel.TrayTooltip };
 
     private void PopulateMenu()
     {
@@ -104,6 +103,10 @@ internal sealed class WindowTray : IDisposable
         {
             _icon.TooltipText = _viewModel.TrayTooltip;
         }
+        else if (args.PropertyName == nameof(MainViewModel.CaptureStateBrushKey))
+        {
+            _icon.Icon = IconImage();
+        }
     }
 
     public void Dispose()
@@ -120,19 +123,32 @@ internal sealed class WindowTray : IDisposable
 
     private static Brush ThemeBrush(string key) => (Brush)Application.Current.FindResource(key);
 
-    private static BitmapSource CreateIcon()
+    private BitmapSource IconImage()
+    {
+        string state = _viewModel.CaptureStateBrushKey;
+        if (!_iconImages.TryGetValue(state, out BitmapSource? image))
+        {
+            _iconImages[state] = image = CreateIcon(state);
+        }
+
+        return image;
+    }
+
+    /// <summary>The wave is grey while paused, and a dot shows the state: green, amber or grey.</summary>
+    internal static BitmapSource CreateIcon(string stateBrushKey)
     {
         var visual = new DrawingVisual();
         using (DrawingContext drawing = visual.RenderOpen())
         {
             drawing.DrawRoundedRectangle(ThemeBrush("TintBrush"), null, new Rect(0, 0, 32, 32), 6, 6);
-            var pen = new Pen(ThemeBrush("AccentBrush"), 2.5)
+            var pen = new Pen(ThemeBrush(stateBrushKey), 2.5)
             {
                 LineJoin = PenLineJoin.Round,
                 StartLineCap = PenLineCap.Round,
                 EndLineCap = PenLineCap.Round
             };
             drawing.DrawGeometry(null, pen, Geometry.Parse("M4,16 L9,16 12,9 17,23 21,14 24,16 28,16"));
+            drawing.DrawEllipse(ThemeBrush(stateBrushKey), new Pen(ThemeBrush("WindowBrush"), 2), new Point(25, 25), 6.5, 6.5);
         }
         var bitmap = new RenderTargetBitmap(32, 32, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);

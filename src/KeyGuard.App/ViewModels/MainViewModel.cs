@@ -31,6 +31,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private AppSettings _settings = new();
     private Dictionary<PhysicalKey, KeyTotals> _totals = [];
     private ChatterAnalysis _chatter = ChatterAnalysis.Empty;
+    private Dictionary<PhysicalKey, long[]>? _passedInRange;
     private long[] _intervalSamples = [];
     private ChatterFilterEngine? _engine;
     private LowLevelKeyboardHook? _hook;
@@ -61,6 +62,11 @@ internal sealed partial class MainViewModel : ObservableObject
             Interval = TimeSpan.FromMilliseconds(32)
         };
         _keyHighlightTimer.Tick += (_, _) => RefreshKeyHighlights();
+        _foregroundTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(500)
+        };
+        _foregroundTimer.Tick += (_, _) => RecheckForeground();
         RebuildKeys();
     }
 
@@ -204,8 +210,11 @@ internal sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedRangeChanged(HistoryRange value) => _ = RefreshHistoryAsync();
-
+    partial void OnSelectedRangeChanged(HistoryRange value)
+    {
+        OnPropertyChanged(nameof(HasUndatedNote));
+        _ = RefreshHistoryAsync();
+    }
 
     partial void OnSelectedProfileChanged(KeyboardProfile? value)
     {
@@ -231,8 +240,10 @@ internal sealed partial class MainViewModel : ObservableObject
         LiveFeed.Clear();
         OnPropertyChanged(nameof(HasLiveFeed));
         _totals = [];
+        _passedInRange = null;
         RefreshDisplay();
         ReadThreshold();
+        RefreshRanking();
         _ = RefreshHistoryAsync();
         UpdateCaptureStatus();
         _ = ReconcileCaptureAsync();
@@ -246,19 +257,24 @@ internal sealed partial class MainViewModel : ObservableObject
             _engine?.SetThreshold(SelectedKey, value);
             HasOverride = true;
             ScheduleSave();
+            UpdateCaptureStatus();
             RefreshKeyMarkers();
             RefreshHistogram();
+            RefreshRanking();
         }
     }
 
     [RelayCommand]
     private void SelectKey(KeyTile? tile)
     {
-        if (tile?.Geometry.Key is not { } key)
+        if (tile?.Geometry.Key is { } key)
         {
-            return;
+            InspectKey(key);
         }
+    }
 
+    private void InspectKey(PhysicalKey key)
+    {
         InspectorOpen = true;
         if (SelectedKey == key)
         {
@@ -288,6 +304,8 @@ internal sealed partial class MainViewModel : ObservableObject
         ReadThreshold();
         RefreshKeyMarkers();
         RefreshHistogram();
+        RefreshRanking();
+        UpdateCaptureStatus();
         ScheduleSave();
     }
 
@@ -644,12 +662,16 @@ internal sealed partial class MainViewModel : ObservableObject
         long version = _queryVersion;
         try
         {
-            ChatterAnalysis chatter = await Task.Run(() => _store.ReadChatterAnalysis(profile.Id));
+            DateTimeOffset? since = _historySince;
+            var (chatter, passed) = await Task.Run(() =>
+                (_store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since)));
             if (version == _queryVersion && !_closing)
             {
                 _chatter = chatter;
+                _passedInRange = passed;
                 RefreshKeyMarkers();
                 RefreshHistogram();
+                RefreshRanking();
             }
         }
         catch (Exception error) when (IsStorageError(error))
@@ -675,14 +697,17 @@ internal sealed partial class MainViewModel : ObservableObject
         _historySince = since;
         try
         {
-            var (totals, samples, chatter) = await Task.Run(() =>
-                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key), _store.ReadChatterAnalysis(profile.Id)));
+            var (totals, samples, chatter, passed) = await Task.Run(() =>
+                (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key),
+                    _store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
                 _intervalSamples = samples;
                 _chatter = chatter;
+                _passedInRange = passed;
                 RefreshDisplay();
+                RefreshRanking();
             }
         }
         catch (SqliteException error)
@@ -765,16 +790,39 @@ internal sealed partial class MainViewModel : ObservableObject
 
             int threshold = profile.GetThreshold(key);
             tile.DebounceMs = threshold;
-            tile.SuggestedDebounceMs = _chatter.Suggestions.TryGetValue(key, out DebounceSuggestion suggestion)
-                ? suggestion.IncreaseFrom(threshold)
-                : null;
-            tile.PassedChatter = PassedChatter(_chatter, key, threshold);
+            tile.SuggestedDebounceMs = _chatter.SuggestIncrease(key, threshold);
+            tile.PassedChatter = _chatter.Suspected(key, threshold);
         }
     }
 
-    /// <summary>Chatter that got through, or 0 once the key's debounce is long enough to block it.</summary>
-    internal static long PassedChatter(ChatterAnalysis chatter, PhysicalKey key, int thresholdMs) =>
-        thresholdMs > ChatterAnalysis.BounceGapMs ? 0 : chatter.Passed.GetValueOrDefault(key);
+    /// <summary>The Auto-Detect text for one key, or null when no chatter was seen on it.</summary>
+    internal static string? DescribeChatter(ChatterAnalysis chatter, PhysicalKey key, int thresholdMs)
+    {
+        PassedRepeats? passed = chatter.Passed.GetValueOrDefault(key);
+        bool known = chatter.Suggestions.TryGetValue(key, out DebounceSuggestion suggestion);
+        long getsThrough = passed?.GetThrough(thresholdMs) ?? 0;
+        if (chatter.SuggestIncrease(key, thresholdMs) is int candidate)
+        {
+            return passed?.MissedBy(thresholdMs) > 0
+                ? $"{thresholdMs} ms misses {getsThrough:N0} repeats, up to {passed.LongestGapMs} ms after release. Try {candidate} ms."
+                : $"Try {candidate} ms. This key repeated {suggestion.Bounces:N0} times within {ChatterAnalysis.BounceGapMs} ms of release, too fast for a finger.";
+        }
+
+        if (thresholdMs > 0 && getsThrough > 0)
+        {
+            return $"{thresholdMs} ms covers most of the chatter. Repeats still passed: {getsThrough:N0}, too few to suggest more.";
+        }
+
+        if (known)
+        {
+            return "The current threshold covers the chatter seen on this key.";
+        }
+
+        return passed?.Suspected(thresholdMs) is > 0 and long suspected
+            ? $"Suspected chatter: about {suspected:N0} repeats within {ChatterAnalysis.ClearGapMs} ms got through, " +
+                "most of them before the last reset. Raise the debounce, or reset again if you fixed the switch."
+            : null;
+    }
 
     private void RefreshHistogram()
     {
@@ -798,18 +846,8 @@ internal sealed partial class MainViewModel : ObservableObject
         if (SelectedProfile is { } profile)
         {
             int threshold = profile.GetThreshold(SelectedKey);
-            if (_chatter.Suggestions.TryGetValue(SelectedKey, out DebounceSuggestion suggestion))
-            {
-                _suggestedThreshold = suggestion.IncreaseFrom(threshold);
-                Suggestion = _suggestedThreshold is int candidate
-                    ? $"Try {candidate} ms. This key repeated {suggestion.Bounces:N0} times within {ChatterAnalysis.BounceGapMs} ms of release, too fast for a finger."
-                    : "The current threshold covers the chatter seen on this key.";
-            }
-            else if (PassedChatter(_chatter, SelectedKey, threshold) is > 0 and long passed)
-            {
-                Suggestion = $"Suspected chatter: about {passed:N0} repeats within {ChatterAnalysis.BounceGapMs} ms got through, " +
-                    "most of them before the last reset. Raise the debounce, or reset again if you fixed the switch.";
-            }
+            _suggestedThreshold = _chatter.SuggestIncrease(SelectedKey, threshold);
+            Suggestion = DescribeChatter(_chatter, SelectedKey, threshold) ?? Suggestion;
         }
         OnPropertyChanged(nameof(HasSuggestion));
     }
@@ -852,6 +890,7 @@ internal sealed partial class MainViewModel : ObservableObject
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
+        _foregroundTimer.Stop();
         _foreground.Changed -= ForegroundChanged;
         _foreground.Dispose();
         _hook?.Stop();

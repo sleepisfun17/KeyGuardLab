@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyGuard.App.Models;
 using KeyGuard.App.Persistence;
+using KeyGuard.Core.Filtering;
 using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Windows;
 using Microsoft.Data.Sqlite;
@@ -284,14 +285,17 @@ internal sealed partial class MainViewModel
         DateTimeOffset? since = SelectedRange.Start();
         var overrides = new Dictionary<string, int>(profile.KeyThresholdsMs);
         int defaultThreshold = profile.DefaultThresholdMs;
+        int ThresholdOf(PhysicalKey key) => overrides.GetValueOrDefault(KeyAddress.Format(key), defaultThreshold);
         string path = dialog.FileName;
         bool csv = dialog.FilterIndex == 2;
         try
         {
             await Task.Run(() =>
             {
-                var totals = _store.ReadTotals(profileId, since);
-                var report = SwitchHealthReport.Create(name, range, since, totals, overrides, defaultThreshold);
+                var ranking = ChatterRanking.Build(_store.ReadTotals(profileId, since),
+                    since is { } start ? _store.ReadPassedRepeats(profileId, start) : null,
+                    _store.ReadChatterAnalysis(profileId), ThresholdOf);
+                var report = SwitchHealthReport.Create(name, range, since, ranking);
                 report.Save(path, csv);
             });
             ReportStatus = $"Exported {Path.GetFileName(path)}.";

@@ -10,10 +10,12 @@
     <SolidColorBrush x:Key="MutedBrush" Color="#A6B2CA" />
     <SolidColorBrush x:Key="AccentBrush" Color="#82E0CB" />
     <SolidColorBrush x:Key="BlockedChatterBrush" Color="#FF8585" />
+    <SolidColorBrush x:Key="BlockedFlashBrush" Color="#D0FF8585" />
+    <SolidColorBrush x:Key="BlockedFlashLineBrush" Color="#FFE1E1" />
     <SolidColorBrush x:Key="DebounceSuggestionBrush" Color="#FFCA72" />
     <SolidColorBrush x:Key="DebounceActiveBrush" Color="#B9A3FF" />
     <!-- Top-right corner mark; its outer edge follows the key's inner corner radius. -->
-    <Geometry x:Key="DebounceCornerGeometry">M0,0 L5,0 A5,5 0 0 1 10,5 L10,10 Z</Geometry>
+    <Geometry x:Key="DebounceCornerGeometry">M0,0 L10,0 A5,5 0 0 1 15,5 L15,15 Z</Geometry>
     <!-- Warning triangle with a cut-out exclamation mark. -->
     <Geometry x:Key="SuspectedChatterGeometry">F0 M5.5,0 L11,10 L0,10 Z M4.8,3.4 L6.2,3.4 L6,6.6 L5,6.6 Z M4.9,7.4 L6.1,7.4 L6.1,8.7 L4.9,8.7 Z</Geometry>
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
@@ -120,11 +122,20 @@
                                 IsHitTestVisible="False" Visibility="Collapsed"
                                 anim:Presence.IsPresent="{Binding IsHighlighted}" anim:Presence.InstantEnter="True"
                                 anim:Presence.ExitMs="160" />
+                        <Border x:Name="BlockedChatterMarker" Width="8" HorizontalAlignment="Left" Margin="1"
+                                CornerRadius="5,0,0,5" Background="{StaticResource BlockedChatterBrush}"
+                                BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="0,0,1.5,0"
+                                IsHitTestVisible="False" Visibility="Collapsed" />
                         <Path x:Name="DebounceMarker" Data="{StaticResource DebounceCornerGeometry}"
                               Fill="{StaticResource DebounceActiveBrush}" Stroke="{StaticResource HeatDarkTextBrush}"
                               StrokeThickness="1" HorizontalAlignment="Right"
                               VerticalAlignment="Top" Margin="0,1,1,0" IsHitTestVisible="False" Visibility="Collapsed" />
-                        <ContentPresenter x:Name="KeyContent" Margin="7,5" />
+                        <Border x:Name="BlockedFlash" CornerRadius="6" Background="{StaticResource BlockedFlashBrush}"
+                                BorderBrush="{StaticResource BlockedFlashLineBrush}" BorderThickness="2"
+                                IsHitTestVisible="False" Visibility="Collapsed"
+                                anim:Presence.IsPresent="{Binding IsBlockedFlash}" anim:Presence.InstantEnter="True"
+                                anim:Presence.ExitMs="160" />
+                        <ContentPresenter x:Name="KeyContent" Margin="7,5,5,5" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -139,11 +150,17 @@
                         <DataTrigger Binding="{Binding HasDebounce}" Value="True">
                             <Setter TargetName="DebounceMarker" Property="Visibility" Value="Visible" />
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding HasBlockedChatter}" Value="True">
+                            <Setter TargetName="BlockedChatterMarker" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="KeyContent" Property="Margin" Value="11,5,5,5" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding HasDebounceSuggestion}" Value="True">
+                            <Setter TargetName="BlockedChatterMarker" Property="Margin" Value="2" />
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource DebounceSuggestionBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Selected}" Value="True">
+                            <Setter TargetName="BlockedChatterMarker" Property="Margin" Value="2" />
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
                         </DataTrigger>

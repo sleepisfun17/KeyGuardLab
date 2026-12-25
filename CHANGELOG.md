@@ -4,6 +4,15 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+- New: a key flashes coral, on the heatmap and the desktop overlay, the moment its chatter is blocked.
+- New: a colored state dot in the window and on the tray icon: green while filtering, amber while bypassed or waiting, grey while paused. The status line and tray tooltip also say how many keys have debounce, because a key at 0 ms is never filtered.
+- New: a Ranking tab beside the heatmap lists keys by chatter, with what was blocked, what still gets through, and the suggested debounce. Sort by any column, and apply suggestions one at a time or all at once.
+- New: the exported report includes each key's rank, repeats that get through, and suggested debounce.
+- Fix: "Suspected chatter" was hidden on any key with a debounce above 10 ms. It now counts repeats within 20 ms that the key's current debounce does not block.
+- Fix: Auto-Detect stopped at a value that covers most chatter. When three or more repeats get past an active debounce, it now suggests a value that covers them, up to 24 ms, and it no longer suggests more when nothing gets through.
+- Change: the heatmap marks are larger. Blocked chatter is now a coral edge along the full height of the key.
+- Fix: filtering could stay off in a window, while still showing "Active", when Windows reported the focus change early or not at all.
+
 ## [0.1.5]
 
 - New: a "Suspected chatter" mark on keys where chatter gets through because their debounce is off or too low.

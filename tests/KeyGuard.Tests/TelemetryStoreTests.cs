@@ -86,21 +86,21 @@ public sealed class TelemetryStoreTests : IDisposable
             [.. Enumerable.Repeat(Interval(S, 3, blocked: true), 2), .. Enumerable.Repeat(Interval(S, 3), 4),
                 .. Enumerable.Repeat(Interval(E, 3), 5)]));
         // The first read loads the totals; the next batch must be added to them exactly once.
-        Assert.Empty(store.ReadChatterAnalysis("typing").Passed);
+        Assert.Equal(0, store.ReadChatterAnalysis("typing").Suspected(S, 0));
         store.Append(new TelemetryBatch("second", "typing", DateTimeOffset.UnixEpoch, [new(S, 1000, 0)], [Interval(S, 3)]));
 
         ChatterAnalysis analysis = store.ReadChatterAnalysis("typing");
-        Assert.Equal(new KeyValuePair<PhysicalKey, long>(S, 5), Assert.Single(analysis.Passed));
-        Assert.Equal(5, MainViewModel.PassedChatter(analysis, S, 0));
-        Assert.Equal(5, MainViewModel.PassedChatter(analysis, S, 10));
-        Assert.Equal(0, MainViewModel.PassedChatter(analysis, S, 11));
+        Assert.Equal(5, analysis.Suspected(S, 0));
+        Assert.Equal(5, analysis.Suspected(S, 3));
+        Assert.Equal(0, analysis.Suspected(S, 4));
+        Assert.Equal(0, analysis.Suspected(E, 0));
 
         store.ResetSuggestion("typing", S);
-        Assert.Empty(store.ReadChatterAnalysis("typing").Passed);
+        Assert.Equal(0, store.ReadChatterAnalysis("typing").Suspected(S, 0));
         // Presses from before the reset no longer dilute the rate.
         store.Append(new TelemetryBatch("third", "typing", DateTimeOffset.UnixEpoch,
             [new(S, 5000, 0)], Enumerable.Repeat(Interval(S, 3), 5).ToArray()));
-        Assert.Equal(5, store.ReadChatterAnalysis("typing").Passed[S]);
+        Assert.Equal(5, store.ReadChatterAnalysis("typing").Suspected(S, 0));
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class TelemetryStoreTests : IDisposable
 
         ChatterAnalysis analysis = store.ReadChatterAnalysis("typing");
         Assert.Empty(analysis.Suggestions);
-        Assert.Equal(8, analysis.Passed[S]);
+        Assert.Equal(8, analysis.Suspected(S, 0));
     }
 
     [Fact]
@@ -260,12 +260,31 @@ public sealed class TelemetryStoreTests : IDisposable
 
         store.DeleteProfileHistory("typing");
 
-        foreach (string table in new[] { "key_activity", "key_interval_count", "key_suggestion_baseline", "key_reset_totals", "chatter_event" })
+        foreach (string table in new[] { "key_activity", "key_interval_count", "key_suggestion_baseline", "key_reset_totals", "chatter_event", "passed_repeat" })
         {
             command.CommandText = $"SELECT group_concat(DISTINCT profile_id) FROM {table}";
             Assert.Equal("gaming", command.ExecuteScalar());
         }
         Assert.Equal(new KeyTotals(5, 1), store.ReadTotals("gaming", since: null)[S]);
+    }
+
+    [Fact]
+    public void PassedRepeatsAreSavedByDateWithoutBlockedOrSlowOnes()
+    {
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        var first = new TelemetryBatch("first", "typing", DateTimeOffset.UnixEpoch, [new(S, 4, 1)],
+            [Interval(S, 16), Interval(S, 8, blocked: true), Interval(S, 90)]);
+        store.Append(first);
+        store.Append(first);
+        store.Append(new TelemetryBatch("second", "typing", DateTimeOffset.UnixEpoch.AddDays(1), [new(S, 2, 0)],
+            [Interval(S, 16), Interval(S, 18)]));
+
+        long[] all = store.ReadPassedRepeats("typing", DateTimeOffset.UnixEpoch)[S];
+        Assert.Equal((2, 1, 3), (all[16], all[18], all.Sum()));
+        long[] recent = store.ReadPassedRepeats("typing", DateTimeOffset.UnixEpoch.AddDays(1))[S];
+        Assert.Equal((1, 1, 2), (recent[16], recent[18], recent.Sum()));
+        Assert.Empty(store.ReadPassedRepeats("gaming", DateTimeOffset.UnixEpoch));
     }
 
     [Fact]

@@ -56,6 +56,24 @@ public sealed class KeyboardActivityTests
     }
 
     [Fact]
+    public void OnlyBlockedPressesCountAsRecentlyBlocked()
+    {
+        var key = new PhysicalKey(0x1E);
+        var otherKey = new PhysicalKey(0x1F);
+        var activity = new KeyboardActivity { TrackRecentPresses = true };
+        activity.Observe(key, isDown: true, chatter: null);
+        activity.Observe(key, isDown: false, chatter: null);
+        Assert.False(activity.WasBlockedAfter(key, 0));
+
+        activity.Observe(key, isDown: true, chatter: new ChatterSample(key, 1, 1));
+        long afterBlock = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        Assert.True(activity.WasBlockedAfter(key, 0));
+        Assert.False(activity.WasBlockedAfter(key, afterBlock));
+        Assert.False(activity.WasBlockedAfter(otherKey, 0));
+    }
+
+    [Fact]
     public void TotalsCountPhysicalPressesEvenWhenOldIntervalSamplesAreDropped()
     {
         const int presses = 1026;

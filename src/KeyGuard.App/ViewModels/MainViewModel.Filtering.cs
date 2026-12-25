@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using KeyGuard.Core.Profiles;
 using KeyGuard.Core.Telemetry;
@@ -11,7 +12,11 @@ namespace KeyGuard.App.ViewModels;
 
 internal sealed partial class MainViewModel
 {
+    internal const string FilteringBrushKey = "AccentBrush";
+    internal const string WaitingBrushKey = "DebounceSuggestionBrush";
+    internal const string PausedBrushKey = "MutedBrush";
     private readonly ForegroundProcessWatcher _foreground = new();
+    private readonly DispatcherTimer _foregroundTimer;
     private readonly SemaphoreSlim _captureGate = new(1);
     private ForegroundBypassRules _bypassRules = new(ForegroundBypassRules.DefaultExecutables);
     private nint _queriedForeground;
@@ -32,6 +37,10 @@ internal sealed partial class MainViewModel
 
     [ObservableProperty]
     private string _gameBypassStatus = "Watching for listed games";
+
+    /// <summary>Theme brush for the state dot: green while filtering, amber while waiting or bypassed, grey while paused.</summary>
+    [ObservableProperty]
+    private string _captureStateBrushKey = PausedBrushKey;
 
     [ObservableProperty]
     private string _trayTooltip = "KeyGuard Lab — Paused";
@@ -59,10 +68,39 @@ internal sealed partial class MainViewModel
         CaptureStatus = !IsArmed ? _filterError ?? "Paused"
             : BypassedExecutable is { } executable ? $"Auto-bypassed ({executable})"
             : GameBypassEnabled && _approvedForeground == 0 ? GameBypassStatus
-            : IsCapturing ? $"Active ({SelectedProfile?.Name})" : "Starting filter…";
+            : IsCapturing ? $"Active ({SelectedProfile?.Name}) · {ProtectionSummary(SelectedProfile)}" : "Starting filter…";
+
+        // Every focus change is checked briefly; keep the last color so the dot and tray icon do not flicker.
+        if (!IsArmed || !_checkingForeground)
+        {
+            CaptureStateBrushKey = !IsArmed ? PausedBrushKey
+                : IsCapturing && WantsHook() ? FilteringBrushKey : WaitingBrushKey;
+        }
 
         string tooltip = $"KeyGuard Lab — {CaptureStatus}";
         TrayTooltip = tooltip.Length <= 127 ? tooltip : tooltip[..126] + "…";
+    }
+
+    /// <summary>Says how much of the profile can block chatter: a key at 0 ms is only measured.</summary>
+    internal static string ProtectionSummary(KeyboardProfile? profile)
+    {
+        if (profile is null)
+        {
+            return "no profile";
+        }
+
+        if (profile.DefaultThresholdMs > 0)
+        {
+            return "all keys protected by default";
+        }
+
+        int count = profile.KeyThresholdsMs.Values.Count(milliseconds => milliseconds > 0);
+        return count switch
+        {
+            0 => "no keys protected yet",
+            1 => "1 key protected",
+            _ => $"{count} keys protected"
+        };
     }
 
     private void ConfigureForegroundWatch()
@@ -98,11 +136,27 @@ internal sealed partial class MainViewModel
             }
         }
 
+        _foregroundTimer.IsEnabled = _watchingForeground && !_closing;
         UpdateCaptureStatus();
         _ = ReconcileCaptureAsync();
     }
 
     private void ForegroundChanged() => CheckForeground(force: false);
+
+    /// <summary>
+    /// Windows can raise the focus event before the new window is reported as foreground, or not at all.
+    /// The hook would then pass every key in that window while the app still shows "Active".
+    /// </summary>
+    private void RecheckForeground()
+    {
+        if (MissedForegroundChange(ForegroundProcessWatcher.CurrentWindow, _queriedForeground))
+        {
+            CheckForeground(force: false);
+        }
+    }
+
+    /// <summary>No foreground window is normal for a moment during a switch, so it is not a missed change.</summary>
+    internal static bool MissedForegroundChange(nint current, nint lastChecked) => current != 0 && current != lastChecked;
 
     private void CheckForeground(bool force)
     {

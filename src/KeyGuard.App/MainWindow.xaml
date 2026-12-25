@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:anim="clr-namespace:KeyGuard.App.Animation"
+                 xmlns:local="clr-namespace:KeyGuard.App"
                  Title="KeyGuard Lab" Icon="Assets/KeyGuard.ico" Width="1360" Height="875" MinWidth="840" MinHeight="560"
                  Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
                  ExtendsContentIntoTitleBar="True" WindowStartupLocation="CenterScreen"
@@ -33,8 +34,12 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Switch health" Style="{StaticResource PageTitle}" />
-                        <TextBlock x:Name="CaptureStatusText" Text="{Binding CaptureStatus}" Style="{StaticResource Caption}"
-                                   AutomationProperties.AutomationId="CaptureStatus" TextTrimming="CharacterEllipsis" />
+                        <StackPanel x:Name="CaptureStatusText" Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Margin="0,1,7,0" VerticalAlignment="Center"
+                                     Fill="{Binding CaptureStateBrushKey, Converter={StaticResource ThemeBrush}}" />
+                            <TextBlock Text="{Binding CaptureStatus}" Style="{StaticResource Caption}" FontSize="14"
+                                       Foreground="{StaticResource TextBrush}" AutomationProperties.AutomationId="CaptureStatus" />
+                        </StackPanel>
                         <TextBlock x:Name="GameBypassText" Text="{Binding GameBypassStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}"
                                    AutomationProperties.AutomationId="GameBypassBadge" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -80,11 +85,18 @@
                                           ItemsSource="{Binding RangeOptions}" SelectedItem="{Binding SelectedRange}" DisplayMemberPath="Label" />
                                 <ui:Button DockPanel.Dock="Right" Content="Export report" Command="{Binding ExportReportCommand}"
                                            AutomationProperties.AutomationId="ExportReport" />
-                                <StackPanel>
-                                    <TextBlock Text="Keyboard heatmap" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="ANSI · Select a key to inspect" Style="{StaticResource Caption}" Margin="0,2,0,0" />
-                                </StackPanel>
+                                <ListBox AutomationProperties.AutomationId="DashboardTabs" AutomationProperties.Name="Dashboard view"
+                                         SelectedIndex="{Binding DashboardTab}" ItemContainerStyle="{StaticResource Segment}" Padding="0"
+                                         Background="Transparent" BorderThickness="0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBoxItem Content="Heatmap" />
+                                    <ListBoxItem Content="Ranking" />
+                                </ListBox>
                             </DockPanel>
+                            <StackPanel Visibility="{Binding ShowHeatmap, Converter={StaticResource BooleanVisibility}}">
                             <ListBox AutomationProperties.AutomationId="LayoutPicker" AutomationProperties.Name="Keyboard layout"
                                      ItemsSource="{Binding LayoutOptions}" SelectedItem="{Binding SelectedLayout}"
                                      DisplayMemberPath="Name" ItemContainerStyle="{StaticResource Segment}" Padding="0"
@@ -117,17 +129,13 @@
                                                     <Grid>
                                                         <TextBlock Text="{Binding Geometry.Label}" VerticalAlignment="Top"
                                                                    Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" FontSize="13" FontWeight="SemiBold" />
-                                                        <Border x:Name="BlockedChatterMarker" Width="5" Height="13" CornerRadius="2.5"
-                                                                Background="{StaticResource BlockedChatterBrush}" HorizontalAlignment="Left"
-                                                                BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="1"
-                                                                VerticalAlignment="Center" Margin="-5,0,0,0" IsHitTestVisible="False"
-                                                                Visibility="{Binding HasBlockedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                                                  Margin="0,0,0,1" Fill="{StaticResource DebounceSuggestionBrush}"
                                                                  Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="1"
                                                                  Visibility="{Binding HasDebounceSuggestion, Converter={StaticResource BooleanVisibility}}" />
                                                         <Path Data="{StaticResource SuspectedChatterGeometry}" HorizontalAlignment="Right"
-                                                              VerticalAlignment="Center" Fill="{StaticResource BlockedChatterBrush}"
+                                                              Width="15" Height="13.6" Stretch="Uniform"
+                                                              VerticalAlignment="Top" Margin="0,5,0,0" Fill="{StaticResource BlockedChatterBrush}"
                                                               Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="0.6" IsHitTestVisible="False"
                                                               Visibility="{Binding HasSuspectedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
@@ -156,25 +164,28 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
-                                    <Border Width="3" Height="11" CornerRadius="1.5" Background="{StaticResource BlockedChatterBrush}" Margin="0,3,5,0" />
+                                    <Border Width="13" Height="13" CornerRadius="3" Background="{StaticResource Heat2Brush}"
+                                            BorderBrush="{StaticResource BlockedChatterBrush}" BorderThickness="5,0,0,0" Margin="0,3,5,0" />
                                     <TextBlock Text="Blocked chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,12,0"
-                                            ToolTip="Repeats too fast for a finger got through. Based on all saved history.">
+                                            ToolTip="Fast repeats that this key's debounce does not block. Based on all saved history.">
                                     <Path Data="{StaticResource SuspectedChatterGeometry}" Fill="{StaticResource BlockedChatterBrush}"
-                                          Margin="0,4,5,0" VerticalAlignment="Top" />
+                                          Width="15" Height="13.6" Stretch="Uniform" Margin="0,2,5,0" VerticalAlignment="Top" />
                                     <TextBlock Text="Suspected chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                                     <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />
                                     <TextBlock Text="Suggested debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
+                                <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource DebounceCornerGeometry}" Fill="{StaticResource DebounceActiveBrush}"
-                                          Margin="0,3,5,0" VerticalAlignment="Top" />
+                                          Margin="0,2,5,0" VerticalAlignment="Top" />
                                     <TextBlock Text="Debounce on" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
                             </WrapPanel>
+                            </StackPanel>
+                            <local:RankingView Visibility="{Binding ShowRanking, Converter={StaticResource BooleanVisibility}}" />
                         </StackPanel>
                     </Border>
 

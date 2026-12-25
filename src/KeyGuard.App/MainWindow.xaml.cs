@@ -58,6 +58,9 @@ public partial class MainWindow : FluentWindow
                 "Update Available",
                 System.Windows.MessageBoxButton.YesNo,
                 MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+        _viewModel.ConfirmApplySuggestions = changes =>
+            System.Windows.MessageBox.Show(this, $"Change the debounce of these keys?\n\n{changes}", "Apply suggestions",
+                System.Windows.MessageBoxButton.OKCancel, MessageBoxImage.Question) == System.Windows.MessageBoxResult.OK;
         _viewModel.RequestApplicationExit = RequestExit;
         DataContext = _viewModel;
         _viewModel.PropertyChanged += OnOverlaySettingsChanged;

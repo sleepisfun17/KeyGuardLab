@@ -27,12 +27,19 @@ The selected profile, layout, and date range apply to the same keyboard map. Cho
 | On a key | Meaning |
 | --- | --- |
 | Blue fill and count | Presses in the selected period. Brighter blue means more use relative to the most-used key in the displayed layout. |
-| Coral stripe | The app blocked chatter on this key in the selected period. |
-| Coral triangle | Suspected chatter: repeats too fast for a finger got through. Uses all saved history, and clears when the debounce covers them or you reset Auto-Detect. |
+| Coral left edge | The app blocked chatter on this key in the selected period. |
+| Coral triangle | Suspected chatter: repeats within 20 ms of release that the key's current debounce does not block. Uses all saved history, and clears when the debounce covers them or you reset Auto-Detect. |
+| Coral flash | Chatter on this key was blocked just now. Needs **Highlight key presses on the heatmap**; the desktop overlay flashes too. |
 | Amber dot | Auto-Detect has an unapplied debounce suggestion. |
 | Lilac corner | Debounce is above 0 ms for this key in the active profile. Hover to see the value. |
 
 Hover for exact press and blocked counts. Click a key to see its debounce, blocked percentage, and saved timing histogram. The **Live Chatter Tester** shows recent same-key intervals up to 120 ms and whether they passed or were blocked. The histogram uses all saved intervals for that key and profile.
+
+## Rank the keys
+
+The **Ranking** tab lists keys that chatter or have a debounce, worst first. **Blocked** is what KeyGuard stopped in the selected period. **Gets through** counts repeats within 20 ms of release that the current debounce does not block; one or two on a busy key can be fast taps. Click a column to sort by it, a row to inspect the key, or **Apply** to use a suggestion. **Apply all suggestions** shows the changes before making them.
+
+Versions up to 0.1.5 did not save the date of repeats that got through, so those appear only under **All Time**.
 
 ## Tune a key
 
@@ -42,7 +49,7 @@ Hover for exact press and blocked counts. Click a key to see its debounce, block
 
 A positive setting blocks a new press within that interval after the preceding accepted release. The first press and Windows held-key repeat pass through. If a key chatters as you press it and you keep holding it, KeyGuard presses it again for you: Ctrl, Shift and Alt when the interval ends, other keys after the Windows repeat delay so a normal tap is not doubled. Caps Lock, Num Lock and Scroll Lock are left alone. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
 
-Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. After you clean or swap a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
+Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. Once a debounce is active, it suggests a longer one (up to 24 ms) only when at least three repeats within 20 ms get past it. After you clean or swap a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
 
 If isolated taps still miss in local Notepad with KeyGuard paused, check the key’s actuation or switch. KeyGuard can only filter events Windows receives.
 
@@ -51,7 +58,7 @@ If isolated taps still miss in local Notepad with KeyGuard paused, check the key
 - Use the profile picker to switch between **Typing**, **Gaming**, and profiles you create in Settings.
 - **Settings → Profiles** also renames or deletes the active profile. Deleting asks whether to keep or remove its saved history.
 - **Settings → Profiles → Export active profile** saves the layout and debounce settings to JSON. Importing creates a new profile on the destination PC.
-- **Export report** saves a JSON or CSV summary for the active profile and date range.
+- **Export report** saves a JSON or CSV summary for the active profile and date range, including the ranking.
 - KeyGuard stores per-key counts and timings locally. The live feed starts fresh each session.
 
 | File in `%LOCALAPPDATA%\KeyGuardLab` | Contents |
@@ -66,6 +73,7 @@ Rebuilding and uninstalling preserve these files.
 
 - **Start with Windows** opens KeyGuard minimized on the taskbar and starts filtering with the saved profile.
 - **Minimize to tray** hides the window while the filter keeps running. Use the tray menu to reopen it, switch profiles, pause, or exit. Opening the shortcut again brings the running copy forward.
+- The dot on the tray icon and beside the status line shows the filter state: **green** is filtering, **amber** is bypassed or waiting, **grey** is paused. Hover over the tray icon to see the profile and how many keys are protected. Keys at 0 ms are never filtered.
 - **Game Auto-Bypass** pauses filtering and capture while a listed game is in the foreground. Edit the list in Settings.
 - **Ctrl+Alt+Shift+F10** is the emergency stop shortcut.
 - **Highlight key presses on the heatmap** toggles live key highlights in Settings.

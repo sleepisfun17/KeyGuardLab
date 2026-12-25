@@ -26,6 +26,10 @@ public sealed class KeyboardActivity
     public bool WasPressedAfter(PhysicalKey key, long timestamp) =>
         key.IsSupported && Volatile.Read(ref _keys[key.Index].VisualPressTimestamp) > timestamp;
 
+    /// <summary>Whether a press was blocked as chatter after <paramref name="timestamp"/>.</summary>
+    public bool WasBlockedAfter(PhysicalKey key, long timestamp) =>
+        key.IsSupported && Volatile.Read(ref _keys[key.Index].VisualBlockTimestamp) > timestamp;
+
     public bool IsKeyDown(PhysicalKey key) =>
         key.IsSupported && Volatile.Read(ref _keys[key.Index].IsDown);
 
@@ -57,7 +61,12 @@ public sealed class KeyboardActivity
         Volatile.Write(ref state.IsDown, true);
         if (Volatile.Read(ref _trackRecentPresses))
         {
-            Volatile.Write(ref state.VisualPressTimestamp, Stopwatch.GetTimestamp());
+            long now = Stopwatch.GetTimestamp();
+            Volatile.Write(ref state.VisualPressTimestamp, now);
+            if (chatter.HasValue)
+            {
+                Volatile.Write(ref state.VisualBlockTimestamp, now);
+            }
         }
 
         // Keep each press and its blocked flag in the same atomic snapshot.
@@ -112,5 +121,6 @@ public sealed class KeyboardActivity
         public long Release;
         public long Counts;
         public long VisualPressTimestamp;
+        public long VisualBlockTimestamp;
     }
 }
