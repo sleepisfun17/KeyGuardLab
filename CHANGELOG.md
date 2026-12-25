@@ -4,6 +4,8 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+## [0.1.6]
+
 - New: a key flashes coral, on the heatmap and the desktop overlay, the moment its chatter is blocked.
 - New: a colored state dot in the window and on the tray icon: green while filtering, amber while bypassed or waiting, grey while paused. The status line and tray tooltip also say how many keys have debounce, because a key at 0 ms is never filtered.
 - New: a Ranking tab beside the heatmap lists keys by chatter, with what was blocked, what still gets through, and the suggested debounce. Sort by any column, and apply suggestions one at a time or all at once.
