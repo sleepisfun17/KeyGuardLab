@@ -1,0 +1,9 @@
+clips/
+out/
+.work/
+node_modules/
+film/bin/
+film/obj/
+# Made by sounds.mjs; only the chosen set is kept.
+video/assets/click/
+video/assets/linear/

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Films the promo scenes; see ../README.md. Not part of the solution. The assembly name opens KeyGuard's internals, which it shares only with its tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>KeyGuard.Tests</AssemblyName>
+    <RootNamespace>KeyGuard.Film</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\KeyGuard.App\KeyGuard.App.csproj" />
+  </ItemGroup>
+</Project>

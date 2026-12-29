@@ -24,6 +24,7 @@ dotnet test --solution KeyGuardLab.sln --configuration Release --no-build
 - Release assets must be named `KeyGuardLab-<version>-win-x64-setup.exe`: the updater finds the installer by that name. To release: set `<Version>`, rename the `Unreleased` section of `CHANGELOG.md` to `## [x.y.z]`, point the download links at the top of `README.md` and `README.id.md` to the new version, commit, then push tag `vx.y.z`. `release.yml` **publishes** the release with no manual step, so test the app before tagging (versions with a `-` suffix are marked pre-release; leave the README links on the last stable version for those). Add user-visible changes to `Unreleased` as you make them.
 - NuGet versions are locked (`packages.lock.json`) and CI restores in locked mode: after changing a package, run `dotnet restore KeyGuardLab.sln --force-evaluate` and commit the lock files.
 - Set `KEYGUARD_DATA_DIRECTORY` to run the app against a scratch data folder instead of `%LOCALAPPDATA%\KeyGuardLab` (`settings.json` + `health.db`). Single-instance detection is keyed on this directory, so a different directory allows a second instance alongside the installed one.
+- `promo-film/` makes the promo videos from the real app, drawn off-screen with made-up key presses. It is not in the solution; see [promo-film/README.md](promo-film/README.md).
 
 ## Architecture
 
