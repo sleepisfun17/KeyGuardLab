@@ -8,7 +8,7 @@ Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, bia
 
 [**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.6/KeyGuardLab-0.1.6-win-x64-setup.exe) · [Lihat rilis v0.1.6](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.6)
 
-![Tampilan KeyGuard Lab dengan heatmap keyboard dan detail tombol S](docs/images/keyguard-dashboard.png)
+![Tampilan KeyGuard Lab dengan heatmap keyboard, tanda chatter, dan detail tombol E](docs/images/keyguard-dashboard.png)
 
 *Screenshot ini pakai data contoh.*
 
