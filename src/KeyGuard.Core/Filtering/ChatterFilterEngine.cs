@@ -80,18 +80,13 @@ public sealed class ChatterFilterEngine
         {
             PressState previousPress = state.Press;
             state.Press = PressState.Up;
-            if (previousPress == PressState.Suppressed)
-            {
-                return new FilterDecision(Suppress: true);
-            }
-
-            if (previousPress == PressState.Forwarded)
+            if (previousPress != PressState.Up)
             {
                 state.LastRelease = timestamp ?? Stopwatch.GetTimestamp();
                 state.HasRelease = true;
             }
 
-            return default;
+            return previousPress == PressState.Suppressed ? new FilterDecision(Suppress: true) : default;
         }
 
         // A down with no intervening up can be typematic repeat, even after a suppressed down.

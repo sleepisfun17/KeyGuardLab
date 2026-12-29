@@ -27,9 +27,10 @@ public sealed class ChatterFilterEngineTests
     [InlineData(8)]
     [InlineData(25)]
     [InlineData(40)]
-    public void BounceGapSuppressesDownAndPairedUpWithoutExtendingTheWindow(int gapMilliseconds)
+    public void BounceGapSuppressesDownPairedUpAndImmediateFollowUpBounce(int gapMilliseconds)
     {
-        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: gapMilliseconds + 2);
+        int thresholdMilliseconds = gapMilliseconds + 2;
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: thresholdMilliseconds);
         long release = Ticks(10);
         long gap = Ticks(gapMilliseconds);
 
@@ -39,11 +40,18 @@ public sealed class ChatterFilterEngineTests
         FilterDecision bounce = engine.Process(A, isDown: true, timestamp: release + gap);
         Assert.True(bounce.Suppress);
         Assert.Equal(new ChatterSample(A, release + gap, gap), bounce.Chatter);
-        FilterDecision bounceRelease = engine.Process(A, isDown: false, timestamp: release + gap + Ticks(1));
+        long bounceReleaseTime = release + gap + Ticks(1);
+        FilterDecision bounceRelease = engine.Process(A, isDown: false, timestamp: bounceReleaseTime);
         Assert.True(bounceRelease.Suppress);
         Assert.Null(bounceRelease.Chatter);
 
-        Assert.False(engine.Process(A, isDown: true, timestamp: release + Ticks(gapMilliseconds + 2)).Suppress);
+        FilterDecision followUp = engine.Process(A, isDown: true, timestamp: bounceReleaseTime + Ticks(1));
+        Assert.True(followUp.Suppress);
+        Assert.Equal(new ChatterSample(A, bounceReleaseTime + Ticks(1), Ticks(1)), followUp.Chatter);
+        long followUpReleaseTime = bounceReleaseTime + Ticks(2);
+        Assert.True(engine.Process(A, isDown: false, timestamp: followUpReleaseTime).Suppress);
+
+        Assert.False(engine.Process(A, isDown: true, timestamp: followUpReleaseTime + Ticks(thresholdMilliseconds)).Suppress);
     }
 
     [Theory]
@@ -90,8 +98,32 @@ public sealed class ChatterFilterEngineTests
         // A new down within the window is still chatter. A stale down state would pass it as a repeat.
         Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(20)).Suppress);
         Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(21)).Suppress);
-        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(50)).Suppress);
-        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(55)).Suppress);
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(61)).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(66)).Suppress);
+    }
+
+    [Fact]
+    public void ReleaseChatterAfterHeldSuppressedPressIsBlocked()
+    {
+        var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 35);
+
+        // Make-bounce on press: initial down, brief contact break, then re-closed and held past the threshold.
+        Assert.False(engine.Process(A, isDown: true, timestamp: 0).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(2)).Suppress);
+        FilterDecision makeBounce = engine.Process(A, isDown: true, timestamp: Ticks(8));
+        Assert.True(makeBounce.Suppress);
+        Assert.Equal(new ChatterSample(A, Ticks(8), Ticks(6)), makeBounce.Chatter);
+
+        // Key is released 70 ms later (past the 35 ms window from the 2 ms break), then chatters 2 ms after release.
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(78)).Suppress);
+        FilterDecision releaseBounce = engine.Process(A, isDown: true, timestamp: Ticks(80));
+        Assert.True(releaseBounce.Suppress);
+        Assert.Equal(new ChatterSample(A, Ticks(80), Ticks(2)), releaseBounce.Chatter);
+        Assert.True(engine.Process(A, isDown: false, timestamp: Ticks(81)).Suppress);
+
+        // Next intentional press after the threshold from the last release passes.
+        Assert.False(engine.Process(A, isDown: true, timestamp: Ticks(116)).Suppress);
+        Assert.False(engine.Process(A, isDown: false, timestamp: Ticks(150)).Suppress);
     }
 
     [Theory]

@@ -4,6 +4,10 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+## [0.1.7]
+
+- Fix: release chatter right after a suppressed bounce (such as a key that chattered on press and stayed held past its debounce window) could pass through even when well below the key's debounce threshold.
+
 ## [0.1.6]
 
 - New: a key flashes coral, on the heatmap and the desktop overlay, the moment its chatter is blocked.
