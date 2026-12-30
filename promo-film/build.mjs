@@ -1,9 +1,9 @@
-// Cuts the recorded scenes and renders a video. Usage: node build.mjs <short | tour> [--draft] [--sound=thock | click | linear]
+// Cuts the recorded scenes and renders a video. Usage: node build.mjs <short | tour> [--draft] [--ja] [--sound=thock | click | linear]
 import { execFile, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { newRun, product, promo } from "./app.mjs";
+import { japanese, newRun, product, promo } from "./app.mjs";
 
 const draft = process.argv.includes("--draft");
 const FPS = 30;
@@ -35,6 +35,22 @@ const tour = [
   { id: "tour-overlay", heading: "Keys on screen.", detail: "An overlay for streams and recordings.", camera: [[0, 1, 680, 423]] },
   { id: "tour-local", heading: "Stays on<br>your PC.", detail: "Counts and timings, not what you type.", camera: [[0, 1, 680, 423], [0.9, 1.5, 680, 425]] },
 ];
+
+/** The same scenes in Japanese: [heading, line below it]. A tour heading fits about 8 letters on a line. */
+const translated = {
+  doubles: ["文字がが<br>二重に？", "1回押しただけで2文字。それがチャタリングです。"],
+  heatmap: ["原因は指ではなく、<br>スイッチ。", "チャタリングするキーに印が付きます。"],
+  bounce: ["チャタリングが<br>見える。", "10 ms以内の再入力。指では出せない速さです。"],
+  fix: ["ワンクリックで<br>修正。", "再入力を無視する時間を、アプリが提案します。"],
+  clean: ["同じキーでも、<br>二重にならない。", "止めるのは誤入力だけ。普段の入力はそのまま。"],
+  ranking: ["次に直すキーも<br>わかる。", "チャタリングの多い順に表示。"],
+  "tour-heatmap": ["原因は<br>指ではなく、<br>スイッチ。", "チャタリングするキーに印が付きます。"],
+  "tour-all": ["まとめて<br>修正もできる。", "変更内容は、適用前にすべて確認できます。"],
+  "tour-game": ["ゲーム中は<br>自動でオフ。", "登録したゲームの間は、フィルタが休みます。"],
+  "tour-overlay": ["押したキーを<br>画面に表示。", "配信や録画に使えるオーバーレイ。"],
+  "tour-local": ["データは<br>PCの中だけ。", "記録するのは回数と間隔。入力した文章は残しません。"],
+};
+if (japanese) for (const scene of [...short, ...tour]) [scene.heading, scene.detail] = translated[scene.id] ?? translated[scene.id.replace("tour-", "")];
 
 /** frames: the size of the screen in the video. */
 const formats = {
@@ -96,7 +112,7 @@ const sounds = [
 const [width, height] = draft ? fullSize.map((side) => side / 2) : fullSize;
 const data = JSON.stringify({ outro, frames, leave, arrive, scenes: plan.map(({ id, start, end, kind, size, pointer, camera, moves, taps }) => ({ id, start, end, kind, size, pointer, camera, moves, taps })) });
 writeFileSync(join(folder, "index.html"), `<!doctype html>
-<html lang="en">
+<html lang="${japanese ? "ja" : "en"}">
 <head><meta charset="utf-8"><title>${product.name}</title><link rel="stylesheet" href="style.css">${draft ? "<style>:root { --canvas-scale: .5; } main#film { width: ${width}px; height: ${height}px; }</style>" : ""}</head>
 <body>
 <main id="film" class="${name}" data-composition-id="${product.id}-${name}" data-start="0" data-duration="${time(total)}" data-width="${width}" data-height="${height}" data-fps="${FPS}" data-plan='${data}'>
@@ -120,9 +136,10 @@ ${sounds.join("\n")}
 `);
 
 mkdirSync(join(promo, "out"), { recursive: true });
-const file = join(promo, "out", `${product.id}-${name}${process.argv.some((word) => word.startsWith("--sound=")) ? `-${product.sound}` : ""}${draft ? "-draft" : ""}.mp4`);
+const file = join(promo, "out", `${product.id}-${name}${japanese ? "-ja" : ""}${process.argv.some((word) => word.startsWith("--sound=")) ? `-${product.sound}` : ""}${draft ? "-draft" : ""}.mp4`);
 console.log(`${total.toFixed(1)} seconds: ${plan.map(({ id, start }) => `${id} ${start.toFixed(1)}`).join(", ")}, outro ${outro.toFixed(1)}`);
+// Fast capture is off because it leaves single empty frames where a scene should be.
 const { status } = spawnSync(process.execPath, [join(promo, "node_modules/hyperframes/bin/hyperframes.mjs"), "render", folder, "-o", file, "--fps", String(FPS),
-  "--quality", draft ? "draft" : "delivery", "--video-frame-format", "png", "--quiet"], { stdio: "inherit", env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" } });
+  "--quality", draft ? "draft" : "delivery", "--video-frame-format", "png", "--experimental-fast-capture=false", "--quiet"], { stdio: "inherit", env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" } });
 if (status) process.exit(status);
 console.log(file);
