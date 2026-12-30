@@ -56,8 +56,25 @@ public sealed class ThemeTests
             Assert.NotNull(main.Content);
 
             var settings = new SettingsWindow { DataContext = main.DataContext };
-            settings.Measure(new Size(620, 740));
+            settings.Measure(new Size(620, 560));
             Assert.NotNull(settings.Content);
         });
+    }
+
+    [Fact]
+    public void ViewsUseThemeTypographyInsteadOfInlineFontSizes()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "KeyGuardLab.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        string app = Path.Combine(directory.FullName, "src", "KeyGuard.App");
+        foreach (string file in Directory.GetFiles(app, "*.xaml").Where(file => Path.GetFileName(file) != "Theme.xaml"))
+        {
+            Assert.DoesNotMatch(new Regex("""FontSize="[0-9.]+" """.Trim()), File.ReadAllText(file));
+        }
     }
 }

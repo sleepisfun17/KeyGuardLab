@@ -74,4 +74,32 @@ public sealed class KeyTileTests
         Assert.Contains(nameof(KeyTile.HasDebounce), changed);
         Assert.Contains(nameof(KeyTile.Tooltip), changed);
     }
+
+    [Fact]
+    public void InheritedProfileDefaultHidesPerKeyCornerAndNotesDefaultInTooltip()
+    {
+        KeyTile tile = Tile();
+        tile.DebounceMs = 15;
+        tile.IsDefaultDebounce = true;
+
+        Assert.False(tile.HasDebounce);
+        Assert.Contains("Debounce 15 ms (default)", tile.Tooltip, StringComparison.Ordinal);
+
+        tile.IsDefaultDebounce = false;
+        tile.DebounceMs = 40;
+        Assert.True(tile.HasDebounce);
+        Assert.Contains("Debounce 40 ms", tile.Tooltip, StringComparison.Ordinal);
+        Assert.DoesNotContain("(default)", tile.Tooltip, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExplicitZeroOverrideNotesDebounceOffInTooltip()
+    {
+        KeyTile tile = Tile();
+        tile.DebounceMs = 0;
+        tile.IsZeroOverride = true;
+
+        Assert.False(tile.HasDebounce);
+        Assert.Contains("Debounce off (override)", tile.Tooltip, StringComparison.Ordinal);
+    }
 }

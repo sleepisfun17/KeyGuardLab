@@ -13,7 +13,7 @@
                         <Border x:Name="Surface" Background="Transparent" Padding="8,7" CornerRadius="5">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
                                 <ContentPresenter />
-                                <TextBlock x:Name="Arrow" Text="▲" FontSize="8" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                <TextBlock x:Name="Arrow" Text="▲" Style="{StaticResource SortArrow}" Margin="4,0,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -74,9 +74,9 @@
                        AutomationProperties.AutomationId="ApplyAllSuggestions" VerticalAlignment="Center" Margin="8,0,0,0"
                        Visibility="{Binding HasSuggestions, Converter={StaticResource BooleanVisibility}}" />
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Keys that chatter or have a debounce, worst first. Select one to inspect it."
+                <TextBlock Text="Keys that chatter or have a per-key override, worst first. Select one to inspect it."
                            Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                <TextBlock Text="Dates for repeats that got through are saved from this version on. Older ones are under All Time."
+                <TextBlock Text="Dates for repeats that got through are saved since v0.1.6. Older ones are under All Time."
                            Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
                            Visibility="{Binding HasUndatedNote, Converter={StaticResource BooleanVisibility}}" />
             </StackPanel>
@@ -129,10 +129,13 @@
                 <DataGridTemplateColumn Header="Chatter" SortMemberPath="Chatter" MinWidth="126">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0" ToolTip="{Binding Summary}">
-                                <Border Width="{Binding BlockedWidth}" Height="10" Background="{StaticResource AccentBrush}" />
-                                <Border Width="{Binding GetsThroughWidth}" Height="10" Background="{StaticResource BlockedChatterBrush}" />
-                            </StackPanel>
+                            <Border Background="{StaticResource InsetBrush}" CornerRadius="3" Width="110" Height="10"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0" ToolTip="{Binding Summary}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="{Binding BlockedWidth}" Height="10" CornerRadius="2" Background="{StaticResource AccentBrush}" />
+                                    <Border Width="{Binding GetsThroughWidth}" Height="10" CornerRadius="2" Background="{StaticResource BlockedChatterBrush}" />
+                                </StackPanel>
+                            </Border>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

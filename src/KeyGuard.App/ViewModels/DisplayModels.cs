@@ -31,7 +31,7 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     };
     public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
     public bool HasSuspectedChatter => PassedChatter > 0;
-    public bool HasDebounce => SupportsInput && DebounceMs > 0;
+    public bool HasDebounce => SupportsInput && DebounceMs > 0 && !IsDefaultDebounce;
     public string Tooltip
     {
         get
@@ -42,9 +42,13 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
             }
 
             string text = $"{Geometry.Label} · {Heat.Presses:N0} presses · {Heat.Blocked:N0} blocked";
-            if (HasDebounce)
+            if (DebounceMs > 0)
             {
-                text += $" · Debounce {DebounceMs} ms";
+                text += IsDefaultDebounce ? $" · Debounce {DebounceMs} ms (default)" : $" · Debounce {DebounceMs} ms";
+            }
+            else if (IsZeroOverride)
+            {
+                text += " · Debounce off (override)";
             }
 
             if (HasSuspectedChatter)
@@ -90,6 +94,17 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [NotifyPropertyChangedFor(nameof(Tooltip))]
     private int _debounceMs;
 
+    /// <summary>True when DebounceMs comes from the profile default rather than a per-key override.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDebounce))]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private bool _isDefaultDebounce;
+
+    /// <summary>True when a key is explicitly overridden to 0 ms while the profile default is positive.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private bool _isZeroOverride;
+
     internal void ShowCounts(long presses, long blocked, long mostPresses)
     {
         // Space is pressed far more than any other key, so equal steps would leave most keys in one band.
@@ -118,9 +133,9 @@ public sealed record HistoryRange(string Label, int? CalendarDays)
     }
 }
 
-public sealed record HistogramBar(string Tooltip, double Height, bool HasSamples);
+public sealed record HistogramBar(string Tooltip, double Height, bool HasSamples, bool PassesThreshold = false);
 
-public sealed record LiveInterval(string Time, string Key, string Gap, bool Blocked)
+public sealed record LiveInterval(string Time, PhysicalKey PhysicalKey, string Key, string Gap, bool Blocked)
 {
     public string Decision => Blocked ? "Blocked" : "Passed";
 }

@@ -423,6 +423,34 @@ internal sealed class TelemetryStore(string directory)
         transaction.Commit();
     }
 
+    /// <summary>Removes all saved counts and timings for one key in one profile.</summary>
+    public void DeleteKeyHistory(string profileId, PhysicalKey key)
+    {
+        using SqliteConnection db = Open();
+        using SqliteTransaction transaction = db.BeginTransaction();
+        using SqliteCommand command = db.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            DELETE FROM key_activity WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM key_interval_count WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM key_suggestion_baseline WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM key_reset_totals WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM chatter_event WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM passed_repeat WHERE profile_id = $profile AND key_id = $key;
+            """;
+        command.Parameters.AddWithValue("$profile", profileId);
+        command.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
+        command.ExecuteNonQuery();
+        lock (_totalsGate)
+        {
+            transaction.Commit();
+            if (_allTimeTotals.TryGetValue(profileId, out var totals))
+            {
+                totals.Remove(key);
+            }
+        }
+    }
+
     /// <summary>Removes everything saved for one profile.</summary>
     public void DeleteProfileHistory(string profileId)
     {

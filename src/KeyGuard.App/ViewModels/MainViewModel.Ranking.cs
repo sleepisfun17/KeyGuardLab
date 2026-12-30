@@ -13,9 +13,10 @@ namespace KeyGuard.App.ViewModels;
 internal sealed partial class MainViewModel
 {
     private const int RankingTab = 1;
+    private bool _syncingRankingSelection;
 
     /// <summary>Asks before several keys change at once.</summary>
-    internal Func<string, bool>? ConfirmApplySuggestions { get; set; }
+    internal Func<string, Task<bool>>? ConfirmApplySuggestions { get; set; }
 
     // Rows are updated in place so sorting, scrolling and selection survive a refresh.
     public ObservableCollection<RankingRow> Ranking { get; } = [];
@@ -40,10 +41,23 @@ internal sealed partial class MainViewModel
 
     partial void OnSelectedRankingRowChanged(RankingRow? value)
     {
-        if (value is not null)
+        if (!_syncingRankingSelection && value is not null)
         {
             InspectKey(value.Values.Key);
         }
+    }
+
+    private void SyncSelectedRankingRow()
+    {
+        RankingRow? match = Ranking.FirstOrDefault(row => row.Values.Key == SelectedKey);
+        if (SelectedRankingRow == match)
+        {
+            return;
+        }
+
+        _syncingRankingSelection = true;
+        SelectedRankingRow = match;
+        _syncingRankingSelection = false;
     }
 
     private Dictionary<PhysicalKey, long[]>? ReadPassedInRange(string profileId, DateTimeOffset? since) =>
@@ -68,6 +82,7 @@ internal sealed partial class MainViewModel
         {
             view.Refresh();
         }
+        SyncSelectedRankingRow();
         OnPropertyChanged(nameof(HasRanking));
         OnPropertyChanged(nameof(HasSuggestions));
         OnPropertyChanged(nameof(ApplyAllText));
@@ -110,7 +125,7 @@ internal sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void ApplyAllSuggestions()
+    private async Task ApplyAllSuggestionsAsync()
     {
         RankedKey[] keys = Ranking.Select(row => row.Values).Where(key => key.SuggestedMs.HasValue).OrderBy(key => key.Rank).ToArray();
         if (keys.Length == 0)
@@ -120,7 +135,7 @@ internal sealed partial class MainViewModel
 
         string changes = string.Join("\n", keys.Select(key =>
             $"{KeyboardLayouts.LabelFor(key.Key)}: {key.DebounceMs} → {key.SuggestedMs} ms"));
-        if (ConfirmApplySuggestions?.Invoke(changes) != false)
+        if (ConfirmApplySuggestions is null || await ConfirmApplySuggestions(changes))
         {
             ApplyDebounce(keys.Select(key => (key.Key, key.SuggestedMs!.Value)));
         }

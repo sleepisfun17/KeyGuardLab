@@ -37,8 +37,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock Text="{Binding Geometry.Label}" TextAlignment="Center"
-                                   VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Geometry.Label}" Style="{StaticResource OverlayKeyLabel}" />
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

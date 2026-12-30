@@ -269,6 +269,31 @@ public sealed class TelemetryStoreTests : IDisposable
     }
 
     [Fact]
+    public void DeletingKeyHistoryRemovesOnlyThatKeyInThatProfile()
+    {
+        var otherKey = new PhysicalKey(0x1E);
+        var store = new TelemetryStore(_directory.FullName);
+        store.Initialize();
+        store.Append(new TelemetryBatch("t1", "typing", DateTimeOffset.UnixEpoch,
+            [new(S, 10, 2), new(otherKey, 8, 1)],
+            [Interval(S, 10), Interval(otherKey, 12)]));
+        store.Append(new TelemetryBatch("g1", "gaming", DateTimeOffset.UnixEpoch,
+            [new(S, 6, 1)], [Interval(S, 8)]));
+        store.ResetSuggestion("typing", S);
+
+        store.DeleteKeyHistory("typing", S);
+
+        Dictionary<PhysicalKey, KeyTotals> typingTotals = store.ReadTotals("typing", since: null);
+        Assert.False(typingTotals.ContainsKey(S));
+        Assert.Equal(new KeyTotals(8, 1), typingTotals[otherKey]);
+        Assert.Equal(0, store.ReadIntervalCounts("typing", S).Sum());
+        Assert.Equal(1, store.ReadIntervalCounts("typing", otherKey).Sum());
+        Assert.False(store.ReadPassedRepeats("typing", DateTimeOffset.UnixEpoch).ContainsKey(S));
+        Assert.True(store.ReadPassedRepeats("typing", DateTimeOffset.UnixEpoch).ContainsKey(otherKey));
+        Assert.Equal(new KeyTotals(6, 1), store.ReadTotals("gaming", since: null)[S]);
+    }
+
+    [Fact]
     public void PassedRepeatsAreSavedByDateWithoutBlockedOrSlowOnes()
     {
         var store = new TelemetryStore(_directory.FullName);

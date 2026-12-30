@@ -4,6 +4,16 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+## [0.3.0]
+
+- New: the Key Inspector's interval histogram now draws a dashed debounce threshold marker, dims bars above the threshold, and adds a **Clear history** button for resetting a single key's saved stats after swapping a switch.
+- New: **Live Chatter Tester** now keeps up to 100 intervals with **All / Selected key / Blocked** filters, a **Clear** button, and clickable rows that jump straight to inspecting that key.
+- New: compact **− / +** 1 ms stepper buttons beside both the Default debounce and Per-key debounce sliders.
+- Change: **Settings** is now organized into clean section tabs (**General**, **Profiles**, **Overlay**, **Updates**, **Game Bypass**) with no scrolling needed, and clears stale footer messages on reopen.
+- Change: the heatmap lilac corner now marks per-key overrides instead of lighting up every key when a profile default debounce is active; tooltips clearly label `(default)` vs. override values.
+- Change: moved the dashboard update banner above the top metrics so available updates stay above the fold, unified all confirmation dialogs onto the dark WPF-UI theme, and wired left-click / double-click on the tray icon to open the window (with a live status header in the tray menu).
+- Change: refined narrow-window truncation, Ranking tab copy/selection sync/rounded bars, reduced-motion startup timing, and idle highlight timer throttling.
+
 ## [0.2.1]
 
 - Change: when an update is found in **Settings → Updates**, you can now install, cancel, view, or skip it directly inside Settings without closing the window first.

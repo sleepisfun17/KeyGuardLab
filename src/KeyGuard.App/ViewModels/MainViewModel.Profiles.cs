@@ -66,8 +66,8 @@ internal sealed partial class MainViewModel
             PrimaryButtonText = "Delete profile",
             SecondaryButtonText = "Delete profile and its history",
             CloseButtonText = "Cancel",
-            MinWidth = 720,
-            MaxWidth = 720,
+            MinWidth = 460,
+            MaxWidth = 520,
             Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive),
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };

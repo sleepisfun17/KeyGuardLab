@@ -6,7 +6,7 @@
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
-[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.2.1/KeyGuardLab-0.2.1-win-x64-setup.exe) · [v0.2.1 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.2.1)
+[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.3.0/KeyGuardLab-0.3.0-win-x64-setup.exe) · [v0.3.0 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.3.0)
 
 ![KeyGuard Lab showing the usage heatmap, chatter marks, and E key inspector](docs/images/keyguard-dashboard.png)
 
@@ -114,7 +114,7 @@ For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-
 To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.2.1
+.\installer\build-installer.ps1 -Version 0.3.0
 ```
 
 The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.

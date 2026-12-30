@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,8 +13,10 @@ namespace KeyGuard.App;
 internal sealed class WindowTray : IDisposable
 {
     private readonly MainViewModel _viewModel;
+    private readonly Action _showWindow;
     private readonly ContextMenu _menu;
     private readonly Dictionary<string, BitmapSource> _iconImages = [];
+    private readonly MenuItem _statusHeader;
     private readonly MenuItem _toggle;
     private readonly MenuItem _profiles;
     private readonly MenuItem _overlay;
@@ -23,7 +26,9 @@ internal sealed class WindowTray : IDisposable
     public WindowTray(MainViewModel viewModel, Action showWindow, Action exit)
     {
         _viewModel = viewModel;
+        _showWindow = showWindow;
         _menu = new ContextMenu();
+        _statusHeader = new MenuItem { IsEnabled = false };
         var open = new MenuItem { Header = "Open Window" };
         open.Click += (_, _) => showWindow();
         _toggle = new MenuItem { Command = viewModel.ToggleCaptureCommand };
@@ -31,6 +36,8 @@ internal sealed class WindowTray : IDisposable
         _overlay = new MenuItem { Header = "Keyboard Overlay", IsCheckable = true, Command = viewModel.ToggleKeyboardOverlayCommand };
         var quit = new MenuItem { Header = "Exit" };
         quit.Click += (_, _) => exit();
+        _menu.Items.Add(_statusHeader);
+        _menu.Items.Add(new Separator());
         _menu.Items.Add(open);
         _menu.Items.Add(_toggle);
         _menu.Items.Add(_profiles);
@@ -75,11 +82,31 @@ internal sealed class WindowTray : IDisposable
         _icon.Register();
     }
 
-    private NotifyIcon CreateNotifyIcon() =>
-        new() { Icon = IconImage(), Menu = _menu, TooltipText = _viewModel.TrayTooltip };
+    private NotifyIcon CreateNotifyIcon()
+    {
+        var icon = new NotifyIcon
+        {
+            Icon = IconImage(),
+            Menu = _menu,
+            TooltipText = _viewModel.TrayTooltip,
+            FocusOnLeftClick = false
+        };
+        icon.LeftClick += OnIconLeftClick;
+        icon.LeftDoubleClick += OnIconLeftClick;
+        return icon;
+    }
+
+    private void OnIconLeftClick([NotNull] NotifyIcon sender, RoutedEventArgs args)
+    {
+        if (!_disposed)
+        {
+            _showWindow();
+        }
+    }
 
     private void PopulateMenu()
     {
+        _statusHeader.Header = _viewModel.CaptureStatus.Replace("_", "__");
         _toggle.Header = _viewModel.CaptureAction;
         _overlay.IsChecked = _viewModel.KeyboardOverlayEnabled;
         _profiles.IsEnabled = _viewModel.CanChangeProfile;

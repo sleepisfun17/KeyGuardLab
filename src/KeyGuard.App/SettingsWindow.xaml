@@ -2,29 +2,44 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="KeyGuard Lab Settings" Icon="Assets/KeyGuard.ico" Width="620" Height="740" MinWidth="450" MinHeight="480"
+                 Title="KeyGuard Lab Settings" Icon="Assets/KeyGuard.ico" Width="620" Height="560" MinWidth="480" MinHeight="440"
                  WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True"
                  Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
                  FontFamily="Segoe UI Variable Text, Segoe UI">
     <Grid Background="{StaticResource WindowBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ui:TitleBar Title="KeyGuard Lab Settings" />
-        <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="22,18">
-                <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
-
-                <Border Style="{StaticResource Panel}" Margin="0,14,0,0">
+        <StackPanel Grid.Row="1" Margin="22,14,22,0">
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+            <ListBox x:Name="SettingsTabs" SelectedIndex="0" Margin="0,12,0,0" Padding="0"
+                     Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Segment}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSettingsTabChanged"
+                     AutomationProperties.AutomationId="SettingsTabs" AutomationProperties.Name="Settings section">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBoxItem Content="General" />
+                <ListBoxItem Content="Profiles" />
+                <ListBoxItem Content="Overlay" />
+                <ListBoxItem Content="Updates" />
+                <ListBoxItem Content="Game Bypass" />
+            </ListBox>
+        </StackPanel>
+        <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="22,12,22,18">
+                <Border x:Name="GeneralSection" Style="{StaticResource Panel}">
                     <StackPanel>
                         <TextBlock Text="General" Style="{StaticResource SectionTitle}" />
-                        <CheckBox Content="Highlight key presses on the heatmap" Margin="0,8,0,0"
+                        <CheckBox Content="Highlight key presses on the heatmap" Margin="0,10,0,0"
                                   IsChecked="{Binding HighlightPressedKeys}" AutomationProperties.AutomationId="HighlightPressedKeys" />
                         <CheckBox Content="Minimize to tray when closing or minimizing" Margin="0,8,0,0"
                                   IsChecked="{Binding MinimizeToTray}" AutomationProperties.AutomationId="MinimizeToTray" />
-                        <CheckBox Content="Start with Windows" Margin="0,5,0,0"
+                        <CheckBox Content="Start with Windows" Margin="0,6,0,0"
                                   IsChecked="{Binding StartWithWindows}" AutomationProperties.AutomationId="StartWithWindows" />
                         <TextBlock Text="{Binding StartupNote}" TextWrapping="Wrap" Style="{StaticResource Caption}"
                                    Margin="0,5,0,0" AutomationProperties.AutomationId="StartupNote">
@@ -36,49 +51,25 @@
                         </TextBlock>
                         <TextBlock Text="KeyGuard Lab starts minimized on the taskbar with filtering on."
                                    TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
+                        <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,14,0,12" />
+                        <TextBlock Text="Remote Desktop" Style="{StaticResource SubSectionTitle}" />
+                        <CheckBox Content="Re-arm filter for Remote Desktop Connection"
+                                  IsChecked="{Binding RearmForRemoteDesktop}" Margin="0,8,0,0"
+                                  AutomationProperties.AutomationId="RearmForRemoteDesktop" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Keyboard overlay" Style="{StaticResource SectionTitle}" />
-                        <CheckBox Content="Show keyboard overlay" Margin="0,8,0,0"
-                                  IsChecked="{Binding KeyboardOverlayEnabled}" AutomationProperties.AutomationId="KeyboardOverlayEnabled" />
-                        <DockPanel Margin="0,9,0,0">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding OverlayOpacity, StringFormat={}{0}%}"
-                                       Style="{StaticResource Caption}" />
-                            <TextBlock Text="Desktop opacity" />
-                        </DockPanel>
-                        <Slider Minimum="15" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                                Value="{Binding OverlayOpacity, Mode=TwoWay}" IsEnabled="{Binding OverlayOpacityAvailable}"
-                                AutomationProperties.Name="Desktop opacity" AutomationProperties.AutomationId="OverlayOpacity" />
-                        <TextBlock Text="Overlay size" Margin="0,7,0,0" />
-                        <Slider Minimum="300" Maximum="1000" TickFrequency="20" IsSnapToTickEnabled="True"
-                                Value="{Binding OverlayWidth, Mode=TwoWay}"
-                                AutomationProperties.Name="Overlay size" AutomationProperties.AutomationId="OverlayWidth" />
-                        <DockPanel Margin="0,7,0,0" LastChildFill="False">
-                            <TextBlock Text="Position" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <ComboBox MinWidth="130" ItemsSource="{Binding OverlayCorners}" SelectedItem="{Binding OverlayCorner}"
-                                      AutomationProperties.Name="Overlay position" AutomationProperties.AutomationId="OverlayCorner" />
-                        </DockPanel>
-                        <CheckBox Content="Solid background for recording" Margin="0,9,0,0"
-                                  IsChecked="{Binding OverlayRecordingMode}" AutomationProperties.AutomationId="OverlayRecordingMode" />
-                        <TextBlock Text="In OBS, capture the overlay window and key out magenta. Set the recording opacity in OBS."
-                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                <Border x:Name="ProfilesSection" Style="{StaticResource Panel}" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
-                        <DockPanel Margin="0,8,0,0">
+                        <DockPanel Margin="0,10,0,0">
                             <ui:Button DockPanel.Dock="Right" Content="Create profile" Command="{Binding AddProfileCommand}"
                                        AutomationProperties.AutomationId="AddProfile" IsEnabled="{Binding CanChangeProfile}" Margin="7,0,0,0" />
                             <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
                                      AutomationProperties.Name="New profile name" AutomationProperties.AutomationId="NewProfileName"
                                      VerticalContentAlignment="Center" />
                         </DockPanel>
-                        <TextBlock Text="Active profile" Style="{StaticResource Caption}" Margin="0,10,0,5" />
+                        <TextBlock Text="Active profile" Style="{StaticResource Caption}" Margin="0,12,0,5" />
                         <DockPanel>
                             <ui:Button DockPanel.Dock="Right" Content="Delete" Command="{Binding DeleteProfileCommand}"
                                        AutomationProperties.AutomationId="DeleteProfile" Margin="7,0,0,0" />
@@ -88,20 +79,29 @@
                                      AutomationProperties.Name="Active profile name" AutomationProperties.AutomationId="RenameProfileName"
                                      VerticalContentAlignment="Center" />
                         </DockPanel>
-                        <DockPanel Margin="0,12,0,0">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding DefaultThreshold, StringFormat={}{0} ms}"
-                                       Foreground="{StaticResource AccentBrush}" AutomationProperties.AutomationId="SettingsDefaultThresholdValue" />
-                            <TextBlock Text="Default debounce" />
+                        <DockPanel Margin="0,14,0,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
+                                        IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Decrease default debounce by 1 ms"
+                                        AutomationProperties.AutomationId="SettingsDecrementDefaultThreshold" />
+                                <TextBlock Text="{Binding DefaultThreshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="4,0"
+                                           AutomationProperties.AutomationId="SettingsDefaultThresholdValue" />
+                                <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
+                                        IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Increase default debounce by 1 ms"
+                                        AutomationProperties.AutomationId="SettingsIncrementDefaultThreshold" />
+                            </StackPanel>
+                            <TextBlock Text="Default debounce" VerticalAlignment="Center" />
                         </DockPanel>
                         <Slider Minimum="0" Maximum="{Binding MaximumThreshold}" Value="{Binding DefaultThreshold, Mode=TwoWay}"
                                 IsEnabled="{Binding CanChangeProfile}" TickFrequency="1" IsSnapToTickEnabled="True"
-                                IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10"
+                                IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" Margin="0,4,0,0"
                                 AutomationProperties.Name="Profile default debounce in milliseconds"
                                 AutomationProperties.AutomationId="SettingsDefaultThresholdSlider" />
                         <TextBlock Text="Applies to every key in this profile without a per-key override. 0 ms leaves filtering off."
                                    TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                        <TextBlock Text="Move per-key debounce settings between PCs. Import creates a new profile."
-                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,10,0,5" />
+                        <TextBlock Text="Move debounce settings between PCs. Import creates a new profile."
+                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,12,0,6" />
                         <WrapPanel>
                             <ui:Button Content="Export active profile" Command="{Binding ExportProfileCommand}"
                                        AutomationProperties.AutomationId="ExportProfile" IsEnabled="{Binding CanChangeProfile}"
@@ -113,30 +113,52 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                <Border x:Name="OverlaySection" Style="{StaticResource Panel}" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="Remote Desktop" Style="{StaticResource SectionTitle}" />
-                        <CheckBox Content="Re-arm filter for Remote Desktop Connection"
-                                  IsChecked="{Binding RearmForRemoteDesktop}" Margin="0,8,0,0"
-                                  AutomationProperties.AutomationId="RearmForRemoteDesktop" />
+                        <TextBlock Text="Keyboard overlay" Style="{StaticResource SectionTitle}" />
+                        <CheckBox Content="Show keyboard overlay" Margin="0,10,0,0"
+                                  IsChecked="{Binding KeyboardOverlayEnabled}" AutomationProperties.AutomationId="KeyboardOverlayEnabled" />
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding OverlayOpacity, StringFormat={}{0}%}"
+                                       Style="{StaticResource Caption}" />
+                            <TextBlock Text="Desktop opacity" />
+                        </DockPanel>
+                        <Slider Minimum="15" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayOpacity, Mode=TwoWay}" IsEnabled="{Binding OverlayOpacityAvailable}"
+                                AutomationProperties.Name="Desktop opacity" AutomationProperties.AutomationId="OverlayOpacity" />
+                        <TextBlock Text="Overlay size" Margin="0,8,0,0" />
+                        <Slider Minimum="300" Maximum="1000" TickFrequency="20" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayWidth, Mode=TwoWay}"
+                                AutomationProperties.Name="Overlay size" AutomationProperties.AutomationId="OverlayWidth" />
+                        <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                            <TextBlock Text="Position" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <ComboBox MinWidth="130" ItemsSource="{Binding OverlayCorners}" SelectedItem="{Binding OverlayCorner}"
+                                      AutomationProperties.Name="Overlay position" AutomationProperties.AutomationId="OverlayCorner" />
+                        </DockPanel>
+                        <CheckBox Content="Solid background for recording" Margin="0,10,0,0"
+                                  IsChecked="{Binding OverlayRecordingMode}" AutomationProperties.AutomationId="OverlayRecordingMode" />
+                        <TextBlock Text="In OBS, capture the overlay window and key out magenta. Set the recording opacity in OBS."
+                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                <Border x:Name="UpdatesSection" Style="{StaticResource Panel}" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="Check for updates automatically"
-                                  IsChecked="{Binding CheckForUpdatesAutomatically}" Margin="0,8,0,0" />
+                                  IsChecked="{Binding CheckForUpdatesAutomatically}" Margin="0,10,0,0"
+                                  AutomationProperties.AutomationId="CheckForUpdatesAutomatically" />
                         <CheckBox Content="Include pre-releases"
-                                  IsChecked="{Binding IncludePrereleaseUpdates}" Margin="0,6,0,0" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                  IsChecked="{Binding IncludePrereleaseUpdates}" Margin="0,6,0,0"
+                                  AutomationProperties.AutomationId="IncludePrereleaseUpdates" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <ui:Button Content="{Binding CheckForUpdatesButtonText}" Command="{Binding CheckForUpdatesCommand}"
                                        IsEnabled="{Binding CanCheckForUpdates}" MinWidth="130"
                                        AutomationProperties.AutomationId="CheckForUpdates" Margin="0,0,10,0" />
                             <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Caption}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{Binding UpdateStatusMessage}" Margin="0,8,0,0" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding UpdateStatusMessage}" Margin="0,10,0,0" TextWrapping="Wrap"
                                    AutomationProperties.AutomationId="SettingsUpdateStatus">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
@@ -168,20 +190,20 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                <Border x:Name="GameBypassSection" Style="{StaticResource Panel}" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="Game Auto-Bypass" Style="{StaticResource SectionTitle}" />
-                        <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,8,0,0"
+                        <CheckBox Content="Pause KeyGuard filtering while a listed game is focused" Margin="0,10,0,0"
                                   IsChecked="{Binding GameBypassEnabled}" AutomationProperties.AutomationId="GameBypassEnabled" />
-                        <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="6" Padding="9,6" Margin="0,9,0,9">
+                        <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="6" Padding="9,6" Margin="0,10,0,10">
                             <TextBlock Text="{Binding GameBypassStatus}" Foreground="{StaticResource AccentBrush}"
                                        TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsGameBypassStatus" />
                         </Border>
                         <TextBlock Text="One executable name or absolute .exe path per line." Style="{StaticResource Caption}" />
-                        <TextBox Text="{Binding BypassListText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,9"
+                        <TextBox Text="{Binding BypassListText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,10"
                                  AutomationProperties.AutomationId="BypassList" AutomationProperties.Name="Game bypass executables"
                                  AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
-                                 HorizontalScrollBarVisibility="Auto" Height="122" FontFamily="Consolas" FontSize="13" />
+                                 HorizontalScrollBarVisibility="Auto" Height="150" Style="{StaticResource CodeEditorBox}" />
                         <StackPanel Orientation="Horizontal">
                             <ui:Button Content="Save list" Command="{Binding SaveBypassListCommand}" Appearance="Primary"
                                        AutomationProperties.AutomationId="SaveBypassList" />
@@ -192,7 +214,7 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
-        <Border Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="22,11">
+        <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="22,11">
             <DockPanel>
                 <ui:Button Content="Done" DockPanel.Dock="Right" IsCancel="True" AutomationProperties.AutomationId="CloseSettings" />
                 <TextBlock Text="{Binding SettingsMessage}" AutomationProperties.AutomationId="SettingsMessage"

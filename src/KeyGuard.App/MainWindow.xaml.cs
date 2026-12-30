@@ -52,16 +52,21 @@ public partial class MainWindow : FluentWindow
             WindowState = WindowState.Minimized;
         }
         _viewModel = new MainViewModel(App.DataDirectory);
-        _viewModel.ConfirmInstallUpdate = release =>
-            System.Windows.MessageBox.Show(
-                (Window?)_settingsWindow ?? this,
-                $"Install KeyGuard Lab {release.TagName} now?\n\nKeyGuard Lab will close and relaunch after the update finishes. Save any open work first.",
-                "Update Available",
-                System.Windows.MessageBoxButton.YesNo,
-                MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
-        _viewModel.ConfirmApplySuggestions = changes =>
-            System.Windows.MessageBox.Show(this, $"Change the debounce of these keys?\n\n{changes}", "Apply suggestions",
-                System.Windows.MessageBoxButton.OKCancel, MessageBoxImage.Question) == System.Windows.MessageBoxResult.OK;
+        _viewModel.ConfirmInstallUpdate = release => ShowConfirmDialogAsync(
+            "Update Available",
+            $"Install KeyGuard Lab {release.TagName} now?\n\nKeyGuard Lab will close and relaunch after the update finishes. Save any open work first.",
+            "Install",
+            "Cancel");
+        _viewModel.ConfirmApplySuggestions = changes => ShowConfirmDialogAsync(
+            "Apply suggestions",
+            $"Change the debounce of these keys?\n\n{changes}",
+            "Apply",
+            "Cancel");
+        _viewModel.ConfirmResetKeyHistory = (keyLabel, profileName) => ShowConfirmDialogAsync(
+            $"Clear history for {keyLabel}",
+            $"Clear all saved press counts, blocked counts, and interval timings for \"{keyLabel}\" in \"{profileName}\"?\n\nIts debounce setting will stay.",
+            "Clear history",
+            "Cancel");
         _viewModel.RequestApplicationExit = RequestExit;
         DataContext = _viewModel;
         _viewModel.PropertyChanged += OnOverlaySettingsChanged;
@@ -96,6 +101,7 @@ public partial class MainWindow : FluentWindow
             case nameof(MainViewModel.SelectedProfile):
             case nameof(MainViewModel.SelectedRange):
             case nameof(MainViewModel.SelectedLayout):
+            case nameof(MainViewModel.DashboardTab):
                 Motion.Pulse(HeatmapPanel, 0.5, Motion.PressDecayMs);
                 break;
             case nameof(MainViewModel.CaptureStatus):
@@ -123,7 +129,11 @@ public partial class MainWindow : FluentWindow
         }
 
         // Cross-fades stay off while the entrance and initial data load settle.
-        await Task.Delay(700);
+        if (Motion.IsEnabled)
+        {
+            await Task.Delay(700);
+        }
+
         _motionReady = true;
     }
 
@@ -559,8 +569,29 @@ public partial class MainWindow : FluentWindow
         Close();
     }
 
+    private async Task<bool> ShowConfirmDialogAsync(string title, string message, string primaryText, string closeText)
+    {
+        var dialog = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = title,
+            Content = new System.Windows.Controls.TextBlock
+            {
+                Text = message,
+                TextWrapping = TextWrapping.Wrap
+            },
+            PrimaryButtonText = primaryText,
+            CloseButtonText = closeText,
+            MinWidth = 440,
+            MaxWidth = 520,
+            Owner = (Window?)_settingsWindow ?? this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        return await dialog.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
+    }
+
     private void ShowSettings(object sender, RoutedEventArgs e)
     {
+        _viewModel.SettingsMessage = "";
         _viewModel.RefreshStartupState();
         var settings = new SettingsWindow { Owner = this, DataContext = _viewModel };
         _settingsWindow = settings;

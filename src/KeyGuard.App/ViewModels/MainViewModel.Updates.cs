@@ -13,7 +13,7 @@ internal sealed partial class MainViewModel
     private CancellationTokenSource? _updateLoopCts;
     private CancellationTokenSource? _downloadCts;
 
-    internal Func<UpdateReleaseInfo, bool>? ConfirmInstallUpdate { get; set; }
+    internal Func<UpdateReleaseInfo, Task<bool>>? ConfirmInstallUpdate { get; set; }
     internal Action? RequestApplicationExit { get; set; }
 
     [ObservableProperty]
@@ -221,7 +221,7 @@ internal sealed partial class MainViewModel
             return;
         }
 
-        if (ConfirmInstallUpdate is not null && !ConfirmInstallUpdate(release))
+        if (ConfirmInstallUpdate is not null && !await ConfirmInstallUpdate(release))
         {
             return;
         }

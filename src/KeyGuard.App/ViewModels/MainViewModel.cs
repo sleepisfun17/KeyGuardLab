@@ -20,6 +20,7 @@ namespace KeyGuard.App.ViewModels;
 internal sealed partial class MainViewModel : ObservableObject
 {
     internal const int MaximumPendingBatches = 1000;
+    private const int MaximumLiveFeedHistory = 100;
     private static readonly PhysicalKey DefaultKey = new(0x1e);
     private static readonly HistoryRange AllTimeRange = new("All Time", null);
     private readonly ProfileStore _profiles;
@@ -28,6 +29,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _saveTimer;
     private readonly object _ingestGate = new();
     private readonly Queue<TelemetryBatch> _pending = new();
+    private readonly List<LiveInterval> _allLiveFeed = [];
     private AppSettings _settings = new();
     private Dictionary<PhysicalKey, KeyTotals> _totals = [];
     private ChatterAnalysis _chatter = ChatterAnalysis.Empty;
@@ -81,8 +83,19 @@ internal sealed partial class MainViewModel : ObservableObject
     public string CaptureAction => IsArmed ? "Pause filter" : "Resume filter";
     public bool CanChangeProfile => _ready && !_closing;
     public bool HasLiveFeed => LiveFeed.Count != 0;
+    public bool HasAnyLiveFeed => _allLiveFeed.Count != 0;
+    public string LiveFeedEmptyText => LiveFeedFilter switch
+    {
+        1 when HasAnyLiveFeed => $"No intervals for {SelectedKeyLabel} yet.",
+        2 when HasAnyLiveFeed => "No blocked chatter recorded yet.",
+        _ => "Start capture and tap the same key repeatedly to see the intervals here."
+    };
     public bool HasSuggestion => _suggestedThreshold.HasValue;
+    public bool HasThreshold => Threshold > 0;
     public string ThresholdHint => FormatThresholdHint(DefaultThreshold, HasOverride);
+
+    /// <summary>Asks before deleting all saved history for one key.</summary>
+    internal Func<string, string, Task<bool>>? ConfirmResetKeyHistory { get; set; }
 
     [ObservableProperty]
     private KeyboardLayout _selectedLayout = KeyboardLayouts.Presets[2];
@@ -106,7 +119,12 @@ internal sealed partial class MainViewModel : ObservableObject
     private string _selectedKeyAddress = KeyAddress.Format(DefaultKey);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasThreshold))]
     private int _threshold;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LiveFeedEmptyText))]
+    private int _liveFeedFilter;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThresholdHint))]
@@ -198,6 +216,7 @@ internal sealed partial class MainViewModel : ObservableObject
         RenameProfileCommand.NotifyCanExecuteChanged();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
+        ResetKeyHistoryCommand.NotifyCanExecuteChanged();
         StartUpdateCheckLoop();
     }
 
@@ -244,8 +263,11 @@ internal sealed partial class MainViewModel : ObservableObject
         _intervalSamples = [];
         _chatter = ChatterAnalysis.Empty;
         SelectedLayout = LayoutOptions.FirstOrDefault(layout => layout.Name == value.Layout) ?? LayoutOptions[2];
+        _allLiveFeed.Clear();
         LiveFeed.Clear();
         OnPropertyChanged(nameof(HasLiveFeed));
+        OnPropertyChanged(nameof(HasAnyLiveFeed));
+        OnPropertyChanged(nameof(LiveFeedEmptyText));
         _totals = [];
         _passedInRange = null;
         RefreshDisplay();
@@ -297,6 +319,78 @@ internal sealed partial class MainViewModel : ObservableObject
         : $"Using profile default ({defaultThresholdMs} ms)";
 
     [RelayCommand]
+    private void DecrementThreshold() => Threshold = Math.Max(0, Threshold - 1);
+
+    [RelayCommand]
+    private void IncrementThreshold() => Threshold = Math.Min(MaximumThreshold, Threshold + 1);
+
+    [RelayCommand]
+    private void DecrementDefaultThreshold()
+    {
+        if (CanChangeProfile)
+        {
+            DefaultThreshold = Math.Max(0, DefaultThreshold - 1);
+        }
+    }
+
+    [RelayCommand]
+    private void IncrementDefaultThreshold()
+    {
+        if (CanChangeProfile)
+        {
+            DefaultThreshold = Math.Min(MaximumThreshold, DefaultThreshold + 1);
+        }
+    }
+
+    partial void OnLiveFeedFilterChanged(int value) => RebuildLiveFeed();
+
+    [RelayCommand]
+    private void ClearLiveFeed()
+    {
+        _allLiveFeed.Clear();
+        LiveFeed.Clear();
+        OnPropertyChanged(nameof(HasLiveFeed));
+        OnPropertyChanged(nameof(HasAnyLiveFeed));
+        OnPropertyChanged(nameof(LiveFeedEmptyText));
+    }
+
+    [RelayCommand]
+    private void InspectLiveKey(LiveInterval? interval)
+    {
+        if (interval is not null)
+        {
+            InspectKey(interval.PhysicalKey);
+        }
+    }
+
+    private bool MatchesLiveFeedFilter(LiveInterval item) => LiveFeedFilter switch
+    {
+        1 => item.PhysicalKey == SelectedKey,
+        2 => item.Blocked,
+        _ => true
+    };
+
+    private void RebuildLiveFeed()
+    {
+        LiveFeed.Clear();
+        foreach (LiveInterval item in _allLiveFeed)
+        {
+            if (MatchesLiveFeedFilter(item))
+            {
+                LiveFeed.Add(item);
+                if (LiveFeed.Count >= 30)
+                {
+                    break;
+                }
+            }
+        }
+
+        OnPropertyChanged(nameof(HasLiveFeed));
+        OnPropertyChanged(nameof(HasAnyLiveFeed));
+        OnPropertyChanged(nameof(LiveFeedEmptyText));
+    }
+
+    [RelayCommand]
     private void SelectKey(KeyTile? tile)
     {
         if (tile?.Geometry.Key is { } key)
@@ -317,6 +411,16 @@ internal sealed partial class MainViewModel : ObservableObject
         _intervalSamples = [];
         ReadThreshold();
         RefreshDisplay();
+        SyncSelectedRankingRow();
+        if (LiveFeedFilter == 1)
+        {
+            RebuildLiveFeed();
+        }
+        else
+        {
+            OnPropertyChanged(nameof(LiveFeedEmptyText));
+        }
+
         _ = RefreshHistoryAsync();
     }
 
@@ -415,6 +519,83 @@ internal sealed partial class MainViewModel : ObservableObject
         if (flushed is not null)
         {
             ShowLive(flushed);
+        }
+
+        await RefreshHistoryAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeProfile))]
+    private async Task ResetKeyHistoryAsync()
+    {
+        if (!CanChangeProfile || SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
+        PhysicalKey key = SelectedKey;
+        string label = SelectedKeyLabel;
+        if (ConfirmResetKeyHistory is not null && !await ConfirmResetKeyHistory(label, profile.Name))
+        {
+            return;
+        }
+
+        await _captureGate.WaitAsync();
+        try
+        {
+            if (_closing)
+            {
+                return;
+            }
+
+            KeyboardActivity? activity = Activity;
+            string? activityProfileId = _hookProfileId;
+            await Task.Run(() =>
+            {
+                lock (_ingestGate)
+                {
+                    if (activity is not null && activityProfileId is not null)
+                    {
+                        QueueActivity(activity, activityProfileId);
+                    }
+
+                    if (WritePending() is { } failure)
+                    {
+                        throw new IOException(failure);
+                    }
+
+                    _store.DeleteKeyHistory(profile.Id, key);
+                }
+            });
+        }
+        catch (Exception error) when (IsStorageError(error))
+        {
+            StorageStatus = $"History for {label} could not be cleared. {error.Message}";
+            return;
+        }
+        finally
+        {
+            _captureGate.Release();
+        }
+
+        if (_closing)
+        {
+            return;
+        }
+
+        if (_lastSuggestionReset == (profile.Id, key))
+        {
+            _lastSuggestionReset = null;
+        }
+
+        if (SelectedProfile?.Id == profile.Id)
+        {
+            _totals.Remove(key);
+            _intervalSamples = new long[ChatterFilterEngine.MaximumThresholdMilliseconds + 1];
+            _chatter.Suggestions.Remove(key);
+            _chatter.Passed.Remove(key);
+            _passedInRange?.Remove(key);
+            RefreshDisplay();
+            RefreshRanking();
         }
 
         await RefreshHistoryAsync();
@@ -615,17 +796,29 @@ internal sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        foreach (KeyInterval interval in batch.Intervals.TakeLast(12))
+        foreach (KeyInterval interval in batch.Intervals.TakeLast(MaximumLiveFeedHistory))
         {
-            LiveFeed.Insert(0, new LiveInterval(batch.ObservedAt.ToLocalTime().ToString("HH:mm:ss"),
-                KeyboardLayouts.LabelFor(interval.Key), $"{ToMilliseconds(interval):0.0} ms", interval.Blocked));
-            if (LiveFeed.Count > 12)
+            var entry = new LiveInterval(batch.ObservedAt.ToLocalTime().ToString("HH:mm:ss"),
+                interval.Key, KeyboardLayouts.LabelFor(interval.Key), $"{ToMilliseconds(interval):0.0} ms", interval.Blocked);
+            _allLiveFeed.Insert(0, entry);
+            if (_allLiveFeed.Count > MaximumLiveFeedHistory)
             {
-                LiveFeed.RemoveAt(LiveFeed.Count - 1);
+                _allLiveFeed.RemoveAt(_allLiveFeed.Count - 1);
+            }
+
+            if (MatchesLiveFeedFilter(entry))
+            {
+                LiveFeed.Insert(0, entry);
+                if (LiveFeed.Count > 30)
+                {
+                    LiveFeed.RemoveAt(LiveFeed.Count - 1);
+                }
             }
         }
 
         OnPropertyChanged(nameof(HasLiveFeed));
+        OnPropertyChanged(nameof(HasAnyLiveFeed));
+        OnPropertyChanged(nameof(LiveFeedEmptyText));
         if (_historyLoading)
         {
             // The running query may or may not include this batch, so query again after it.
@@ -822,13 +1015,18 @@ internal sealed partial class MainViewModel : ObservableObject
             if (SelectedProfile is not { } profile || tile.Geometry.Key is not { } key)
             {
                 tile.DebounceMs = 0;
+                tile.IsDefaultDebounce = false;
+                tile.IsZeroOverride = false;
                 tile.SuggestedDebounceMs = null;
                 tile.PassedChatter = 0;
                 continue;
             }
 
+            bool hasOverride = profile.KeyThresholdsMs.ContainsKey(KeyAddress.Format(key));
             int threshold = profile.GetThreshold(key);
             tile.DebounceMs = threshold;
+            tile.IsDefaultDebounce = !hasOverride && profile.DefaultThresholdMs > 0;
+            tile.IsZeroOverride = hasOverride && threshold == 0 && profile.DefaultThresholdMs > 0;
             tile.SuggestedDebounceMs = _chatter.SuggestIncrease(key, threshold);
             tile.PassedChatter = _chatter.Suspected(key, threshold);
         }
@@ -871,10 +1069,21 @@ internal sealed partial class MainViewModel : ObservableObject
             bins[Math.Min(11, ms / 10)] += _intervalSamples[ms];
         }
 
+        int activeThreshold = SelectedProfile?.GetThreshold(SelectedKey) ?? 0;
         long max = Math.Max(1, bins.Max());
-        Histogram = bins.Select((count, i) => new HistogramBar(
-            $"{i * 10}–{i * 10 + (i == 11 ? 10 : 9)} ms · {count:N0} intervals",
-            count > 0 ? 6 + 61 * (count / (double)max) : 3, count > 0)).ToArray();
+        Histogram = bins.Select((count, i) =>
+        {
+            int start = i * 10;
+            int end = start + (i == 11 ? 10 : 9);
+            bool passes = activeThreshold > 0 && start >= activeThreshold;
+            string status = activeThreshold == 0 ? ""
+                : passes ? " · above debounce"
+                : end < activeThreshold ? " · covered"
+                : " · split by debounce";
+            return new HistogramBar(
+                $"{start}–{end} ms · {count:N0} intervals{status}",
+                count > 0 ? 6 + 61 * (count / (double)max) : 3, count > 0, passes);
+        }).ToArray();
         long total = bins.Sum();
         HistogramSummary = total == 0 ? "No short intervals saved" : $"{total:N0} intervals · all time";
 
@@ -929,6 +1138,7 @@ internal sealed partial class MainViewModel : ObservableObject
         UpdateHighlightTracking();
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
+        ResetKeyHistoryCommand.NotifyCanExecuteChanged();
         _foregroundTimer.Stop();
         _foreground.Changed -= ForegroundChanged;
         _foreground.Dispose();

@@ -27,23 +27,23 @@
                     <ui:Button x:Name="ToggleCaptureButton" AutomationProperties.AutomationId="ToggleCapture" Appearance="Primary"
                                Content="{Binding CaptureAction}" Command="{Binding ToggleCaptureCommand}" Padding="13,7" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="40" Height="40" Background="{StaticResource TintBrush}" CornerRadius="10" Margin="0,0,12,0">
+                <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Border DockPanel.Dock="Left" Width="40" Height="40" Background="{StaticResource TintBrush}" CornerRadius="10" Margin="0,0,12,0">
                         <Path Data="M 1,10 L 5,10 8,4 12,16 15,8 18,10 21,10" Stretch="Uniform" Width="23" Height="19"
                               Stroke="{StaticResource AccentBrush}" StrokeThickness="2" StrokeLineJoin="Round" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Switch health" Style="{StaticResource PageTitle}" />
-                        <StackPanel x:Name="CaptureStatusText" Orientation="Horizontal">
-                            <Ellipse Width="10" Height="10" Margin="0,1,7,0" VerticalAlignment="Center"
+                        <DockPanel x:Name="CaptureStatusText">
+                            <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,1,7,0" VerticalAlignment="Center"
                                      Fill="{Binding CaptureStateBrushKey, Converter={StaticResource ThemeBrush}}" />
-                            <TextBlock Text="{Binding CaptureStatus}" Style="{StaticResource Caption}" FontSize="14"
-                                       Foreground="{StaticResource TextBrush}" AutomationProperties.AutomationId="CaptureStatus" />
-                        </StackPanel>
+                            <TextBlock Text="{Binding CaptureStatus}" Style="{StaticResource StatusText}"
+                                       TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="CaptureStatus" />
+                        </DockPanel>
                         <TextBlock x:Name="GameBypassText" Text="{Binding GameBypassStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}"
                                    AutomationProperties.AutomationId="GameBypassBadge" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                </StackPanel>
+                </DockPanel>
             </DockPanel>
         </Border>
 
@@ -55,13 +55,39 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           AutomationProperties.AutomationId="DashboardScroll" Padding="0,0,5,0">
                 <StackPanel x:Name="DashboardStack">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="14,10"
+                            Visibility="Collapsed" anim:Presence.IsPresent="{Binding HasAvailableUpdate}"
+                            anim:Presence.OffsetY="-6">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:Button Content="{Binding InstallUpdateButtonText}" Command="{Binding InstallAvailableUpdateCommand}"
+                                           IsEnabled="{Binding CanInstallUpdate}" Appearance="Primary" Margin="0,0,6,0"
+                                           AutomationProperties.AutomationId="InstallUpdate" />
+                                <ui:Button Content="Cancel" Command="{Binding CancelUpdateDownloadCommand}" Margin="0,0,6,0"
+                                           Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                           AutomationProperties.AutomationId="CancelUpdateDownload" />
+                                <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,0"
+                                           AutomationProperties.AutomationId="ViewUpdate" />
+                                <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}"
+                                           AutomationProperties.AutomationId="SkipUpdate" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding UpdateStatusMessage}"
+                                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                                <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                             Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                             AutomationProperties.Name="Update download progress" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.45*" />
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource Panel}" Padding="16,11">
                             <StackPanel>
@@ -80,10 +106,19 @@
                         <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="16,11">
                             <StackPanel>
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DefaultThreshold, StringFormat={}{0} ms}"
-                                               Style="{StaticResource SubSectionTitle}" Foreground="{StaticResource AccentBrush}"
-                                               VerticalAlignment="Center" AutomationProperties.AutomationId="DefaultThresholdValue" />
-                                    <TextBlock Text="Default debounce" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
+                                                IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Decrease default debounce by 1 ms"
+                                                AutomationProperties.AutomationId="DecrementDefaultThreshold" />
+                                        <TextBlock Text="{Binding DefaultThreshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
+                                                   Style="{StaticResource SubSectionTitle}" Foreground="{StaticResource AccentBrush}"
+                                                   VerticalAlignment="Center" Margin="4,0" AutomationProperties.AutomationId="DefaultThresholdValue" />
+                                        <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
+                                                IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Increase default debounce by 1 ms"
+                                                AutomationProperties.AutomationId="IncrementDefaultThreshold" />
+                                    </StackPanel>
+                                    <TextBlock Text="Default debounce" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
                                 </DockPanel>
                                 <Slider Margin="0,4,0,0" Minimum="0" Maximum="{Binding MaximumThreshold}"
                                         Value="{Binding DefaultThreshold, Mode=TwoWay}" IsEnabled="{Binding CanChangeProfile}"
@@ -105,8 +140,8 @@
                                 <ui:Button DockPanel.Dock="Right" Content="Export report" Command="{Binding ExportReportCommand}"
                                            AutomationProperties.AutomationId="ExportReport" />
                                 <ListBox AutomationProperties.AutomationId="DashboardTabs" AutomationProperties.Name="Dashboard view"
-                                         SelectedIndex="{Binding DashboardTab}" ItemContainerStyle="{StaticResource Segment}" Padding="0"
-                                         Background="Transparent" BorderThickness="0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                         SelectedIndex="{Binding DashboardTab}" ItemContainerStyle="{StaticResource TabSegment}" Padding="0"
+                                         Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -147,7 +182,7 @@
                                                         AutomationProperties.AutomationId="{Binding AutomationId}" AutomationProperties.Name="{Binding Tooltip}">
                                                     <Grid>
                                                         <TextBlock Text="{Binding Geometry.Label}" VerticalAlignment="Top"
-                                                                   Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" FontSize="13" FontWeight="SemiBold" />
+                                                                   Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" Style="{StaticResource KeyCapLabel}" />
                                                         <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                                                  Margin="0,0,0,1" Fill="{StaticResource DebounceSuggestionBrush}"
                                                                  Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="1"
@@ -158,7 +193,7 @@
                                                               Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="0.6" IsHitTestVisible="False"
                                                               Visibility="{Binding HasSuspectedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
-                                                                   VerticalAlignment="Bottom" FontSize="10" Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" />
+                                                                   VerticalAlignment="Bottom" Style="{StaticResource KeyCapCount}" Foreground="{Binding TextKey, Converter={StaticResource ThemeBrush}}" />
                                                     </Grid>
                                                 </Button>
                                             </DataTemplate>
@@ -197,10 +232,11 @@
                                     <Ellipse Width="8" Height="8" Fill="{StaticResource DebounceSuggestionBrush}" Margin="0,5,5,0" />
                                     <TextBlock Text="Suggested debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal"
+                                            ToolTip="Per-key debounce override (or active per-key debounce when the profile default is 0 ms).">
                                     <Path Data="{StaticResource DebounceCornerGeometry}" Fill="{StaticResource DebounceActiveBrush}"
                                           Margin="0,2,5,0" VerticalAlignment="Top" />
-                                    <TextBlock Text="Debounce on" Style="{StaticResource Caption}" Margin="0,1,0,0" />
+                                    <TextBlock Text="Per-key debounce" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
                             </WrapPanel>
                             </StackPanel>
@@ -211,12 +247,25 @@
                     <Border Style="{StaticResource Panel}" AutomationProperties.AutomationId="LiveTester">
                         <StackPanel>
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="Intervals ≤ 120 ms" Style="{StaticResource Caption}"
-                                           VerticalAlignment="Center" Margin="8,0,0,0" />
-                                <TextBlock Text="Live Chatter Tester" Style="{StaticResource SectionTitle}" />
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <ListBox AutomationProperties.AutomationId="LiveFeedFilter" AutomationProperties.Name="Filter live intervals"
+                                             SelectedIndex="{Binding LiveFeedFilter}" ItemContainerStyle="{StaticResource CompactSegment}" Padding="0"
+                                             Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBoxItem Content="All" />
+                                        <ListBoxItem Content="Selected key" />
+                                        <ListBoxItem Content="Blocked" />
+                                    </ListBox>
+                                    <ui:Button Content="Clear" Command="{Binding ClearLiveFeedCommand}" IsEnabled="{Binding HasAnyLiveFeed}"
+                                               Padding="8,3" Margin="0,0,10,0" AutomationProperties.AutomationId="LiveFeedClear" />
+                                    <TextBlock Text="Intervals ≤ 120 ms" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Live Chatter Tester" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
                             </DockPanel>
-                            <TextBlock Text="Start capture and tap the same key repeatedly to see the intervals here."
-                                       TextWrapping="Wrap" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding LiveFeedEmptyText}" TextWrapping="Wrap" Margin="0,8,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                         <Style.Triggers>
@@ -227,59 +276,41 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="135" Margin="0,4,0,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0">
                                 <ItemsControl ItemsSource="{Binding LiveFeed}" AutomationProperties.AutomationId="IntervalFeed">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,3">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="80" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="76" />
-                                                    <ColumnDefinition Width="66" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Time}" Style="{StaticResource Caption}" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Key}" Foreground="{StaticResource TextBrush}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Gap}" Style="{StaticResource Caption}" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Decision}" HorizontalAlignment="Right">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Blocked}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Grid>
+                                            <Button Style="{StaticResource LiveRowButton}"
+                                                    Command="{Binding DataContext.InspectLiveKeyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" ToolTip="Click to inspect this key">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="76" />
+                                                        <ColumnDefinition Width="66" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Time}" Style="{StaticResource Caption}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Key}" Foreground="{StaticResource TextBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Gap}" Style="{StaticResource Caption}" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Decision}" HorizontalAlignment="Right">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Blocked}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
                         </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Panel}" Margin="0,10,0,0" Padding="12,8"
-                            Visibility="Collapsed" anim:Presence.IsPresent="{Binding HasAvailableUpdate}"
-                            anim:Presence.OffsetY="-6">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:Button Content="{Binding InstallUpdateButtonText}" Command="{Binding InstallAvailableUpdateCommand}"
-                                           IsEnabled="{Binding CanInstallUpdate}" Appearance="Primary" Margin="0,0,6,0" />
-                                <ui:Button Content="Cancel" Command="{Binding CancelUpdateDownloadCommand}" Margin="0,0,6,0"
-                                           Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
-                                           AutomationProperties.AutomationId="CancelUpdateDownload" />
-                                <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,0" />
-                                <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}" />
-                            </StackPanel>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="{Binding UpdateStatusMessage}"
-                                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
-                                <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
-                                             Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
-                                             AutomationProperties.Name="Update download progress" />
-                            </StackPanel>
-                        </DockPanel>
                     </Border>
                     <DockPanel Margin="2,10,2,0">
                         <TextBlock DockPanel.Dock="Right" Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}" />
@@ -308,8 +339,8 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                             <Border MinWidth="49" Height="42" Padding="8,0" BorderBrush="{StaticResource TintLineBrush}" BorderThickness="1"
                                     Background="{StaticResource TintBrush}" CornerRadius="7">
-                                <TextBlock Text="{Binding SelectedKeyLabel}" FontWeight="SemiBold" FontSize="20"
-                                           AutomationProperties.AutomationId="InspectorKey" Foreground="{StaticResource AccentBrush}"
+                                <TextBlock Text="{Binding SelectedKeyLabel}" Style="{StaticResource InspectorBadgeLabel}"
+                                           AutomationProperties.AutomationId="InspectorKey"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
@@ -337,47 +368,77 @@
                             </UniformGrid>
                         </Border>
                         <DockPanel Margin="0,0,0,3">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Threshold, StringFormat={}{0} ms}"
-                                       Foreground="{StaticResource AccentBrush}" AutomationProperties.AutomationId="ThresholdValue" />
-                            <TextBlock Text="Per-key debounce" Style="{StaticResource SubSectionTitle}" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementThresholdCommand}"
+                                        AutomationProperties.Name="Decrease key debounce by 1 ms"
+                                        AutomationProperties.AutomationId="DecrementThreshold" />
+                                <TextBlock Text="{Binding Threshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="4,0"
+                                           AutomationProperties.AutomationId="ThresholdValue" />
+                                <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementThresholdCommand}"
+                                        AutomationProperties.Name="Increase key debounce by 1 ms"
+                                        AutomationProperties.AutomationId="IncrementThreshold" />
+                            </StackPanel>
+                            <TextBlock Text="Per-key debounce" Style="{StaticResource SubSectionTitle}" VerticalAlignment="Center" />
                         </DockPanel>
                         <Slider AutomationProperties.AutomationId="ThresholdSlider" AutomationProperties.Name="Per-key debounce in milliseconds"
                                 Minimum="0" Maximum="{Binding MaximumThreshold}" Value="{Binding Threshold, Mode=TwoWay}"
                                 TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
                         <DockPanel Margin="0,1,0,13">
-                            <ui:Button DockPanel.Dock="Right" Content="Reset override" Padding="6,2" FontSize="11"
+                            <ui:Button DockPanel.Dock="Right" Content="Reset override" Padding="6,2"
                                        AutomationProperties.AutomationId="ResetOverride" Command="{Binding ResetOverrideCommand}"
                                        IsEnabled="{Binding HasOverride}" />
                             <TextBlock Text="{Binding ThresholdHint}" Style="{StaticResource SmallCaption}" VerticalAlignment="Center"
                                        TextWrapping="Wrap" Margin="0,0,8,0" AutomationProperties.AutomationId="ThresholdHint" />
                         </DockPanel>
-                        <TextBlock Text="Interval histogram" Style="{StaticResource SubSectionTitle}" />
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Clear history" Padding="6,2"
+                                       Command="{Binding ResetKeyHistoryCommand}" AutomationProperties.AutomationId="ResetKeyHistory"
+                                       ToolTip="Clear saved counts and timings for this key while keeping its debounce setting." />
+                            <TextBlock Text="Interval histogram" Style="{StaticResource SubSectionTitle}" VerticalAlignment="Center" />
+                        </DockPanel>
                         <TextBlock Text="{Binding HistogramSummary}" Style="{StaticResource Caption}" Margin="0,3,0,6"
                                    AutomationProperties.AutomationId="HistogramSummary" />
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="7" Padding="7,5" Margin="0,0,0,12">
                             <StackPanel>
-                                <ItemsControl ItemsSource="{Binding Histogram}" Height="70" AutomationProperties.AutomationId="IntervalHistogram">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><UniformGrid Columns="12" Rows="1" /></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Height="{Binding Height}" ToolTip="{Binding Tooltip}" CornerRadius="2"
-                                                    VerticalAlignment="Bottom" Margin="2,0">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="{StaticResource EmptyBarBrush}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasSamples}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Grid Height="70">
+                                    <ItemsControl ItemsSource="{Binding Histogram}" AutomationProperties.AutomationId="IntervalHistogram">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="12" Rows="1" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Height="{Binding Height}" ToolTip="{Binding Tooltip}" CornerRadius="2"
+                                                        VerticalAlignment="Bottom" Margin="2,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource EmptyBarBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasSamples}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding HasSamples}" Value="True" />
+                                                                        <Condition Binding="{Binding PassesThreshold}" Value="True" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Background" Value="{StaticResource MutedBrush}" />
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Viewbox Stretch="Fill" IsHitTestVisible="False"
+                                             Visibility="{Binding HasThreshold, Converter={StaticResource BooleanVisibility}}">
+                                        <Canvas Width="120" Height="70">
+                                            <Line X1="{Binding Threshold}" X2="{Binding Threshold}" Y1="0" Y2="70"
+                                                  Stroke="{StaticResource DebounceActiveBrush}" StrokeThickness="1.3" StrokeDashArray="2 2" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </Grid>
                                 <Grid Margin="0,4,0,0">
                                     <TextBlock Text="0" Style="{StaticResource MicroCaption}" HorizontalAlignment="Left" />
                                     <TextBlock Text="60" Style="{StaticResource MicroCaption}" HorizontalAlignment="Center" />
@@ -387,8 +448,8 @@
                         </Border>
                         <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="7" Padding="10,9">
                             <StackPanel>
-                                <TextBlock Text="Auto-Detect Assistant" Foreground="{StaticResource AccentBrush}" FontSize="13" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Suggestion}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" FontSize="12"
+                                <TextBlock Text="Auto-Detect Assistant" Style="{StaticResource AssistantTitle}" />
+                                <TextBlock Text="{Binding Suggestion}" Style="{StaticResource AssistantBody}"
                                            Margin="0,4,0,0" AutomationProperties.AutomationId="AssistantSuggestion" />
                                 <WrapPanel Margin="0,7,0,0">
                                     <ui:Button Content="Apply suggestion" Command="{Binding ApplySuggestionCommand}"
