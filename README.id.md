@@ -6,7 +6,7 @@
 
 Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, biasanya karena switch keyboard mulai bermasalah. KeyGuard Lab bantu kamu cari tombol yang chatter, lihat tombol mana yang paling sering dipakai, dan atur filter (debounce) untuk tiap tombol. Kalau keyboard kamu hot-swappable, heatmap-nya juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.7/KeyGuardLab-0.1.7-win-x64-setup.exe) · [Lihat rilis v0.1.7](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.7)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.2.0/KeyGuardLab-0.2.0-win-x64-setup.exe) · [Lihat rilis v0.2.0](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.2.0)
 
 ![Tampilan KeyGuard Lab dengan heatmap keyboard, tanda chatter, dan detail tombol E](docs/images/keyguard-dashboard.png)
 
@@ -42,7 +42,7 @@ Versi 0.1.5 ke bawah tidak menyimpan tanggal untuk tekan ulang yang lolos, jadi 
 ## Atur debounce
 
 1. Buka Notepad, lalu tekan tombol yang bermasalah satu-satu. Perhatikan apakah sekali tekan keluar dua huruf.
-2. Di **Key Inspector**, klik **Apply suggestion** kalau ada saran, atau geser debounce-nya antara **0 sampai 120 ms**.
+2. Atur **Default debounce** untuk satu profil di dashboard (atau di **Settings → Profiles**) kalau banyak tombol yang chatter, atau di **Key Inspector** klik **Apply suggestion** / geser debounce per tombol antara **0 sampai 120 ms**.
 3. Coba ketik seperti biasa. Cek apakah huruf dobelnya hilang, tapi tekan dua kali yang memang disengaja masih masuk.
 
 Contohnya, kalau S diset **40 ms**, tekanan S berikutnya diblokir kalau datang kurang dari 40 ms setelah S dilepas. Tekanan pertama tetap masuk, begitu juga huruf yang berulang waktu tombol ditahan. Kalau tombol chatter pas ditekan lalu tetap ditahan, KeyGuard menekannya lagi secara otomatis: Ctrl, Shift, dan Alt begitu jeda debounce selesai, tombol lain setelah jeda repeat Windows supaya ketukan biasa tidak jadi dobel. Untuk gaming, biarkan tombol yang normal di **0 ms**, dan untuk tombol yang chatter pakai nilai sekecil mungkin yang masih bisa menahan chatter-nya, supaya tekan cepat tetap kebaca.
@@ -102,7 +102,7 @@ Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui shortcu
 Untuk bikin installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC yang dipakai untuk build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, tambahkan `-InnoCompiler` dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.7
+.\installer\build-installer.ps1 -Version 0.2.0
 ```
 
 Hasil installer-nya ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan datanya di [KeyGuard.App](src/KeyGuard.App/), dan test-nya di [KeyGuard.Tests](tests/KeyGuard.Tests/).

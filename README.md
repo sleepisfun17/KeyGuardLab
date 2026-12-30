@@ -6,7 +6,7 @@
 
 KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast repeat presses, shows how often you use each key, and lets you tune debounce one key at a time. Use it to diagnose a suspect switch, keep a separate gaming profile, or find a rarely used key you could swap with a worn one on a hot-swappable board.
 
-[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.1.7/KeyGuardLab-0.1.7-win-x64-setup.exe) · [v0.1.7 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.1.7)
+[**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.2.0/KeyGuardLab-0.2.0-win-x64-setup.exe) · [v0.2.0 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.2.0)
 
 ![KeyGuard Lab showing the usage heatmap, chatter marks, and E key inspector](docs/images/keyguard-dashboard.png)
 
@@ -44,7 +44,7 @@ Versions up to 0.1.5 did not save the date of repeats that got through, so those
 ## Tune a key
 
 1. Tap the suspect key one press at a time in a scratch text field. Watch for unexpected repeats.
-2. Apply the **Auto-Detect Assistant** suggestion or move the per-key slider from **0 to 120 ms**.
+2. Set a profile-wide **Default debounce** on the dashboard (or under **Settings → Profiles**) if many keys chatter, or apply the **Auto-Detect Assistant** suggestion / move the per-key slider from **0 to 120 ms**.
 3. Type normally and check whether duplicates stop while deliberate double taps still work.
 
 A positive setting blocks a new press within that interval after the preceding release. The first press and Windows held-key repeat pass through. If a key chatters as you press it and you keep holding it, KeyGuard presses it again for you: Ctrl, Shift and Alt when the interval ends, other keys after the Windows repeat delay so a normal tap is not doubled. Caps Lock, Num Lock and Scroll Lock are left alone. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
@@ -114,7 +114,7 @@ For a self-contained Windows x64 EXE, run [publish.bat](publish.bat) with `--no-
 To build a per-user installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) on the build PC and run the installer script. Pass `-InnoCompiler` with the full path to `ISCC.exe` if it is outside your `PATH`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.1.7
+.\installer\build-installer.ps1 -Version 0.2.0
 ```
 
 The setup EXE is created under `installer/bin`. It adds a Start menu shortcut and can be removed from Windows Settings.

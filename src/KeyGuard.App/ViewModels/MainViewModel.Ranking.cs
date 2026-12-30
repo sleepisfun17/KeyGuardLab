@@ -56,7 +56,8 @@ internal sealed partial class MainViewModel
             return;
         }
 
-        UpdateRanking(Ranking, ChatterRanking.Build(_totals, _passedInRange, _chatter, profile.GetThreshold));
+        UpdateRanking(Ranking, ChatterRanking.Build(_totals, _passedInRange, _chatter, profile.GetThreshold),
+            key => profile.KeyThresholdsMs.TryGetValue(KeyAddress.Format(key), out int ms) && ms != profile.DefaultThresholdMs);
         ICollectionView view = CollectionViewSource.GetDefaultView(Ranking);
         if (view.SortDescriptions.Count == 0)
         {
@@ -72,10 +73,13 @@ internal sealed partial class MainViewModel
         OnPropertyChanged(nameof(ApplyAllText));
     }
 
-    /// <summary>Shows keys that chatter or have a debounce, reusing the rows already on screen.</summary>
-    internal static void UpdateRanking(ObservableCollection<RankingRow> rows, IReadOnlyList<RankedKey> ranking)
+    /// <summary>Shows keys that chatter or have a per-key debounce, reusing the rows already on screen.</summary>
+    internal static void UpdateRanking(ObservableCollection<RankingRow> rows, IReadOnlyList<RankedKey> ranking,
+        Func<PhysicalKey, bool>? hasPerKeyDebounce = null)
     {
-        RankedKey[] shown = ranking.Where(key => key.Chatter > 0 || key.DebounceMs > 0 || key.SuggestedMs.HasValue).ToArray();
+        RankedKey[] shown = ranking.Where(key =>
+            key.Chatter > 0 || key.SuggestedMs.HasValue ||
+            (hasPerKeyDebounce is null ? key.DebounceMs > 0 : hasPerKeyDebounce(key.Key))).ToArray();
         long most = shown.Length == 0 ? 0 : shown.Max(key => key.Chatter);
         var existing = rows.ToDictionary(row => row.Values.Key);
         foreach (RankedKey key in shown)

@@ -45,4 +45,19 @@ public sealed class ThemeTests
             window.Measure(new Size(900, 320));
         });
     }
+
+    [Fact]
+    public void MainAndSettingsWindowsLoadWithDefaultDebounceControls()
+    {
+        WpfHost.Run(() =>
+        {
+            var main = new MainWindow(startMinimized: false);
+            main.Measure(new Size(1360, 875));
+            Assert.NotNull(main.Content);
+
+            var settings = new SettingsWindow { DataContext = main.DataContext };
+            settings.Measure(new Size(620, 740));
+            Assert.NotNull(settings.Content);
+        });
+    }
 }

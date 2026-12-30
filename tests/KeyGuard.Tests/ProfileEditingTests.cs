@@ -51,4 +51,12 @@ public sealed class ProfileEditingTests
 
         Assert.Equal([nameof(KeyboardProfile.Name)], changed);
     }
+
+    [Theory]
+    [InlineData(0, false, "0 ms leaves filtering off")]
+    [InlineData(0, true, "0 ms leaves filtering off")]
+    [InlineData(15, false, "Using profile default (15 ms)")]
+    [InlineData(15, true, "Override · profile default is 15 ms")]
+    public void ThresholdHintReflectsProfileDefaultAndOverrideState(int defaultMs, bool hasOverride, string expected) =>
+        Assert.Equal(expected, MainViewModel.FormatThresholdHint(defaultMs, hasOverride));
 }

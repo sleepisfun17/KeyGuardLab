@@ -37,15 +37,34 @@ public sealed class ChatterFilterEngine
         IReadOnlyDictionary<PhysicalKey, int>? keyThresholdMilliseconds = null,
         int defaultThresholdMilliseconds = 0)
     {
-        Array.Fill(_thresholds, ToThresholdTicks(defaultThresholdMilliseconds));
-        if (keyThresholdMilliseconds is null)
+        ApplyThresholds(defaultThresholdMilliseconds, keyThresholdMilliseconds);
+    }
+
+    public void ApplyThresholds(
+        int defaultThresholdMilliseconds,
+        IReadOnlyDictionary<PhysicalKey, int>? keyThresholdMilliseconds = null)
+    {
+        long defaultTicks = ToThresholdTicks(defaultThresholdMilliseconds);
+        long[]? overrides = null;
+        if (keyThresholdMilliseconds is { Count: > 0 })
         {
-            return;
+            overrides = new long[_thresholds.Length];
+            Array.Fill(overrides, -1L);
+            foreach (var (key, milliseconds) in keyThresholdMilliseconds)
+            {
+                if (!key.IsSupported)
+                {
+                    throw new ArgumentException("A threshold requires a supported scan code.", nameof(keyThresholdMilliseconds));
+                }
+
+                overrides[key.Index] = ToThresholdTicks(milliseconds);
+            }
         }
 
-        foreach (var (key, milliseconds) in keyThresholdMilliseconds)
+        for (int index = 0; index < _thresholds.Length; index++)
         {
-            SetThreshold(key, milliseconds);
+            long ticks = overrides is not null && overrides[index] >= 0 ? overrides[index] : defaultTicks;
+            Volatile.Write(ref _thresholds[index], ticks);
         }
     }
 

@@ -216,6 +216,40 @@ public sealed class ChatterFilterEngineTests
     }
 
     [Fact]
+    public void ApplyThresholdsUpdatesDefaultLiveWhilePreservingOverrides()
+    {
+        var c = new PhysicalKey(0x2E);
+        var profile = new KeyGuard.Core.Profiles.KeyboardProfile
+        {
+            DefaultThresholdMs = 0,
+            KeyThresholdsMs =
+            {
+                [KeyGuard.Core.Profiles.KeyAddress.Format(A)] = 50,
+                [KeyGuard.Core.Profiles.KeyAddress.Format(B)] = 0
+            }
+        };
+        ChatterFilterEngine engine = profile.CreateEngine();
+
+        // Update default to 20 ms while running: C inherits 20 ms, A keeps 50 ms, B keeps its 0 ms override.
+        profile.DefaultThresholdMs = 20;
+        profile.ApplyThresholds(engine);
+
+        engine.Process(c, isDown: true, timestamp: 0);
+        engine.Process(c, isDown: false, timestamp: Ticks(10));
+        Assert.True(engine.Process(c, isDown: true, timestamp: Ticks(25)).Suppress);
+        Assert.True(engine.Process(c, isDown: false, timestamp: Ticks(26)).Suppress);
+        Assert.False(engine.Process(c, isDown: true, timestamp: Ticks(46)).Suppress);
+
+        engine.Process(A, isDown: true, timestamp: 0);
+        engine.Process(A, isDown: false, timestamp: Ticks(10));
+        Assert.True(engine.Process(A, isDown: true, timestamp: Ticks(45)).Suppress);
+
+        engine.Process(B, isDown: true, timestamp: 0);
+        engine.Process(B, isDown: false, timestamp: Ticks(4));
+        Assert.False(engine.Process(B, isDown: true, timestamp: Ticks(5)).Suppress);
+    }
+
+    [Fact]
     public void TurningOffFilteringKeepsTheSuppressedPairTogether()
     {
         var engine = new ChatterFilterEngine(defaultThresholdMilliseconds: 120);

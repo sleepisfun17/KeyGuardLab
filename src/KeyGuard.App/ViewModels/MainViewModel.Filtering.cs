@@ -91,7 +91,7 @@ internal sealed partial class MainViewModel
 
         if (profile.DefaultThresholdMs > 0)
         {
-            return "all keys protected by default";
+            return $"all keys protected ({profile.DefaultThresholdMs} ms default)";
         }
 
         int count = profile.KeyThresholdsMs.Values.Count(milliseconds => milliseconds > 0);

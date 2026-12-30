@@ -138,6 +138,18 @@ public sealed class ChatterRankingTests
     }
 
     [Fact]
+    public void HealthyKeysInheritingProfileDefaultAreHiddenFromRanking()
+    {
+        var rows = new ObservableCollection<RankingRow>();
+        // S has a per-key override (40 ms vs 15 ms default), W only inherits the 15 ms default with no chatter.
+        MainViewModel.UpdateRanking(rows,
+            [new(1, A, 100, 5, 0, 15, null), new(2, S, 100, 0, 0, 40, null), new(3, W, 100, 0, 0, 15, null)],
+            key => key == S);
+
+        Assert.Equal([A, S], rows.Select(row => row.Values.Key));
+    }
+
+    [Fact]
     public void ReportIncludesTheRanking()
     {
         IReadOnlyList<RankedKey> ranking = [new(1, A, 1564, 54, 4, 14, 22), new(2, S, 10, 0, 0, 0, null)];

@@ -49,7 +49,15 @@ public sealed class KeyboardProfile : INotifyPropertyChanged
     public int GetThreshold(PhysicalKey key) =>
         KeyThresholdsMs.GetValueOrDefault(KeyAddress.Format(key), DefaultThresholdMs);
 
-    public ChatterFilterEngine CreateEngine()
+    public ChatterFilterEngine CreateEngine() => new(ParseOverrides(), DefaultThresholdMs);
+
+    public void ApplyThresholds(ChatterFilterEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        engine.ApplyThresholds(DefaultThresholdMs, ParseOverrides());
+    }
+
+    private Dictionary<PhysicalKey, int> ParseOverrides()
     {
         var thresholds = new Dictionary<PhysicalKey, int>();
         foreach (var (address, threshold) in KeyThresholdsMs)
@@ -60,7 +68,7 @@ public sealed class KeyboardProfile : INotifyPropertyChanged
             }
         }
 
-        return new ChatterFilterEngine(thresholds, DefaultThresholdMs);
+        return thresholds;
     }
 }
 

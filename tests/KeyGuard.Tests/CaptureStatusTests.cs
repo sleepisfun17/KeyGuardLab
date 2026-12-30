@@ -32,7 +32,7 @@ public sealed class CaptureStatusTests
         Assert.Equal("2 keys protected", MainViewModel.ProtectionSummary(profile));
 
         profile.DefaultThresholdMs = 8;
-        Assert.Equal("all keys protected by default", MainViewModel.ProtectionSummary(profile));
+        Assert.Equal("all keys protected (8 ms default)", MainViewModel.ProtectionSummary(profile));
     }
 
     [Theory]

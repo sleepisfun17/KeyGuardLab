@@ -45,6 +45,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private bool _ready;
     private bool _closing;
     private bool _readingThreshold;
+    private bool _readingDefaultThreshold;
     private bool _settingsDirty;
     private string? _writeError;
     private int? _suggestedThreshold;
@@ -81,6 +82,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public bool CanChangeProfile => _ready && !_closing;
     public bool HasLiveFeed => LiveFeed.Count != 0;
     public bool HasSuggestion => _suggestedThreshold.HasValue;
+    public string ThresholdHint => FormatThresholdHint(DefaultThreshold, HasOverride);
 
     [ObservableProperty]
     private KeyboardLayout _selectedLayout = KeyboardLayouts.Presets[2];
@@ -107,6 +109,11 @@ internal sealed partial class MainViewModel : ObservableObject
     private int _threshold;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThresholdHint))]
+    private int _defaultThreshold;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThresholdHint))]
     private bool _hasOverride;
 
     [ObservableProperty]
@@ -242,6 +249,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _totals = [];
         _passedInRange = null;
         RefreshDisplay();
+        ReadDefaultThreshold();
         ReadThreshold();
         RefreshRanking();
         _ = RefreshHistoryAsync();
@@ -263,6 +271,30 @@ internal sealed partial class MainViewModel : ObservableObject
             RefreshRanking();
         }
     }
+
+    partial void OnDefaultThresholdChanged(int value)
+    {
+        if (!_readingDefaultThreshold && SelectedProfile is { } profile)
+        {
+            profile.DefaultThresholdMs = value;
+            if (_engine is not null)
+            {
+                profile.ApplyThresholds(_engine);
+            }
+
+            ReadThreshold();
+            ScheduleSave();
+            UpdateCaptureStatus();
+            RefreshKeyMarkers();
+            RefreshHistogram();
+            RefreshRanking();
+        }
+    }
+
+    internal static string FormatThresholdHint(int defaultThresholdMs, bool hasOverride) =>
+        defaultThresholdMs == 0 ? "0 ms leaves filtering off"
+        : hasOverride ? $"Override · profile default is {defaultThresholdMs} ms"
+        : $"Using profile default ({defaultThresholdMs} ms)";
 
     [RelayCommand]
     private void SelectKey(KeyTile? tile)
@@ -765,6 +797,13 @@ internal sealed partial class MainViewModel : ObservableObject
         KeyBlocked = selected.Blocked;
         KeyBounceRate = selected.Presses == 0 ? "—" : $"{selected.Blocked / (double)selected.Presses:P1}";
         RefreshHistogram();
+    }
+
+    private void ReadDefaultThreshold()
+    {
+        _readingDefaultThreshold = true;
+        DefaultThreshold = SelectedProfile?.DefaultThresholdMs ?? 0;
+        _readingDefaultThreshold = false;
     }
 
     private void ReadThreshold()

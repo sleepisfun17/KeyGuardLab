@@ -60,6 +60,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource Panel}" Padding="16,11">
                             <StackPanel>
@@ -73,6 +75,23 @@
                                 <TextBlock Text="Blocked chatter" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding TotalBlocked, StringFormat=N0}" Style="{StaticResource Metric}"
                                            Foreground="{StaticResource AccentBrush}" AutomationProperties.AutomationId="TotalBlocked" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="16,11">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DefaultThreshold, StringFormat={}{0} ms}"
+                                               Style="{StaticResource SubSectionTitle}" Foreground="{StaticResource AccentBrush}"
+                                               VerticalAlignment="Center" AutomationProperties.AutomationId="DefaultThresholdValue" />
+                                    <TextBlock Text="Default debounce" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Slider Margin="0,4,0,0" Minimum="0" Maximum="{Binding MaximumThreshold}"
+                                        Value="{Binding DefaultThreshold, Mode=TwoWay}" IsEnabled="{Binding CanChangeProfile}"
+                                        TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                                        SmallChange="1" LargeChange="10"
+                                        ToolTip="Applies to every key in this profile without a per-key override. 0 ms leaves filtering off."
+                                        AutomationProperties.Name="Profile default debounce in milliseconds"
+                                        AutomationProperties.AutomationId="DashboardDefaultThresholdSlider" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -329,7 +348,8 @@
                             <ui:Button DockPanel.Dock="Right" Content="Reset override" Padding="6,2" FontSize="11"
                                        AutomationProperties.AutomationId="ResetOverride" Command="{Binding ResetOverrideCommand}"
                                        IsEnabled="{Binding HasOverride}" />
-                            <TextBlock Text="0 ms leaves filtering off" Style="{StaticResource SmallCaption}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ThresholdHint}" Style="{StaticResource SmallCaption}" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" Margin="0,0,8,0" AutomationProperties.AutomationId="ThresholdHint" />
                         </DockPanel>
                         <TextBlock Text="Interval histogram" Style="{StaticResource SubSectionTitle}" />
                         <TextBlock Text="{Binding HistogramSummary}" Style="{StaticResource Caption}" Margin="0,3,0,6"
