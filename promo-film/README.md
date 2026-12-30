@@ -1,6 +1,6 @@
 # KeyGuard Lab promo film
 
-Makes two videos from the real app with made-up key presses: a vertical short (1080 × 1920, 32 s) and a wide tour (1920 × 1080, 57 s).
+Makes two videos from the real app with made-up key presses: a vertical short (1080 × 1920, 32 s) and a wide tour (1920 × 1080, 57 s), each with English or Japanese captions.
 
 KeyGuard Lab itself is never started. `film/` loads its window content off-screen and draws it one frame at a time. The keyboard hook stays off, no real key press is read, and the data lives in a temporary folder that is deleted afterwards.
 
@@ -18,6 +18,7 @@ npm ci
 node build.mjs short --draft   # half size, to look at first
 node build.mjs short
 node build.mjs tour
+node build.mjs tour --ja       # Japanese captions, also for the short
 ```
 
 The videos land in `out/`. Render one at a time. For a quick look at one scene, film it with `--scale=1`.
@@ -41,5 +42,6 @@ The videos land in `out/`. Render one at a time. For a quick look at one scene, 
 - The film project is not in `KeyGuardLab.sln`, so CI does not build it. Its assembly is named `KeyGuard.Tests` because the app shares its internals only with that name.
 - The typing scenes run through the real `ChatterFilterEngine` and stop with an error if it blocks anything else than expected.
 - Drawn for the film: the title bar, the note, the game, the file list and the "Apply suggestions" box, which uses the app's own text.
-- After a change, check the result for black frames and sound level (peak around -16 dB).
-- `clips/`, `out/`, `.work/` and `node_modules/` stay out of git. The finished videos are on the website (`dist/video/keyguardlab-tour.mp4` and `keyguardlab-short.mp4`).
+- The app is English only, so the Japanese videos show the same scenes with other captions (the end card says so). They use Noto Sans JP, which comes with Windows 11.
+- After a change, check the result for black frames, for flicker (compare each frame with the ones around it; sampled stills miss it) and for sound level (peak around -16 dB).
+- `clips/`, `out/`, `.work/` and `node_modules/` stay out of git. The finished videos are on the website (`dist/video/keyguardlab-tour.mp4` and `keyguardlab-short.mp4`, with `-ja` for Japanese).

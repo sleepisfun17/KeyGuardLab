@@ -41,3 +41,11 @@ body { margin: 0; font: 500 34px "Segoe UI Variable Display", "Segoe UI", sans-s
 .tour .outro .name { top: 455px; left: 240px; }
 .tour .outro .line { top: 650px; left: 240px; }
 .tour .outro .more { top: 470px; left: 1080px; right: 140px; padding-top: 40px; font-size: 36px; }
+
+/* Japanese captions (--ja). */
+:lang(ja) body { font-family: "Noto Sans JP", "Yu Gothic UI", sans-serif; word-break: auto-phrase; }
+:lang(ja) .heading { font-size: 82px; line-height: 1.16; }
+:lang(ja) .detail { line-height: 1.45; text-wrap: balance; }
+:lang(ja) .outro .name { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+:lang(ja) .tour .heading { font-size: 48px; line-height: 1.25; }
+:lang(ja) .tour .detail { font-size: 27px; line-height: 1.55; }
