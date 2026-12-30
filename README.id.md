@@ -6,7 +6,7 @@
 
 Pernah tekan **S** sekali tapi yang keluar malah dua? Itu namanya *chatter*, biasanya karena switch keyboard mulai bermasalah. KeyGuard Lab bantu kamu cari tombol yang chatter, lihat tombol mana yang paling sering dipakai, dan atur filter (debounce) untuk tiap tombol. Kalau keyboard kamu hot-swappable, heatmap-nya juga bisa bantu cari tombol yang jarang dipakai untuk tukar switch.
 
-[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.2.0/KeyGuardLab-0.2.0-win-x64-setup.exe) · [Lihat rilis v0.2.0](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.2.0)
+[**Download installer Windows x64**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.2.1/KeyGuardLab-0.2.1-win-x64-setup.exe) · [Lihat rilis v0.2.1](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.2.1)
 
 ![Tampilan KeyGuard Lab dengan heatmap keyboard, tanda chatter, dan detail tombol E](docs/images/keyguard-dashboard.png)
 
@@ -102,7 +102,7 @@ Klik dua kali [publish.bat](publish.bat) untuk bikin EXE dan memperbarui shortcu
 Untuk bikin installer, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) di PC yang dipakai untuk build, lalu jalankan perintah ini. Kalau `ISCC.exe` belum ada di `PATH`, tambahkan `-InnoCompiler` dengan lokasi lengkap `ISCC.exe`.
 
 ```powershell
-.\installer\build-installer.ps1 -Version 0.2.0
+.\installer\build-installer.ps1 -Version 0.2.1
 ```
 
 Hasil installer-nya ada di `installer/bin`. Kode filternya ada di [KeyGuard.Core](src/KeyGuard.Core/), tampilan dan penyimpanan datanya di [KeyGuard.App](src/KeyGuard.App/), dan test-nya di [KeyGuard.Tests](tests/KeyGuard.Tests/).

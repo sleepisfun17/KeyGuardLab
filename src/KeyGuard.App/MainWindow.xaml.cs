@@ -19,6 +19,7 @@ public partial class MainWindow : FluentWindow
     private readonly double _normalMinHeight;
     private WindowTray? _tray;
     private KeyboardOverlayWindow? _keyboardOverlay;
+    private SettingsWindow? _settingsWindow;
     private HwndSource? _hwndSource;
     private nint _windowHandle;
     private int _taskbarCreatedMessage;
@@ -53,7 +54,7 @@ public partial class MainWindow : FluentWindow
         _viewModel = new MainViewModel(App.DataDirectory);
         _viewModel.ConfirmInstallUpdate = release =>
             System.Windows.MessageBox.Show(
-                this,
+                (Window?)_settingsWindow ?? this,
                 $"Install KeyGuard Lab {release.TagName} now?\n\nKeyGuard Lab will close and relaunch after the update finishes. Save any open work first.",
                 "Update Available",
                 System.Windows.MessageBoxButton.YesNo,
@@ -554,6 +555,7 @@ public partial class MainWindow : FluentWindow
     internal void RequestExit()
     {
         _exitRequested = true;
+        _settingsWindow?.Close();
         Close();
     }
 
@@ -561,6 +563,17 @@ public partial class MainWindow : FluentWindow
     {
         _viewModel.RefreshStartupState();
         var settings = new SettingsWindow { Owner = this, DataContext = _viewModel };
-        settings.ShowDialog();
+        _settingsWindow = settings;
+        try
+        {
+            settings.ShowDialog();
+        }
+        finally
+        {
+            if (_settingsWindow == settings)
+            {
+                _settingsWindow = null;
+            }
+        }
     }
 }

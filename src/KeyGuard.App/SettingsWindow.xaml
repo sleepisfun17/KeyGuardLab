@@ -136,8 +136,35 @@
                             <TextBlock Text="{Binding CurrentVersionText}" Style="{StaticResource Caption}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{Binding UpdateStatusMessage}" Style="{StaticResource Caption}"
-                                   Margin="0,8,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding UpdateStatusMessage}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="SettingsUpdateStatus">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasAvailableUpdate}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
+                                     Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                     AutomationProperties.Name="Update download progress" />
+                        <WrapPanel Margin="0,10,0,0"
+                                   Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BooleanVisibility}}">
+                            <ui:Button Content="{Binding InstallUpdateButtonText}" Command="{Binding InstallAvailableUpdateCommand}"
+                                       IsEnabled="{Binding CanInstallUpdate}" Appearance="Primary" Margin="0,0,6,4"
+                                       AutomationProperties.AutomationId="SettingsInstallUpdate" />
+                            <ui:Button Content="Cancel" Command="{Binding CancelUpdateDownloadCommand}" Margin="0,0,6,4"
+                                       Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
+                                       AutomationProperties.AutomationId="SettingsCancelUpdateDownload" />
+                            <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,4"
+                                       AutomationProperties.AutomationId="SettingsViewUpdate" />
+                            <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}"
+                                       IsEnabled="{Binding CanInstallUpdate}" Margin="0,0,0,4"
+                                       AutomationProperties.AutomationId="SettingsSkipUpdate" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 

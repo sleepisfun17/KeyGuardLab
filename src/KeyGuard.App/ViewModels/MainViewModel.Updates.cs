@@ -31,6 +31,7 @@ internal sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInstallUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
     [NotifyPropertyChangedFor(nameof(InstallUpdateButtonText))]
     private bool _isInstallingUpdate;
 
@@ -54,7 +55,7 @@ internal sealed partial class MainViewModel
 
     public bool CanInstallUpdate => AvailableUpdate is not null && !IsInstallingUpdate;
 
-    public bool CanCheckForUpdates => !IsCheckingForUpdates;
+    public bool CanCheckForUpdates => !IsCheckingForUpdates && !IsInstallingUpdate;
 
     public string CheckForUpdatesButtonText => IsCheckingForUpdates ? "Checking…" : "Check for updates";
 

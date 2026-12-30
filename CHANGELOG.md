@@ -4,6 +4,10 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+## [0.2.1]
+
+- Change: when an update is found in **Settings → Updates**, you can now install, cancel, view, or skip it directly inside Settings without closing the window first.
+
 ## [0.2.0]
 
 - New: a per-profile **Default debounce** slider on the dashboard and under **Settings → Profiles** applies a baseline debounce to every key without a per-key override, with live status and Key Inspector hints.
