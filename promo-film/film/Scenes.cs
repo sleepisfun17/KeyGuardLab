@@ -18,6 +18,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         ["doubles"] = s => s.Note(0), ["heatmap"] = s => s.Heatmap(), ["bounce"] = s => s.Bounce(), ["fix"] = s => s.Fix(), ["clean"] = s => s.Note(14), ["ranking"] = s => s.Ranking(),
         ["tour-doubles"] = s => s.Note(0), ["tour-heatmap"] = s => s.Heatmap(), ["tour-bounce"] = s => s.Bounce(), ["tour-fix"] = s => s.Fix(), ["tour-clean"] = s => s.Note(14), ["tour-ranking"] = s => s.Ranking(),
         ["tour-all"] = s => s.ApplyAll(), ["tour-game"] = s => s.Game(), ["tour-overlay"] = s => s.Overlay(), ["tour-local"] = s => s.Local(),
+        ["shot"] = s => s.Still("N"),
     };
     // The tour films the same scenes on a wider desktop, a little slower.
     private readonly bool _wide = name.StartsWith("tour-");
@@ -41,6 +42,23 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         lab.Status();
         s.Settle(() => true);
         return lab;
+    }
+
+    /// <summary>One picture of the whole window, for the README and the website.</summary>
+    private void Still(string key)
+    {
+        const double w = 1460, h = 896;
+        using var s = new Stage(folder, name, w, h, scale);
+        var lab = new Lab(data);
+        lab.Model.InspectorOpen = false;
+        s.Place(new Border { Width = w, Height = h, Background = Themed("WindowBrush"), Child = lab.Content }, 0, 0);
+        s.Settle(() => lab.Loaded);
+        lab.Model.SelectKeyCommand.Execute(lab.Tile(key));
+        lab.Model.InspectorOpen = true;
+        s.Settle(() => lab.Loaded);
+        lab.Status();
+        s.Settle(() => true);
+        s.Save(System.IO.Path.Combine(folder, name + ".png"));
     }
 
     private void Heatmap()
@@ -189,7 +207,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         s.Wait(0.2);
         s.Tap();
         string changes = "";
-        lab.Model.ConfirmApplySuggestions = text => { changes = text; return false; };
+        lab.Model.ConfirmApplySuggestions = text => { changes = text; return Task.FromResult(false); };
         lab.Model.ApplyAllSuggestionsCommand.Execute(null);
 
         Border Button(string text, bool first) => new() { Width = 92, Height = 30, CornerRadius = new CornerRadius(4), Margin = new Thickness(8, 0, 0, 0), Background = Paint(0xFDFDFD), BorderBrush = Paint(first ? 0x0067C0u : 0xCCCCCC), BorderThickness = new Thickness(first ? 2 : 1), Child = new TextBlock { Text = text, FontFamily = s_font, FontSize = 13, Foreground = Paint(0x1B1B1B), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
@@ -208,7 +226,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         s.Wait(0.2);
         s.Tap();
         s.Root.Children.RemoveRange(s.Root.Children.Count - 2, 2);
-        lab.Model.ConfirmApplySuggestions = _ => true;
+        lab.Model.ConfirmApplySuggestions = _ => Task.FromResult(true);
         lab.Model.ApplyAllSuggestionsCommand.Execute(null);
         lab.Status();
         s.Wait(0.3);

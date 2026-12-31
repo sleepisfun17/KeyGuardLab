@@ -8,7 +8,7 @@ KeyGuard Lab helps you find and filter keyboard switch chatter. It measures fast
 
 [**Download the Windows x64 installer**](https://github.com/sleepisfun17/KeyGuardLab/releases/download/v0.3.0/KeyGuardLab-0.3.0-win-x64-setup.exe) · [v0.3.0 release](https://github.com/sleepisfun17/KeyGuardLab/releases/tag/v0.3.0)
 
-![KeyGuard Lab showing the usage heatmap, chatter marks, and E key inspector](docs/images/keyguard-dashboard.png)
+![KeyGuard Lab showing the default debounce slider, usage heatmap, chatter marks, and N key inspector](docs/images/keyguard-dashboard.png)
 
 *Dashboard shown with sample data.*
 
