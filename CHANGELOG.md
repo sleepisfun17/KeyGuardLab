@@ -4,6 +4,8 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+- Fix: row numbers in the **Ranking** tab could skip ahead (for example from 5 to 44) for a key with a per-key debounce and no chatter left.
+
 ## [0.3.0]
 
 - New: the Key Inspector's interval histogram now draws a dashed debounce threshold marker, dims bars above the threshold, and adds a **Clear history** button for resetting a single key's saved stats after swapping a switch.
