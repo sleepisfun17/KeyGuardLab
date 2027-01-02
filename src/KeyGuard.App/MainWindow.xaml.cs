@@ -71,6 +71,13 @@ public partial class MainWindow : FluentWindow
             $"Clear all saved press counts, blocked counts, and interval timings for \"{keyLabel}\" in \"{profileName}\"?\n\nIts debounce setting will stay.",
             "Clear history",
             "Cancel");
+        _viewModel.EditSwitchChange = draft =>
+            new SwitchChangeWindow { Owner = this, DataContext = draft }.ShowDialog() == true;
+        _viewModel.ConfirmUndoSwitchChange = message => ShowConfirmDialogAsync(
+            "Undo switch change",
+            message,
+            "Undo change",
+            "Cancel");
         _viewModel.ConfirmRestoreBypassDefaults = () => ShowConfirmDialogAsync(
             "Restore default games",
             "Replace your bypass list with the default games? The entries you added will be removed.",

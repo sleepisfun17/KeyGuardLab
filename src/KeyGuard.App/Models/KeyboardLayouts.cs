@@ -32,6 +32,15 @@ internal static class KeyboardLayouts
 
     public static string LabelFor(PhysicalKey key) => Labels.GetValueOrDefault(key) ?? KeyAddress.Format(key);
 
+    /// <summary>A label that tells apart keys with the same legend, such as the two Ctrl keys.</summary>
+    public static string NameFor(PhysicalKey key) => KeyAddress.Encode(key) switch
+    {
+        0x1D or 0x38 or 0x15B => $"Left {LabelFor(key)}",
+        0x11D or 0x138 or 0x15C => $"Right {LabelFor(key)}",
+        0x11C or 0x135 or 0x37 or (>= 0x47 and <= 0x53) => $"Numpad {LabelFor(key)}",
+        _ => LabelFor(key)
+    };
+
     private static KeyboardLayout Build(string name, bool compact, bool functions, bool numpad)
     {
         var keys = new List<KeyGeometry>();

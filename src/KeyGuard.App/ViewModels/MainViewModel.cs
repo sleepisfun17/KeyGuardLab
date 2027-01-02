@@ -231,6 +231,8 @@ internal sealed partial class MainViewModel : ObservableObject
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
         ResetKeyHistoryCommand.NotifyCanExecuteChanged();
+        RecordSwitchChangeCommand.NotifyCanExecuteChanged();
+        UndoSwitchChangeCommand.NotifyCanExecuteChanged();
         StartUpdateCheckLoop();
     }
 
@@ -283,6 +285,8 @@ internal sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAnyLiveFeed));
         OnPropertyChanged(nameof(LiveFeedEmptyText));
         _totals = [];
+        _earlierInRange = default;
+        _switchPeriods = [];
         _passedInRange = null;
         RefreshDisplay();
         ReadDefaultThreshold();
@@ -425,6 +429,7 @@ internal sealed partial class MainViewModel : ObservableObject
         SelectedKey = key;
         InspectorOpen = true;
         _intervalSamples = [];
+        _switchPeriods = [];
         ReadThreshold();
         RefreshDisplay();
         SyncSelectedRankingRow();
@@ -850,6 +855,7 @@ internal sealed partial class MainViewModel : ObservableObject
         else
         {
             MergeLive(_totals, _intervalSamples, SelectedKey, batch);
+            MergeLiveSwitchPeriod(batch);
             RefreshDisplay();
         }
 
@@ -940,12 +946,15 @@ internal sealed partial class MainViewModel : ObservableObject
         _historySince = since;
         try
         {
-            var (totals, samples, chatter, passed) = await Task.Run(() =>
+            var (totals, samples, chatter, passed, earlier, periods) = await Task.Run(() =>
                 (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key),
-                    _store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since)));
+                    _store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since),
+                    _store.ReadEarlierTotals(profile.Id, since), _store.ReadSwitchPeriods(profile.Id, key)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
+                _earlierInRange = earlier;
+                _switchPeriods = periods;
                 _intervalSamples = samples;
                 _chatter = chatter;
                 _passedInRange = passed;
@@ -979,6 +988,7 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             SelectedKey = DefaultKey;
             _intervalSamples = [];
+            _switchPeriods = [];
             ReadThreshold();
         }
 
@@ -998,8 +1008,9 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         RefreshKeyMarkers();
 
-        TotalPresses = _totals.Values.Sum(total => total.Presses);
-        TotalBlocked = _totals.Values.Sum(total => total.Blocked);
+        // These two count everything typed, also with switches that have since been changed.
+        TotalPresses = _totals.Values.Sum(total => total.Presses) + _earlierInRange.Presses;
+        TotalBlocked = _totals.Values.Sum(total => total.Blocked) + _earlierInRange.Blocked;
         KeyTotals selected = _totals.GetValueOrDefault(SelectedKey);
         SelectedKeyLabel = SelectedLayout.Keys.FirstOrDefault(key => key.Key == SelectedKey)?.Label
             ?? KeyboardLayouts.LabelFor(SelectedKey);
@@ -1089,6 +1100,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private void RefreshHistogram()
     {
         RefreshBounceRate();
+        RefreshSwitchHistory();
         long[] bins = new long[12];
         for (int ms = 0; ms < _intervalSamples.Length; ms++)
         {
@@ -1111,7 +1123,7 @@ internal sealed partial class MainViewModel : ObservableObject
                 count > 0 ? 6 + 61 * (count / (double)max) : 3, count > 0, passes);
         }).ToArray();
         long total = bins.Sum();
-        HistogramSummary = total == 0 ? "No short intervals saved" : $"{total:N0} intervals · all time";
+        HistogramSummary = total == 0 ? HistogramRange == "all time" ? "No short intervals saved" : $"No short intervals {HistogramRange}" : $"{total:N0} intervals · {HistogramRange}";
 
         _suggestedThreshold = null;
         Suggestion = _lastSuggestionReset == (SelectedProfile?.Id, SelectedKey)
@@ -1166,6 +1178,8 @@ internal sealed partial class MainViewModel : ObservableObject
         ToggleCaptureCommand.NotifyCanExecuteChanged();
         ResetAutoDetectCommand.NotifyCanExecuteChanged();
         ResetKeyHistoryCommand.NotifyCanExecuteChanged();
+        RecordSwitchChangeCommand.NotifyCanExecuteChanged();
+        UndoSwitchChangeCommand.NotifyCanExecuteChanged();
         _foregroundTimer.Stop();
         _foreground.Changed -= ForegroundChanged;
         _foreground.Dispose();

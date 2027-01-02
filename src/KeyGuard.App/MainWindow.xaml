@@ -374,7 +374,8 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding SelectedRange.Label}" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="{Binding InspectorRange}" Foreground="{StaticResource TextBrush}"
+                                           AutomationProperties.AutomationId="InspectorRange" />
                                 <TextBlock Text="{Binding SelectedKeyAddress}" FontFamily="Consolas" Style="{StaticResource Caption}" />
                             </StackPanel>
                         </StackPanel>
@@ -499,6 +500,92 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
+                        <DockPanel Margin="0,14,0,0">
+                            <ui:Button DockPanel.Dock="Right" Content="Switch changed…" Padding="6,2"
+                                       Command="{Binding RecordSwitchChangeCommand}" AutomationProperties.AutomationId="RecordSwitchChange"
+                                       ToolTip="Record a swapped or new switch. New counts start and the old ones stay." />
+                            <TextBlock Text="Switch history" Style="{StaticResource SubSectionTitle}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="Swapped or replaced this switch? Record it to compare before and after." TextWrapping="Wrap"
+                                   Margin="0,4,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasSwitchHistory}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel Visibility="{Binding HasSwitchHistory, Converter={StaticResource BooleanVisibility}}">
+                            <Border Background="{StaticResource InsetBrush}" CornerRadius="7" Padding="10,7,10,3" Margin="0,8,0,6">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="48" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Presses" Style="{StaticResource SmallCaption}" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Text="Blocked" Style="{StaticResource SmallCaption}" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Text="Rate" Style="{StaticResource SmallCaption}" TextAlignment="Right" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding SwitchHistory}" Focusable="False" AutomationProperties.Name="Switch history"
+                                                  AutomationProperties.AutomationId="SwitchHistory">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,5"
+                                                        Background="Transparent" ToolTip="{Binding Details}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource MutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource TextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Details}" Value="">
+                                                                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="52" />
+                                                            <ColumnDefinition Width="50" />
+                                                            <ColumnDefinition Width="48" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Period}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Source}" TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SmallCaption}">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Source}" Value="">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Presses}" TextAlignment="Right" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Blocked}" TextAlignment="Right" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding Rate}" TextAlignment="Right" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <ui:Button Content="Undo last change" Padding="6,2" HorizontalAlignment="Right"
+                                       Command="{Binding UndoSwitchChangeCommand}" AutomationProperties.AutomationId="UndoSwitchChange" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

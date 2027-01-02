@@ -47,7 +47,13 @@ Versi 0.1.5 ke bawah tidak menyimpan tanggal untuk tekan ulang yang lolos, jadi 
 
 Contohnya, kalau S diset **40 ms**, tekanan S berikutnya diblokir kalau datang kurang dari 40 ms setelah S dilepas. Tekanan pertama tetap masuk, begitu juga huruf yang berulang waktu tombol ditahan. Kalau tombol chatter pas ditekan lalu tetap ditahan, KeyGuard menekannya lagi secara otomatis: Ctrl, Shift, dan Alt begitu jeda debounce selesai, tombol lain setelah jeda repeat Windows supaya ketukan biasa tidak jadi dobel. Untuk gaming, biarkan tombol yang normal di **0 ms**, dan untuk tombol yang chatter pakai nilai sekecil mungkin yang masih bisa menahan chatter-nya, supaya tekan cepat tetap kebaca.
 
-**Auto-Detect Assistant** baru kasih saran kalau tombol tertekan lagi dalam 10 ms setelah dilepas, minimal lima kali dan minimal sekali per 1.000 tekan. Ketukan ganda yang cepat tidak dihitung karena jari tidak secepat itu. Kalau debounce sudah aktif, nilai yang lebih besar (maksimal 24 ms) baru disarankan kalau ada minimal tiga tekan ulang dalam 20 ms yang masih lolos. Habis membersihkan atau menukar switch, klik **Reset Auto-Detect** supaya saran berikutnya mulai dari data baru. Riwayat tombol, grafik, dan nilai debounce-nya tidak ikut terhapus.
+**Auto-Detect Assistant** baru kasih saran kalau tombol tertekan lagi dalam 10 ms setelah dilepas, minimal lima kali dan minimal sekali per 1.000 tekan. Ketukan ganda yang cepat tidak dihitung karena jari tidak secepat itu. Kalau debounce sudah aktif, nilai yang lebih besar (maksimal 24 ms) baru disarankan kalau ada minimal tiga tekan ulang dalam 20 ms yang masih lolos. Habis membersihkan switch, klik **Reset Auto-Detect** supaya saran berikutnya mulai dari data baru. Riwayat tombol, grafik, dan nilai debounce-nya tidak ikut terhapus.
+
+### Menukar atau mengganti switch
+
+Mau tahu yang rusak switch-nya atau soketnya? Tukar switch tombol yang chatter dengan switch dari tombol yang jarang dipakai. Lalu klik tombolnya dan pilih **Switch changed…** di Key Inspector. Pilih tombol pasangannya dan waktu penukarannya, dan biarkan **Move the debounce with the switch** tetap tercentang. Hitungan kedua tombol mulai dari nol di semua profil, dan angka lamanya tetap ada di **Switch history** untuk dibandingkan. Kalau chatter-nya pindah ke tombol satunya, berarti switch-nya yang rusak. Kalau tetap di tombol awal, cek soket atau solderannya.
+
+Kartu total di atas tetap menghitung semua tekanan. Grafik jeda tidak menyimpan tanggal, jadi mulai dari saat perubahannya kamu catat. **Undo last change** menggabungkan lagi hitungannya.
 
 Kalau tombol masih kadang tidak kebaca walaupun KeyGuard sedang di-pause, masalahnya ada di switch atau keyboard-nya, bukan di filter. KeyGuard cuma bisa menyaring input yang memang sampai ke Windows.
 

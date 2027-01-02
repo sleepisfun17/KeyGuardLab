@@ -1,0 +1,73 @@
+<ui:FluentWindow x:Class="KeyGuard.App.SwitchChangeWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:a11y="clr-namespace:KeyGuard.App.Accessibility"
+                 Title="Switch changed" Icon="Assets/KeyGuard.ico" Width="480" SizeToContent="Height" ResizeMode="NoResize"
+                 WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ExtendsContentIntoTitleBar="True"
+                 Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
+                 FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Grid Background="{StaticResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="KeyGuard Lab" ShowMinimize="False" ShowMaximize="False" />
+        <StackPanel Grid.Row="1" Margin="22,10,22,20">
+            <TextBlock Text="Switch changed" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="New counts start for the changed keys in every profile. The old counts stay in the switch history."
+                       TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,6,0,14" />
+
+            <TextBlock Text="What changed" Style="{StaticResource Caption}" Margin="0,0,0,5" />
+            <ListBox SelectedIndex="{Binding Kind}" Padding="0" Background="Transparent" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource Segment}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="What changed" AutomationProperties.AutomationId="SwitchChangeKind">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBoxItem Content="Swapped two keys" />
+                <ListBoxItem Content="New switch" />
+            </ListBox>
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border MinWidth="49" Height="36" Padding="10,0" BorderBrush="{StaticResource TintLineBrush}" BorderThickness="1"
+                        Background="{StaticResource TintBrush}" CornerRadius="7">
+                    <TextBlock Text="{Binding KeyName}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="with" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0"
+                           Visibility="{Binding IsSwap, Converter={StaticResource BooleanVisibility}}" />
+                <ComboBox Grid.Column="2" ItemsSource="{Binding OtherKeys}" SelectedItem="{Binding OtherKey}" HorizontalAlignment="Left" Width="190"
+                          AutomationProperties.Name="Swapped with" AutomationProperties.AutomationId="SwitchChangeOtherKey"
+                          Visibility="{Binding IsSwap, Converter={StaticResource BooleanVisibility}}" />
+            </Grid>
+
+            <TextBlock Text="When (date and 24-hour time)" Style="{StaticResource Caption}" Margin="0,14,0,5" />
+            <StackPanel Orientation="Horizontal">
+                <DatePicker SelectedDate="{Binding Date}" Width="170" VerticalAlignment="Center"
+                            AutomationProperties.Name="Date of the change" AutomationProperties.AutomationId="SwitchChangeDate" />
+                <TextBox Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}" MaxLength="5" Width="78" Margin="8,0,0,0"
+                         VerticalAlignment="Center" AutomationProperties.Name="Time of the change" AutomationProperties.AutomationId="SwitchChangeTime" />
+                <ui:Button Content="Now" Click="OnNow" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="SwitchChangeNow" />
+            </StackPanel>
+
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding HasDebounce, Converter={StaticResource BooleanVisibility}}">
+                <CheckBox Content="{Binding DebounceAction}" IsChecked="{Binding MoveDebounce}" AutomationProperties.AutomationId="SwitchChangeDebounce" />
+                <TextBlock Text="{Binding DebounceText}" TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,12,0,0"
+                       a11y:Announce.On="{Binding Error}" AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="SwitchChangeError"
+                       Visibility="{Binding HasError, Converter={StaticResource BooleanVisibility}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <ui:Button Content="Cancel" IsCancel="True" Margin="0,0,8,0" AutomationProperties.AutomationId="SwitchChangeCancel" />
+                <ui:Button Content="Save change" Appearance="Primary" IsDefault="True" Click="OnSave" AutomationProperties.AutomationId="SwitchChangeSave" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

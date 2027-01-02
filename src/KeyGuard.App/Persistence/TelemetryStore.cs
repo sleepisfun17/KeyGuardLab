@@ -17,7 +17,7 @@ internal sealed record TelemetryBatch(
     IReadOnlyList<KeyPressCounts> Counts,
     IReadOnlyList<KeyInterval> Intervals);
 
-internal sealed class TelemetryStore(string directory)
+internal sealed partial class TelemetryStore(string directory)
 {
     internal const int PruneEveryAppends = 500;
     private int _appendsSincePrune;
@@ -82,6 +82,27 @@ internal sealed class TelemetryStore(string directory)
                 gap_ms INTEGER NOT NULL,
                 samples INTEGER NOT NULL,
                 PRIMARY KEY (profile_id, minute_utc, key_id, gap_ms)
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS key_reset_time (
+                profile_id TEXT NOT NULL,
+                key_id INTEGER NOT NULL,
+                reset_utc_ms INTEGER NOT NULL,
+                PRIMARY KEY (profile_id, key_id)
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS switch_change (
+                change_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                changed_minute INTEGER NOT NULL,
+                recorded_utc_ms INTEGER NOT NULL,
+                key_id INTEGER NOT NULL,
+                other_key_id INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS switch_interval_baseline (
+                change_id INTEGER NOT NULL,
+                profile_id TEXT NOT NULL,
+                key_id INTEGER NOT NULL,
+                gap_ms INTEGER NOT NULL,
+                samples INTEGER NOT NULL,
+                PRIMARY KEY (change_id, profile_id, key_id, gap_ms)
             ) WITHOUT ROWID;
             """;
         command.ExecuteNonQuery();
@@ -148,6 +169,7 @@ internal sealed class TelemetryStore(string directory)
         lock (_totalsGate)
         {
             _allTimeTotals.Clear();
+            _earlierTotals.Clear();
         }
     }
 
@@ -263,7 +285,7 @@ internal sealed class TelemetryStore(string directory)
         {
             if (!_allTimeTotals.TryGetValue(profileId, out var totals))
             {
-                totals = ReadTotals(profileId, since: null);
+                totals = ReadTotals(profileId, since: null, TotalsPart.All);
                 _allTimeTotals.Add(profileId, totals);
             }
 
@@ -271,13 +293,24 @@ internal sealed class TelemetryStore(string directory)
         }
     }
 
-    public Dictionary<PhysicalKey, KeyTotals> ReadTotals(string profileId, DateTimeOffset? since)
+    /// <summary>Counts per key for the switch that is in it now.</summary>
+    public Dictionary<PhysicalKey, KeyTotals> ReadTotals(string profileId, DateTimeOffset? since) =>
+        ReadTotals(profileId, since, TotalsPart.CurrentSwitch);
+
+    private Dictionary<PhysicalKey, KeyTotals> ReadTotals(string profileId, DateTimeOffset? since, TotalsPart part)
     {
         using SqliteConnection db = Open();
         using SqliteCommand query = db.CreateCommand();
-        query.CommandText = """
+        string filter = part switch
+        {
+            TotalsPart.CurrentSwitch => "AND (start_minute IS NULL OR minute_utc >= start_minute)",
+            TotalsPart.EarlierSwitches => "AND minute_utc < start_minute",
+            _ => ""
+        };
+        query.CommandText = $"""
             SELECT key_id, SUM(presses), SUM(blocked) FROM key_activity
-            WHERE profile_id = $profile AND minute_utc >= $since GROUP BY key_id
+            LEFT JOIN ({CurrentSwitchStarts}) USING (key_id)
+            WHERE profile_id = $profile AND minute_utc >= $since {filter} GROUP BY key_id
             """;
         query.Parameters.AddWithValue("$profile", profileId);
         query.Parameters.AddWithValue("$since", since?.ToUnixTimeSeconds() / 60 ?? long.MinValue);
@@ -295,9 +328,12 @@ internal sealed class TelemetryStore(string directory)
     {
         using SqliteConnection db = Open();
         using SqliteCommand query = db.CreateCommand();
-        query.CommandText = """
-            SELECT gap_ms, samples FROM key_interval_count
-            WHERE profile_id = $profile AND key_id = $key
+        query.CommandText = $"""
+            SELECT counts.gap_ms, counts.samples - COALESCE(before.samples, 0) FROM key_interval_count AS counts
+            LEFT JOIN switch_interval_baseline AS before
+                ON before.change_id = ({LatestChangeOfKey}) AND before.profile_id = counts.profile_id
+                AND before.key_id = counts.key_id AND before.gap_ms = counts.gap_ms
+            WHERE counts.profile_id = $profile AND counts.key_id = $key
             """;
         query.Parameters.AddWithValue("$profile", profileId);
         query.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
@@ -305,7 +341,7 @@ internal sealed class TelemetryStore(string directory)
         var samples = new long[ChatterFilterEngine.MaximumThresholdMilliseconds + 1];
         while (records.Read())
         {
-            samples[records.GetInt32(0)] = records.GetInt64(1);
+            samples[records.GetInt32(0)] = Math.Max(0, records.GetInt64(1));
         }
 
         return samples;
@@ -316,9 +352,12 @@ internal sealed class TelemetryStore(string directory)
     {
         using SqliteConnection db = Open();
         using SqliteCommand query = db.CreateCommand();
-        query.CommandText = """
+        query.CommandText = $"""
             SELECT key_id, gap_ms, SUM(samples) FROM passed_repeat
-            WHERE profile_id = $profile AND minute_utc >= $since GROUP BY key_id, gap_ms
+            LEFT JOIN ({CurrentSwitchStarts}) USING (key_id)
+            WHERE profile_id = $profile AND minute_utc >= $since
+                AND (start_minute IS NULL OR minute_utc >= start_minute)
+            GROUP BY key_id, gap_ms
             """;
         query.Parameters.AddWithValue("$profile", profileId);
         query.Parameters.AddWithValue("$since", since.ToUnixTimeSeconds() / 60);
@@ -383,6 +422,7 @@ internal sealed class TelemetryStore(string directory)
         }
 
         ChatterAnalysis analysis = ChatterAnalysis.Empty;
+        AddChangedSwitches(analysis, db, profileId, fresh);
         foreach (var (key, counts) in fresh)
         {
             KeyTotals total = totals.GetValueOrDefault(key);
@@ -412,7 +452,10 @@ internal sealed class TelemetryStore(string directory)
             ON CONFLICT (profile_id, key_id, gap_ms) DO UPDATE SET samples = excluded.samples;
             INSERT INTO key_reset_totals VALUES ($profile, $key, $presses, $blocked)
             ON CONFLICT (profile_id, key_id) DO UPDATE SET presses = excluded.presses, blocked = excluded.blocked;
+            INSERT INTO key_reset_time VALUES ($profile, $key, $now)
+            ON CONFLICT (profile_id, key_id) DO UPDATE SET reset_utc_ms = excluded.reset_utc_ms;
             """;
+        command.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         KeyTotals totals = ReadAllTimeTotals(profileId).GetValueOrDefault(key);
         command.Parameters.AddWithValue("$presses", totals.Presses);
         command.Parameters.AddWithValue("$blocked", totals.Blocked);
@@ -435,6 +478,8 @@ internal sealed class TelemetryStore(string directory)
             DELETE FROM key_interval_count WHERE profile_id = $profile AND key_id = $key;
             DELETE FROM key_suggestion_baseline WHERE profile_id = $profile AND key_id = $key;
             DELETE FROM key_reset_totals WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM key_reset_time WHERE profile_id = $profile AND key_id = $key;
+            DELETE FROM switch_interval_baseline WHERE profile_id = $profile AND key_id = $key;
             DELETE FROM chatter_event WHERE profile_id = $profile AND key_id = $key;
             DELETE FROM passed_repeat WHERE profile_id = $profile AND key_id = $key;
             """;
@@ -448,6 +493,7 @@ internal sealed class TelemetryStore(string directory)
             {
                 totals.Remove(key);
             }
+            _earlierTotals.Remove(profileId);
         }
     }
 
@@ -463,6 +509,8 @@ internal sealed class TelemetryStore(string directory)
             DELETE FROM key_interval_count WHERE profile_id = $profile;
             DELETE FROM key_suggestion_baseline WHERE profile_id = $profile;
             DELETE FROM key_reset_totals WHERE profile_id = $profile;
+            DELETE FROM key_reset_time WHERE profile_id = $profile;
+            DELETE FROM switch_interval_baseline WHERE profile_id = $profile;
             DELETE FROM chatter_event WHERE profile_id = $profile;
             DELETE FROM passed_repeat WHERE profile_id = $profile;
             """;
@@ -472,6 +520,7 @@ internal sealed class TelemetryStore(string directory)
         {
             transaction.Commit();
             _allTimeTotals.Remove(profileId);
+            _earlierTotals.Remove(profileId);
         }
     }
 

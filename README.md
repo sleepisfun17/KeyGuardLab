@@ -49,7 +49,13 @@ Versions up to 0.1.5 did not save the date of repeats that got through, so those
 
 A positive setting blocks a new press within that interval after the preceding release. The first press and Windows held-key repeat pass through. If a key chatters as you press it and you keep holding it, KeyGuard presses it again for you: Ctrl, Shift and Alt when the interval ends, other keys after the Windows repeat delay so a normal tap is not doubled. Caps Lock, Num Lock and Scroll Lock are left alone. For gaming, keep healthy keys at 0 ms and use the smallest effective value on a chattering key to preserve quick re-presses.
 
-Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. Once a debounce is active, it suggests a longer one (up to 24 ms) only when at least three repeats within 20 ms get past it. After you clean or swap a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
+Auto-Detect uses saved timings across sessions. It suggests a debounce when a key repeats within 10 ms of its release at least five times, and at least once per 1,000 presses. Fast double taps are slower than that, so they do not trigger it. Once a debounce is active, it suggests a longer one (up to 24 ms) only when at least three repeats within 20 ms get past it. After you clean a switch, **Reset Auto-Detect** starts a fresh sample for that key in the active profile. Its press history, histogram, and applied debounce stay available.
+
+### Swap or replace a switch
+
+To find out whether a chattering key has a bad switch or a bad socket, swap its switch with one from a key you rarely use. Then select the key and choose **Switch changed…** in the Key Inspector. Pick the other key and the time of the swap, and keep **Move the debounce with the switch** on. Both keys start new counts in every profile, and **Switch history** keeps the old ones for comparison. If the chatter moved to the other key, the switch is bad. If it stayed, check the socket or solder.
+
+The total cards still count every press. The interval histogram has no dates, so it starts when you record the change. **Undo last change** joins the counts again.
 
 If isolated taps still miss in local Notepad with KeyGuard paused, check the key’s actuation or switch. KeyGuard can only filter events Windows receives.
 

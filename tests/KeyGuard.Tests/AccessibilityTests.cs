@@ -7,8 +7,10 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using KeyGuard.App;
 using KeyGuard.App.Accessibility;
+using KeyGuard.App.Models;
 using KeyGuard.App.ViewModels;
 using KeyGuard.Core.Filtering;
+using KeyGuard.Core.Profiles;
 using Xunit;
 
 namespace KeyGuard.Tests;
@@ -36,10 +38,12 @@ public sealed class AccessibilityTests
         viewModel.LiveFeed.Add(new LiveInterval("14:40:09", new PhysicalKey(0x1F), "S", "7.2 ms", true));
         MainViewModel.UpdateRanking(viewModel.Ranking, [new(1, new PhysicalKey(0x12), 7212, 0, 34, 0, 14)]);
         viewModel.DashboardTab = tab;
+        viewModel.SwitchHistory = [new("Since Dec 31", "Switch from PgUp", "881", "1", "0.1%", "", true)];
 
         List<string> names = CheckNames(window, viewModel, 1360, 875);
 
         Assert.Contains("S, 7.2 ms, Blocked, 14:40:09", names);
+        Assert.Contains("Since Dec 31, Switch from PgUp, 881 presses, 1 blocked, bounce rate 0.1%", names);
         Assert.Contains(tab == 0 ? "TKL" : "Chatter ranking", names);
     });
 
@@ -56,6 +60,19 @@ public sealed class AccessibilityTests
         ((ListBox)window.FindName("SettingsTabs")).SelectedIndex = tab;
 
         Assert.Contains("Done", CheckNames(window, viewModel, 620, 740));
+    });
+
+    [Fact]
+    public void EverySwitchChangeFieldHasAReadableName() => WpfHost.Run(() =>
+    {
+        var profile = new KeyboardProfile { KeyThresholdsMs = { ["001E:0"] = 50 } };
+        var draft = new SwitchChangeDraft(new PhysicalKey(0x1E), KeyboardLayouts.Presets[2], profile, [profile]);
+        Assert.False(draft.TryRead(out _, out _));
+
+        List<string> names = CheckNames(new SwitchChangeWindow { DataContext = draft }, draft, 480, 560);
+
+        Assert.Contains("Save change", names);
+        Assert.Contains(draft.Error, names);
     });
 
     [Fact]
