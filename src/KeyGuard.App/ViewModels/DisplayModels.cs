@@ -37,6 +37,7 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     public bool HasDebounceSuggestion => SuggestedDebounceMs.HasValue;
     public bool HasSuspectedChatter => PassedChatter > 0;
     public bool HasDebounce => SupportsInput && DebounceMs > 0 && !IsDefaultDebounce;
+    public bool HasSwitchChange => SwitchChangeText is not null;
     public string Tooltip
     {
         get
@@ -61,7 +62,12 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
                 text += $" · Suspected chatter, about {PassedChatter:N0} got through";
             }
 
-            return SuggestedDebounceMs is int candidate ? $"{text} · Try {candidate} ms" : text;
+            if (SuggestedDebounceMs is int candidate)
+            {
+                text += $" · Try {candidate} ms";
+            }
+
+            return HasSwitchChange ? $"{text} · {SwitchChangeText}" : text;
         }
     }
 
@@ -89,6 +95,12 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasDebounceSuggestion))]
     [NotifyPropertyChangedFor(nameof(Tooltip))]
     private int? _suggestedDebounceMs;
+
+    /// <summary>When the switch in this key was changed and where it came from, or null for the first one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSwitchChange))]
+    [NotifyPropertyChangedFor(nameof(Tooltip))]
+    private string? _switchChangeText;
 
     /// <summary>Estimated chatter that reached apps, over all saved history.</summary>
     [ObservableProperty]

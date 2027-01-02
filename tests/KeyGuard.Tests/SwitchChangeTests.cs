@@ -87,6 +87,8 @@ public sealed class SwitchChangeTests : IDisposable
         Append("typing", 4, [new(A, 30, 3)], [.. Passed(A, 9, 1), .. Passed(A, 70, 2)]);
         _store.RecordSwitchChange(A, null, Start.AddDays(1));
 
+        Assert.Equal(PgUp, _store.ReadCurrentSwitches()[A].Other);
+        Assert.Equal([A, PgUp], _store.ReadCurrentSwitches().Keys.OrderBy(KeyAddress.Encode));
         Assert.Equal([30, 20, 10], _store.ReadSwitchPeriods("typing", A).Select(period => period.Presses));
         Assert.Equal(new KeyTotals(30, 3), _store.ReadTotals("typing", since: null)[A]);
         long[] counts = _store.ReadIntervalCounts("typing", A);

@@ -955,17 +955,18 @@ internal sealed partial class MainViewModel : ObservableObject
         try
         {
             KeyboardLayout layout = SelectedLayout;
-            var (totals, samples, chatter, passed, earlier, periods, swap) = await Task.Run(() =>
+            var (totals, samples, chatter, passed, earlier, periods, swap, switches) = await Task.Run(() =>
                 (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key),
                     _store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since),
                     _store.ReadEarlierTotals(profile.Id, since), _store.ReadSwitchPeriods(profile.Id, key),
-                    ReadSwapCard(key, layout)));
+                    ReadSwapCard(key, layout), _store.ReadCurrentSwitches()));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
                 _earlierInRange = earlier;
                 _switchPeriods = periods;
                 ShowSwapCard(swap);
+                _currentSwitches = switches;
                 _intervalSamples = samples;
                 _chatter = chatter;
                 _passedInRange = passed;
@@ -1058,6 +1059,7 @@ internal sealed partial class MainViewModel : ObservableObject
                 tile.IsZeroOverride = false;
                 tile.SuggestedDebounceMs = null;
                 tile.PassedChatter = 0;
+                tile.SwitchChangeText = null;
                 continue;
             }
 
@@ -1068,6 +1070,9 @@ internal sealed partial class MainViewModel : ObservableObject
             tile.IsZeroOverride = hasOverride && threshold == 0 && profile.DefaultThresholdMs > 0;
             tile.SuggestedDebounceMs = _chatter.SuggestIncrease(key, threshold);
             tile.PassedChatter = _chatter.Suspected(key, threshold);
+            tile.SwitchChangeText = _currentSwitches.TryGetValue(key, out SwitchChange? change)
+                ? DescribeSwitch(change, key, DateTimeOffset.Now)
+                : null;
         }
     }
 

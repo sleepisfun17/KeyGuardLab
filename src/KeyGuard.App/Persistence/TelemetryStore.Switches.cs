@@ -194,15 +194,32 @@ internal sealed partial class TelemetryStore
             presses[index], blocked[index], gotThrough[index])).Reverse().ToArray();
     }
 
-    /// <summary>The changes of one key, oldest first.</summary>
-    private static List<SwitchChange> ReadChanges(SqliteConnection db, PhysicalKey key)
+    /// <summary>The latest change of every key that had one.</summary>
+    public Dictionary<PhysicalKey, SwitchChange> ReadCurrentSwitches()
+    {
+        using SqliteConnection db = Open();
+        var current = new Dictionary<PhysicalKey, SwitchChange>();
+        foreach (SwitchChange change in ReadChanges(db, null))
+        {
+            current[change.Key] = change;
+            if (change.Other is { } other)
+            {
+                current[other] = change;
+            }
+        }
+
+        return current;
+    }
+
+    /// <summary>The changes of one key, or of all keys, oldest first.</summary>
+    private static List<SwitchChange> ReadChanges(SqliteConnection db, PhysicalKey? key)
     {
         using SqliteCommand query = db.CreateCommand();
         query.CommandText = """
             SELECT change_id, changed_minute, recorded_utc_ms, key_id, other_key_id FROM switch_change
-            WHERE key_id = $key OR other_key_id = $key ORDER BY changed_minute, change_id
+            WHERE $key IS NULL OR key_id = $key OR other_key_id = $key ORDER BY changed_minute, change_id
             """;
-        query.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
+        query.Parameters.AddWithValue("$key", key is { } one ? KeyAddress.Encode(one) : DBNull.Value);
         using SqliteDataReader records = query.ExecuteReader();
         var changes = new List<SwitchChange>();
         while (records.Read())

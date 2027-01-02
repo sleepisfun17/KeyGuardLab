@@ -1,4 +1,5 @@
 using KeyGuard.App.Models;
+using KeyGuard.App.Persistence;
 using KeyGuard.App.ViewModels;
 using KeyGuard.Core.Filtering;
 using Xunit;
@@ -79,6 +80,26 @@ public sealed class KeyTileTests
         tile.SuggestedDebounceMs = 14;
 
         Assert.EndsWith("· Debounce 8 ms · Try 14 ms", tile.Tooltip, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AChangedSwitchIsMarkedAndNamedInTheTooltip()
+    {
+        KeyGeometry key = KeyboardLayouts.Presets[2].Keys.First(key => key.Label == "A");
+        var tile = new KeyTile(key);
+        Assert.False(tile.HasSwitchChange);
+
+        var changed = new List<string?>();
+        tile.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+        var time = new DateTimeOffset(new DateTime(2026, 12, 31, 5, 55, 0, DateTimeKind.Local));
+        var swap = new SwitchChange(1, time, time, key.Key!.Value, new PhysicalKey(0x49, true));
+        tile.SwitchChangeText = MainViewModel.DescribeSwitch(swap, key.Key.Value, time.AddDays(3));
+
+        Assert.True(tile.HasSwitchChange);
+        Assert.Contains(nameof(KeyTile.HasSwitchChange), changed);
+        Assert.Contains(nameof(KeyTile.Tooltip), changed);
+        Assert.EndsWith(" · Switch from PgUp since Dec 31", tile.Tooltip);
+        Assert.Equal("New switch since Dec 31", MainViewModel.DescribeSwitch(swap with { Other = null }, key.Key.Value, time.AddDays(3)));
     }
 
     [Fact]

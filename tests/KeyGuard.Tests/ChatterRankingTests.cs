@@ -174,21 +174,26 @@ public sealed class ChatterRankingTests
     public void ReportIncludesTheRanking()
     {
         IReadOnlyList<RankedKey> ranking = [new(1, A, 1564, 54, 4, 14, 22), new(2, S, 10, 0, 0, 0, null)];
-        SwitchHealthReport report = SwitchHealthReport.Create("Work", "All Time", null, ranking);
+        SwitchHealthReport report = SwitchHealthReport.Create("Work", "All Time", null, ranking, new Dictionary<PhysicalKey, SwitchChange>
+        {
+            [A] = new(1, new DateTimeOffset(2026, 12, 31, 5, 55, 0, TimeSpan.FromHours(9)), DateTimeOffset.UnixEpoch, A, new PhysicalKey(0x49, true))
+        });
         string path = Path.GetTempFileName();
         try
         {
             report.Save(path, csv: true);
             string[] lines = File.ReadAllLines(path);
-            Assert.EndsWith("Presses,Blocked,Bounce rate %,Debounce ms,Rank,Gets through,Suggested debounce ms", lines[0]);
-            Assert.EndsWith(",1564,54,3.71,14,1,4,22", lines[1]);
-            Assert.EndsWith(",10,0,0.00,0,2,0,", lines[2]);
+            Assert.EndsWith("Presses,Blocked,Bounce rate %,Debounce ms,Rank,Gets through,Suggested debounce ms,Switch changed UTC,Switch from", lines[0]);
+            Assert.EndsWith(",1564,54,3.71,14,1,4,22,2026-12-30T20:55:00.0000000+00:00,\"PgUp\"", lines[1]);
+            Assert.EndsWith(",10,0,0.00,0,2,0,,,", lines[2]);
 
             report.Save(path, csv: false);
             using JsonDocument json = JsonDocument.Parse(File.ReadAllText(path));
             JsonElement first = json.RootElement.GetProperty("keys")[0];
             Assert.Equal(4, first.GetProperty("getsThrough").GetInt64());
             Assert.Equal(22, first.GetProperty("suggestedDebounceMs").GetInt32());
+            Assert.Equal("PgUp", first.GetProperty("switchFrom").GetString());
+            Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("keys")[1].GetProperty("switchChangedUtc").ValueKind);
         }
         finally
         {

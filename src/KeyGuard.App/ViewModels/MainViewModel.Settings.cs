@@ -353,7 +353,7 @@ internal sealed partial class MainViewModel
                 var ranking = ChatterRanking.Build(_store.ReadTotals(profileId, since),
                     since is { } start ? _store.ReadPassedRepeats(profileId, start) : null,
                     _store.ReadChatterAnalysis(profileId), ThresholdOf);
-                var report = SwitchHealthReport.Create(name, range, since, ranking);
+                var report = SwitchHealthReport.Create(name, range, since, ranking, _store.ReadCurrentSwitches());
                 report.Save(path, csv);
             });
             ReportStatus = $"Exported {Path.GetFileName(path)}.";

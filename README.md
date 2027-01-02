@@ -32,6 +32,7 @@ The selected profile, layout, and date range apply to the same keyboard map. Cho
 | Mint flash | Chatter on this key was blocked just now. A normal press lights up white. Needs **Highlight key presses on the heatmap**; the desktop overlay flashes too. |
 | Amber dot | Auto-Detect has an unapplied debounce suggestion. |
 | Lilac corner | Debounce is above 0 ms for this key in the active profile. Hover to see the value. |
+| Two arrows | The switch was swapped or replaced, and its counts start at that time. Hover to see when and where it came from. |
 
 Hover for exact press and blocked counts. Click a key to see its debounce, bounce rate, and saved timing histogram. The bounce rate is all chatter per press: what was blocked plus what still gets through. The **Live Chatter Tester** shows recent same-key intervals up to 120 ms and whether they passed or were blocked. The histogram uses all saved intervals for that key and profile.
 

@@ -19,6 +19,7 @@
     <!-- Top-right corner mark; its outer edge follows the key's inner corner radius. -->
     <Geometry x:Key="DebounceCornerGeometry">M0,0 L10,0 A5,5 0 0 1 15,5 L15,15 Z</Geometry>
     <!-- Warning triangle with a cut-out exclamation mark. -->
+    <Geometry x:Key="SwitchChangedGeometry">M0,2.5 H9 M6.5,0 L9,2.5 L6.5,5 M10,7.5 H1 M3.5,5 L1,7.5 L3.5,10</Geometry>
     <Geometry x:Key="SuspectedChatterGeometry">F0 M5.5,0 L11,10 L0,10 Z M4.8,3.4 L6.2,3.4 L6,6.6 L5,6.6 Z M4.9,7.4 L6.1,7.4 L6.1,8.7 L4.9,8.7 Z</Geometry>
     <SolidColorBrush x:Key="WarningBrush" Color="#FFAFA0" />
     <SolidColorBrush x:Key="TintBrush" Color="#203D41" />

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KeyGuard.App.Diagnostics;
 using KeyGuard.App.Models;
 using KeyGuard.App.Persistence;
 using KeyGuard.Core.Filtering;
@@ -22,6 +23,7 @@ internal sealed partial class MainViewModel
 {
     private IReadOnlyList<SwitchPeriod> _switchPeriods = [];
     private KeyTotals _earlierInRange;
+    private Dictionary<PhysicalKey, SwitchChange> _currentSwitches = [];
 
     /// <summary>A key to swap with, or what the last swap showed. Null when there is nothing to test.</summary>
     [ObservableProperty]
@@ -182,6 +184,7 @@ internal sealed partial class MainViewModel
         }
         catch (Exception error) when (IsStorageError(error))
         {
+            AppLog.Error("ChangeSwitchHistory", error);
             StorageStatus = $"{failureText} {error.Message}";
             return false;
         }
@@ -268,6 +271,11 @@ internal sealed partial class MainViewModel
             FormatRate(presses, blocked + getsThrough + periods.Skip(1).Sum(period => period.GotThrough)), "", false));
         return rows;
     }
+
+    internal static string DescribeSwitch(SwitchChange change, PhysicalKey key, DateTimeOffset now) =>
+        change.SourceOf(key) is { } from
+            ? $"Switch from {KeyboardLayouts.NameFor(from)} since {FormatDay(change.ChangedAt, now)}"
+            : $"New switch since {FormatDay(change.ChangedAt, now)}";
 
     private static string FormatRate(long presses, long chatter) =>
         presses == 0 ? "—" : $"{ChatterRanking.Rate(presses, chatter):P1}";
