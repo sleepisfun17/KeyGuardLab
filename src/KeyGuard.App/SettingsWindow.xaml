@@ -6,6 +6,13 @@
                  WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True"
                  Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
                  FontFamily="Segoe UI Variable Text, Segoe UI">
+    <ui:FluentWindow.Resources>
+        <!-- Without the base style this box falls back to the white Windows default. -->
+        <Style x:Key="CodeEditorBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="{StaticResource CodeEditorFontSize}" />
+        </Style>
+    </ui:FluentWindow.Resources>
     <Grid Background="{StaticResource WindowBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
@@ -39,6 +46,8 @@
                                   IsChecked="{Binding HighlightPressedKeys}" AutomationProperties.AutomationId="HighlightPressedKeys" />
                         <CheckBox Content="Minimize to tray when closing or minimizing" Margin="0,8,0,0"
                                   IsChecked="{Binding MinimizeToTray}" AutomationProperties.AutomationId="MinimizeToTray" />
+                        <TextBlock Text="Filtering keeps running in the tray. Click the tray icon to reopen the window, or right-click it to exit."
+                                   TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
                         <CheckBox Content="Start with Windows" Margin="0,6,0,0"
                                   IsChecked="{Binding StartWithWindows}" AutomationProperties.AutomationId="StartWithWindows" />
                         <TextBlock Text="{Binding StartupNote}" TextWrapping="Wrap" Style="{StaticResource Caption}"
@@ -49,7 +58,7 @@
                                 </Binding>
                             </TextBlock.Visibility>
                         </TextBlock>
-                        <TextBlock Text="KeyGuard Lab starts minimized on the taskbar with filtering on."
+                        <TextBlock Text="{Binding StartupModeText}" AutomationProperties.AutomationId="StartupModeText"
                                    TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,5,0,0" />
                         <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,14,0,12" />
                         <TextBlock Text="Remote Desktop" Style="{StaticResource SubSectionTitle}" />
@@ -95,11 +104,14 @@
                         </DockPanel>
                         <Slider Minimum="0" Maximum="{Binding MaximumThreshold}" Value="{Binding DefaultThreshold, Mode=TwoWay}"
                                 IsEnabled="{Binding CanChangeProfile}" TickFrequency="1" IsSnapToTickEnabled="True"
-                                IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" Margin="0,4,0,0"
+                                SmallChange="1" LargeChange="5" Margin="0,4,0,0"
                                 AutomationProperties.Name="Profile default debounce in milliseconds"
                                 AutomationProperties.AutomationId="SettingsDefaultThresholdSlider" />
                         <TextBlock Text="Applies to every key in this profile without a per-key override. 0 ms leaves filtering off."
                                    TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="High values can block quick double taps." TextWrapping="Wrap" Margin="0,3,0,0"
+                                   Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
+                                   Visibility="{Binding HasHighDefaultThreshold, Converter={StaticResource BooleanVisibility}}" />
                         <TextBlock Text="Move debounce settings between PCs. Import creates a new profile."
                                    TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,12,0,6" />
                         <WrapPanel>
@@ -182,6 +194,7 @@
                                        Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
                                        AutomationProperties.AutomationId="SettingsCancelUpdateDownload" />
                             <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,4"
+                                       Visibility="{Binding CanInstallHere, Converter={StaticResource BooleanVisibility}}"
                                        AutomationProperties.AutomationId="SettingsViewUpdate" />
                             <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}"
                                        IsEnabled="{Binding CanInstallUpdate}" Margin="0,0,0,4"
@@ -200,7 +213,7 @@
                                        TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsGameBypassStatus" />
                         </Border>
                         <TextBlock Text="One executable name or absolute .exe path per line." Style="{StaticResource Caption}" />
-                        <TextBox Text="{Binding BypassListText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,10"
+                        <TextBox x:Name="BypassListBox" Text="{Binding BypassListText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,10"
                                  AutomationProperties.AutomationId="BypassList" AutomationProperties.Name="Game bypass executables"
                                  AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
                                  HorizontalScrollBarVisibility="Auto" Height="150" Style="{StaticResource CodeEditorBox}" />

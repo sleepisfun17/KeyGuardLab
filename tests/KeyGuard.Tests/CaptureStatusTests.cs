@@ -35,6 +35,19 @@ public sealed class CaptureStatusTests
         Assert.Equal("all keys protected (8 ms default)", MainViewModel.ProtectionSummary(profile));
     }
 
+    [Fact]
+    public void AProfileWithEveryKeyAtZeroOnlyMeasures()
+    {
+        var profile = new KeyboardProfile { Name = "Work" };
+        profile.KeyThresholdsMs["001E:0"] = 0;
+        Assert.False(MainViewModel.ProtectsAnyKey(profile));
+        Assert.Equal("Measuring only (Work) · no keys protected yet", MainViewModel.ActiveStatus(profile));
+
+        profile.KeyThresholdsMs["001E:0"] = 14;
+        Assert.True(MainViewModel.ProtectsAnyKey(profile));
+        Assert.Equal("Active (Work) · 1 key protected", MainViewModel.ActiveStatus(profile));
+    }
+
     [Theory]
     [InlineData(MainViewModel.FilteringBrushKey)]
     [InlineData(MainViewModel.WaitingBrushKey)]

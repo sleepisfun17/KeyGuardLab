@@ -67,6 +67,11 @@ public partial class MainWindow : FluentWindow
             $"Clear all saved press counts, blocked counts, and interval timings for \"{keyLabel}\" in \"{profileName}\"?\n\nIts debounce setting will stay.",
             "Clear history",
             "Cancel");
+        _viewModel.ConfirmRestoreBypassDefaults = () => ShowConfirmDialogAsync(
+            "Restore default games",
+            "Replace your bypass list with the default games? The entries you added will be removed.",
+            "Restore defaults",
+            "Cancel");
         _viewModel.RequestApplicationExit = RequestExit;
         DataContext = _viewModel;
         _viewModel.PropertyChanged += OnOverlaySettingsChanged;
@@ -565,7 +570,11 @@ public partial class MainWindow : FluentWindow
     internal void RequestExit()
     {
         _exitRequested = true;
-        _settingsWindow?.Close();
+        if (_settingsWindow is { } settings)
+        {
+            settings.IsAppExiting = true;
+            settings.Close();
+        }
         Close();
     }
 
@@ -593,6 +602,7 @@ public partial class MainWindow : FluentWindow
     {
         _viewModel.SettingsMessage = "";
         _viewModel.RefreshStartupState();
+        _viewModel.ReloadBypassList();
         var settings = new SettingsWindow { Owner = this, DataContext = _viewModel };
         _settingsWindow = settings;
         try

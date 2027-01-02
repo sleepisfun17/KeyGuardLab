@@ -19,7 +19,12 @@ internal sealed partial class MainViewModel
     private bool _loadingOptions;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupModeText))]
     private bool _minimizeToTray = true;
+
+    public string StartupModeText => MinimizeToTray
+        ? "KeyGuard Lab starts hidden in the tray with filtering on."
+        : "KeyGuard Lab starts minimized on the taskbar with filtering on.";
 
     [ObservableProperty]
     private bool _startWithWindows;
@@ -37,7 +42,14 @@ internal sealed partial class MainViewModel
     private bool _rearmForRemoteDesktop = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedBypassList))]
+    [NotifyCanExecuteChangedFor(nameof(SaveBypassListCommand))]
     private string _bypassListText = "";
+
+    public bool HasUnsavedBypassList => !SameEntries(ParseBypassList(BypassListText), _settings.BypassExecutables);
+
+    /// <summary>Asks before the default games replace a list the user changed.</summary>
+    internal Func<Task<bool>>? ConfirmRestoreBypassDefaults { get; set; }
 
     [ObservableProperty]
     private string _newProfileName = "";
@@ -46,7 +58,21 @@ internal sealed partial class MainViewModel
     private string _settingsMessage = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReportStatus))]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
     private string _reportStatus = "";
+
+    public bool HasReportStatus => ReportStatus.Length > 0;
+    public bool HasStorageStatus => StorageStatus.Length > 0;
+    public bool HasNotice => HasStorageStatus || HasReportStatus;
+
+    /// <summary>Hides the message bar. A problem that is still there shows again the next time it happens.</summary>
+    [RelayCommand]
+    private void DismissNotice()
+    {
+        StorageStatus = "";
+        ReportStatus = "";
+    }
 
     public WindowPlacement? SavedWindowPlacement =>
         _settings.MainWindowPlacement is { Width: > 0, Height: > 0 } placement ? placement : null;
@@ -158,29 +184,51 @@ internal sealed partial class MainViewModel
         }
     }
 
-    [RelayCommand]
-    private void SaveBypassList()
-    {
-        string[] entries = BypassListText.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+    internal static string[] ParseBypassList(string text) =>
+        text.Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    private static bool SameEntries(IEnumerable<string> left, IEnumerable<string> right) =>
+        left.SequenceEqual(right, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Shows the list in effect, without edits that were never saved.</summary>
+    internal void ReloadBypassList() =>
+        BypassListText = string.Join(Environment.NewLine, _settings.BypassExecutables);
+
+    [RelayCommand(CanExecute = nameof(HasUnsavedBypassList))]
+    private void SaveBypassList() => TrySaveBypassList();
+
+    /// <summary>Saves the list, or says which entry is not valid and returns false.</summary>
+    internal bool TrySaveBypassList()
+    {
+        string[] entries = ParseBypassList(BypassListText);
         if (entries.FirstOrDefault(entry => !ForegroundBypassRules.IsValidEntry(entry)) is { } invalid)
         {
-            SettingsMessage = $"Enter an executable name or an absolute .exe path. Check: {invalid}";
-            return;
+            SettingsMessage = $"Not saved. Enter an executable name or an absolute .exe path. Check: {invalid}";
+            return false;
         }
         _settings.BypassExecutables = [.. entries];
         _bypassRules = new ForegroundBypassRules(entries);
         BypassListText = string.Join(Environment.NewLine, entries);
-        SettingsMessage = $"Saved {entries.Length} bypass entries.";
+        OnPropertyChanged(nameof(HasUnsavedBypassList));
+        SaveBypassListCommand.NotifyCanExecuteChanged();
+        SettingsMessage = entries.Length == 1 ? "Saved 1 bypass entry." : $"Saved {entries.Length} bypass entries.";
         ScheduleSave();
         ConfigureForegroundWatch();
+        return true;
     }
 
     [RelayCommand]
-    private void RestoreDefaultBypassList()
+    private async Task RestoreDefaultBypassListAsync()
     {
+        bool changed = !SameEntries(ParseBypassList(BypassListText), ForegroundBypassRules.DefaultExecutables);
+        if (changed && ConfirmRestoreBypassDefaults is not null && !await ConfirmRestoreBypassDefaults())
+        {
+            return;
+        }
+
         BypassListText = string.Join(Environment.NewLine, ForegroundBypassRules.DefaultExecutables);
-        SaveBypassList();
+        TrySaveBypassList();
     }
 
     [RelayCommand]

@@ -48,12 +48,16 @@ internal sealed partial class MainViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAvailableUpdate))]
     [NotifyPropertyChangedFor(nameof(CanInstallUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanInstallHere))]
     [NotifyPropertyChangedFor(nameof(InstallUpdateButtonText))]
     private UpdateReleaseInfo? _availableUpdate;
 
     public bool HasAvailableUpdate => AvailableUpdate is not null;
 
     public bool CanInstallUpdate => AvailableUpdate is not null && !IsInstallingUpdate;
+
+    /// <summary>False for a portable copy, where the main button already opens the release page.</summary>
+    public bool CanInstallHere => UpdateService.IsInstalledCopy() && AvailableUpdate?.InstallerDownloadUrl is not null;
 
     public bool CanCheckForUpdates => !IsCheckingForUpdates && !IsInstallingUpdate;
 
@@ -62,9 +66,7 @@ internal sealed partial class MainViewModel
     public string InstallUpdateButtonText =>
         IsDownloadingUpdate ? "Downloading…" :
         IsInstallingUpdate ? "Installing…" :
-        UpdateService.IsInstalledCopy() && AvailableUpdate?.InstallerDownloadUrl is not null
-            ? "Install"
-            : "View release";
+        CanInstallHere ? "Install" : "View release";
 
     /// <summary>How much longer a manual check must stay visibly busy so the click is never silent.</summary>
     internal static TimeSpan RemainingCheckFeedback(TimeSpan elapsed) =>

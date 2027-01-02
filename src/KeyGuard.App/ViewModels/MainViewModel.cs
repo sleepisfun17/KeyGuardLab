@@ -21,6 +21,8 @@ internal sealed partial class MainViewModel : ObservableObject
 {
     internal const int MaximumPendingBatches = 1000;
     private const int MaximumLiveFeedHistory = 100;
+    /// <summary>Above this, quick deliberate double taps can be blocked too. Auto-Detect never suggests more than 24 ms.</summary>
+    internal const int HighThresholdMs = 40;
     private static readonly PhysicalKey DefaultKey = new(0x1e);
     private static readonly HistoryRange AllTimeRange = new("All Time", null);
     private readonly ProfileStore _profiles;
@@ -88,10 +90,12 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         1 when HasAnyLiveFeed => $"No intervals for {SelectedKeyLabel} yet.",
         2 when HasAnyLiveFeed => "No blocked chatter recorded yet.",
-        _ => "Start capture and tap the same key repeatedly to see the intervals here."
+        _ when IsArmed => "Tap the same key repeatedly to see the time between presses here.",
+        _ => "Resume the filter, then tap the same key repeatedly to see the time between presses here."
     };
     public bool HasSuggestion => _suggestedThreshold.HasValue;
     public bool HasThreshold => Threshold > 0;
+    public bool HasHighDefaultThreshold => DefaultThreshold > HighThresholdMs;
     public string ThresholdHint => FormatThresholdHint(DefaultThreshold, HasOverride);
 
     /// <summary>Asks before deleting all saved history for one key.</summary>
@@ -128,6 +132,7 @@ internal sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThresholdHint))]
+    [NotifyPropertyChangedFor(nameof(HasHighDefaultThreshold))]
     private int _defaultThreshold;
 
     [ObservableProperty]
@@ -165,6 +170,8 @@ internal sealed partial class MainViewModel : ObservableObject
     private string _captureStatus = "Paused";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStorageStatus))]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
     private string _storageStatus = "";
 
     private PhysicalKey SelectedKey { get; set; } = DefaultKey;
@@ -1090,6 +1097,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _suggestedThreshold = null;
         Suggestion = _lastSuggestionReset == (SelectedProfile?.Id, SelectedKey)
             ? "Baseline reset. New chatter on this key will bring a new suggestion."
+            : KeyPresses == 0 ? $"No presses saved for this key{(SelectedRange == AllTimeRange ? "" : " in this date range")} yet. Type as usual, then check back."
             : "No chatter found on this key.";
         if (SelectedProfile is { } profile)
         {

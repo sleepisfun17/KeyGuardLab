@@ -4,6 +4,15 @@ Release notes come from the section that matches the version being tagged.
 
 ## [Unreleased]
 
+- Fix: the Game Bypass list in Settings was a white box in 0.3.0. It is dark again.
+- Fix: **Settings** said the app starts minimized on the taskbar, even when **Minimize to tray** hides it in the tray.
+- Change: errors and export results appear in a bar under the header instead of at the bottom of the page.
+- Change: closing **Settings** saves edits to the Game Bypass list, and **Restore defaults** asks before replacing a list you changed.
+- Change: a click on the **Default debounce** bar moves it by 5 ms instead of jumping to the pointer, and values above 40 ms show a warning about quick double taps.
+- Change: when every key is at 0 ms, the status says **Measuring only** with an amber dot instead of a green **Active**.
+- Change: keyboard focus is clearly visible, and the heatmap is one Tab stop with arrow keys to move between keys.
+- Change: clearer first-run texts, and a portable copy shows one **View release** button for an update instead of two.
+
 ## [0.3.0]
 
 - New: the Key Inspector's interval histogram now draws a dashed debounce threshold marker, dims bars above the threshold, and adds a **Clear history** button for resetting a single key's saved stats after swapping a switch.

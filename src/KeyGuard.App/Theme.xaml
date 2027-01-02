@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:anim="clr-namespace:KeyGuard.App.Animation"
                     xmlns:converters="clr-namespace:KeyGuard.App.Converters">
     <SolidColorBrush x:Key="WindowBrush" Color="#10141D" />
@@ -46,6 +47,19 @@
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
     <converters:ThemeBrushConverter x:Key="ThemeBrush" />
 
+    <!-- Keyboard focus: a light line with a dark one inside, so it shows on dark panels and on bright keys. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderBrush="{StaticResource TextBrush}" BorderThickness="2" CornerRadius="6">
+                        <Border BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="1.5" CornerRadius="4" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <sys:Double x:Key="CodeEditorFontSize">13</sys:Double>
     <Style x:Key="Panel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource PanelBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
@@ -102,10 +116,6 @@
         <Setter Property="FontSize" Value="10" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style x:Key="CodeEditorBox" TargetType="TextBox">
-        <Setter Property="FontFamily" Value="Consolas" />
-        <Setter Property="FontSize" Value="13" />
-    </Style>
     <Style x:Key="KeyCapCount" TargetType="TextBlock">
         <Setter Property="FontSize" Value="10" />
     </Style>
@@ -125,6 +135,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="CompactSegment" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="8,3" />
@@ -149,6 +160,7 @@
         </Setter>
     </Style>
     <Style x:Key="StepperButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="22" />
         <Setter Property="Padding" Value="0" />
@@ -182,6 +194,7 @@
         </Setter>
     </Style>
     <Style x:Key="LiveRowButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="4,3" />
@@ -206,6 +219,7 @@
         </Setter>
     </Style>
     <Style x:Key="Segment" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="Margin" Value="0,0,3,0" />
@@ -233,6 +247,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="KeyButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="BorderBrush" Value="{StaticResource KeyLineBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -268,9 +283,6 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="KeyContent" Property="Opacity" Value=".75" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource KeyFocusLineBrush}" />
                         </Trigger>
                         <DataTrigger Binding="{Binding HasDebounce}" Value="True">
                             <Setter TargetName="DebounceMarker" Property="Visibility" Value="Visible" />

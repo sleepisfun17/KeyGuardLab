@@ -12,6 +12,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <ui:TitleBar Title="KeyGuard Lab" />
@@ -47,7 +48,26 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="2" Margin="22,18,22,12">
+        <!-- Outside the scrolling page, so errors and export results are seen wherever the page is scrolled. -->
+        <Border Grid.Row="2" Background="{StaticResource StatusSurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="0,0,0,1" Padding="24,7" AutomationProperties.AutomationId="NoticeBar"
+                Visibility="{Binding HasNotice, Converter={StaticResource BooleanVisibility}}">
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Content="×" Width="31" Height="30" Padding="0" Margin="12,0,0,0"
+                           ToolTip="Dismiss" AutomationProperties.Name="Dismiss message" AutomationProperties.AutomationId="DismissNotice"
+                           Command="{Binding DismissNoticeCommand}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StorageStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="StorageStatus"
+                               Visibility="{Binding HasStorageStatus, Converter={StaticResource BooleanVisibility}}" />
+                    <TextBlock Text="{Binding ReportStatus}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ReportStatus"
+                               Visibility="{Binding HasReportStatus, Converter={StaticResource BooleanVisibility}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="22,18,22,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -67,6 +87,7 @@
                                            Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
                                            AutomationProperties.AutomationId="CancelUpdateDownload" />
                                 <ui:Button Content="View" Command="{Binding ViewAvailableUpdateCommand}" Margin="0,0,6,0"
+                                           Visibility="{Binding CanInstallHere, Converter={StaticResource BooleanVisibility}}"
                                            AutomationProperties.AutomationId="ViewUpdate" />
                                 <ui:Button Content="Skip" Command="{Binding SkipAvailableUpdateCommand}" IsEnabled="{Binding CanInstallUpdate}"
                                            AutomationProperties.AutomationId="SkipUpdate" />
@@ -122,11 +143,13 @@
                                 </DockPanel>
                                 <Slider Margin="0,4,0,0" Minimum="0" Maximum="{Binding MaximumThreshold}"
                                         Value="{Binding DefaultThreshold, Mode=TwoWay}" IsEnabled="{Binding CanChangeProfile}"
-                                        TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
-                                        SmallChange="1" LargeChange="10"
+                                        TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5"
                                         ToolTip="Applies to every key in this profile without a per-key override. 0 ms leaves filtering off."
                                         AutomationProperties.Name="Profile default debounce in milliseconds"
                                         AutomationProperties.AutomationId="DashboardDefaultThresholdSlider" />
+                                <TextBlock Text="High values can block quick double taps." TextWrapping="Wrap"
+                                           Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
+                                           Visibility="{Binding HasHighDefaultThreshold, Converter={StaticResource BooleanVisibility}}" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -162,7 +185,9 @@
                             <Border Background="{StaticResource InsetBrush}" CornerRadius="9" Padding="12" Margin="0,12,0,0">
                                 <Viewbox Stretch="Uniform" MaxHeight="320" AutomationProperties.AutomationId="KeyboardViewport">
                                     <ItemsControl Width="{Binding SelectedLayout.Width}" Height="{Binding SelectedLayout.Height}"
-                                                  ItemsSource="{Binding Keys}" AutomationProperties.AutomationId="KeyboardKeys">
+                                                  ItemsSource="{Binding Keys}" AutomationProperties.AutomationId="KeyboardKeys"
+                                                  AutomationProperties.Name="Keyboard heatmap" Focusable="False"
+                                                  KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
@@ -203,7 +228,7 @@
                             </Border>
                             <WrapPanel Margin="0,10,0,0">
                                 <TextBlock Text="Presses" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <ItemsControl ItemsSource="{Binding PressLegend}"
+                                <ItemsControl ItemsSource="{Binding PressLegend}" Focusable="False"
                                               ToolTip="Press counts relative to the most-used key in this layout and date range.">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -277,7 +302,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0">
-                                <ItemsControl ItemsSource="{Binding LiveFeed}" AutomationProperties.AutomationId="IntervalFeed">
+                                <ItemsControl ItemsSource="{Binding LiveFeed}" Focusable="False" AutomationProperties.AutomationId="IntervalFeed">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Style="{StaticResource LiveRowButton}"
@@ -312,15 +337,8 @@
                             </ScrollViewer>
                         </StackPanel>
                     </Border>
-                    <DockPanel Margin="2,10,2,0">
-                        <TextBlock DockPanel.Dock="Right" Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}" />
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="{Binding StorageStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding ReportStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="ReportStatus" />
-                        </StackPanel>
-                    </DockPanel>
+                    <TextBlock Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Right" Margin="2,4,2,0" />
                 </StackPanel>
             </ScrollViewer>
 
@@ -402,7 +420,7 @@
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="7" Padding="7,5" Margin="0,0,0,12">
                             <StackPanel>
                                 <Grid Height="70">
-                                    <ItemsControl ItemsSource="{Binding Histogram}" AutomationProperties.AutomationId="IntervalHistogram">
+                                    <ItemsControl ItemsSource="{Binding Histogram}" Focusable="False" AutomationProperties.AutomationId="IntervalHistogram">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><UniformGrid Columns="12" Rows="1" /></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>

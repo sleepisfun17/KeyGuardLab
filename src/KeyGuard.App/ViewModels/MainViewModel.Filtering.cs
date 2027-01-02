@@ -30,6 +30,7 @@ internal sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CaptureAction))]
+    [NotifyPropertyChangedFor(nameof(LiveFeedEmptyText))]
     private bool _isArmed;
 
     [ObservableProperty]
@@ -38,7 +39,7 @@ internal sealed partial class MainViewModel
     [ObservableProperty]
     private string _gameBypassStatus = "Watching for listed games";
 
-    /// <summary>Theme brush for the state dot: green while filtering, amber while waiting or bypassed, grey while paused.</summary>
+    /// <summary>Theme brush for the state dot: green while filtering, amber while waiting, bypassed or only measuring, grey while paused.</summary>
     [ObservableProperty]
     private string _captureStateBrushKey = PausedBrushKey;
 
@@ -68,18 +69,25 @@ internal sealed partial class MainViewModel
         CaptureStatus = !IsArmed ? _filterError ?? "Paused"
             : BypassedExecutable is { } executable ? $"Auto-bypassed ({executable})"
             : GameBypassEnabled && _approvedForeground == 0 ? GameBypassStatus
-            : IsCapturing ? $"Active ({SelectedProfile?.Name}) · {ProtectionSummary(SelectedProfile)}" : "Starting filter…";
+            : IsCapturing ? ActiveStatus(SelectedProfile) : "Starting filter…";
 
         // Every focus change is checked briefly; keep the last color so the dot and tray icon do not flicker.
         if (!IsArmed || !_checkingForeground)
         {
             CaptureStateBrushKey = !IsArmed ? PausedBrushKey
-                : IsCapturing && WantsHook() ? FilteringBrushKey : WaitingBrushKey;
+                : IsCapturing && WantsHook() && ProtectsAnyKey(SelectedProfile) ? FilteringBrushKey : WaitingBrushKey;
         }
 
         string tooltip = $"KeyGuard Lab — {CaptureStatus}";
         TrayTooltip = tooltip.Length <= 127 ? tooltip : tooltip[..126] + "…";
     }
+
+    /// <summary>With every key at 0 ms nothing can be blocked, so "Active" would promise too much.</summary>
+    internal static string ActiveStatus(KeyboardProfile? profile) =>
+        $"{(ProtectsAnyKey(profile) ? "Active" : "Measuring only")} ({profile?.Name}) · {ProtectionSummary(profile)}";
+
+    internal static bool ProtectsAnyKey(KeyboardProfile? profile) =>
+        profile is not null && (profile.DefaultThresholdMs > 0 || profile.KeyThresholdsMs.Values.Any(milliseconds => milliseconds > 0));
 
     /// <summary>Says how much of the profile can block chatter: a key at 0 ms is only measured.</summary>
     internal static string ProtectionSummary(KeyboardProfile? profile)
