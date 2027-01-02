@@ -25,6 +25,19 @@ public sealed class SettingsEditingTests
     }
 
     [Fact]
+    public void TheTrayHintShowsOnceAndRetriesWhenWindowsRefusesIt() => WpfHost.Run(() =>
+    {
+        MainViewModel viewModel = NewViewModel();
+        int attempts = 0;
+
+        viewModel.ShowTrayHintOnce(() => { attempts++; return false; });
+        viewModel.ShowTrayHintOnce(() => { attempts++; return true; });
+        viewModel.ShowTrayHintOnce(() => { attempts++; return true; });
+
+        Assert.Equal(2, attempts);
+    });
+
+    [Fact]
     public void SaveIsAvailableOnlyWhileTheBypassListHasUnsavedEdits() => WpfHost.Run(() =>
     {
         MainViewModel viewModel = NewViewModel();

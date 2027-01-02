@@ -2,10 +2,12 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using KeyGuard.App.ViewModels;
 using KeyGuard.Core.Profiles;
+using KeyGuard.Core.Windows;
 using Wpf.Ui.Tray.Controls;
 
 namespace KeyGuard.App;
@@ -81,6 +83,15 @@ internal sealed class WindowTray : IDisposable
         _icon = CreateNotifyIcon();
         _icon.Register();
     }
+
+    public bool ShowStillRunning() =>
+        Notify("KeyGuard Lab is still running", "Click the tray icon to open it, or right-click it to exit.");
+
+    /// <returns>False when the icon is not in the tray.</returns>
+    internal bool Notify(string title, string text) =>
+        // NotifyIcon.HookWindow is always null in WPF-UI 4.3.0, so Windows picks out the window that owns the icon.
+        IsRegistered && PresentationSource.CurrentSources.OfType<HwndSource>().ToArray()
+            .Any(source => TrayNotification.Show(source.Handle, _icon.Id, title, text));
 
     private NotifyIcon CreateNotifyIcon()
     {

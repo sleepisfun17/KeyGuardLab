@@ -71,7 +71,8 @@
                 <Border x:Name="ProfilesSection" Style="{StaticResource Panel}" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
-                        <DockPanel Margin="0,10,0,0">
+                        <TextBlock Text="New profile" Style="{StaticResource Caption}" Margin="0,10,0,5" />
+                        <DockPanel>
                             <ui:Button DockPanel.Dock="Right" Content="Create profile" Command="{Binding AddProfileCommand}"
                                        AutomationProperties.AutomationId="AddProfile" IsEnabled="{Binding CanChangeProfile}" Margin="7,0,0,0" />
                             <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
@@ -138,7 +139,11 @@
                         <Slider Minimum="15" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                                 Value="{Binding OverlayOpacity, Mode=TwoWay}" IsEnabled="{Binding OverlayOpacityAvailable}"
                                 AutomationProperties.Name="Desktop opacity" AutomationProperties.AutomationId="OverlayOpacity" />
-                        <TextBlock Text="Overlay size" Margin="0,8,0,0" />
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding OverlayWidth, StringFormat={}{0} px}"
+                                       Style="{StaticResource Caption}" AutomationProperties.AutomationId="OverlayWidthValue" />
+                            <TextBlock Text="Overlay size" />
+                        </DockPanel>
                         <Slider Minimum="300" Maximum="1000" TickFrequency="20" IsSnapToTickEnabled="True"
                                 Value="{Binding OverlayWidth, Mode=TwoWay}"
                                 AutomationProperties.Name="Overlay size" AutomationProperties.AutomationId="OverlayWidth" />

@@ -133,6 +133,16 @@ internal sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Shows the "still running" hint the first time the window goes to the tray.</summary>
+    internal void ShowTrayHintOnce(Func<bool> show)
+    {
+        if (!_settings.TrayHintShown && show())
+        {
+            _settings.TrayHintShown = true;
+            ScheduleSave();
+        }
+    }
+
     partial void OnMinimizeToTrayChanged(bool value)
     {
         if (!_loadingOptions)

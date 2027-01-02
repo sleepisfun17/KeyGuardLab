@@ -8,6 +8,7 @@ internal sealed class AppSettings : ProfileCatalog
     public int SchemaVersion { get; set; } = 1;
     public WindowPlacement? MainWindowPlacement { get; set; }
     public bool MinimizeToTray { get; set; } = true;
+    public bool TrayHintShown { get; set; }
     public bool HighlightPressedKeys { get; set; } = true;
     public bool KeyboardOverlayEnabled { get; set; }
     public bool OverlayRecordingMode { get; set; }

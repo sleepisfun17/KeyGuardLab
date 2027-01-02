@@ -53,3 +53,4 @@ SetTimer
 KillTimer
 WM_TIMER
 SystemParametersInfoW
+Shell_NotifyIconW

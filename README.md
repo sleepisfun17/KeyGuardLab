@@ -72,7 +72,7 @@ Rebuilding and uninstalling preserve these files.
 ## Windows integration
 
 - **Start with Windows** opens KeyGuard in the tray, or minimized on the taskbar when **Minimize to tray** is off, and starts filtering with the saved profile.
-- **Minimize to tray** hides the window while the filter keeps running. Use the tray menu to reopen it, switch profiles, pause, or exit. Opening the shortcut again brings the running copy forward.
+- **Minimize to tray** hides the window while the filter keeps running. A Windows notification tells you so the first time. Use the tray menu to reopen it, switch profiles, pause, or exit. Opening the shortcut again brings the running copy forward.
 - The dot on the tray icon and beside the status line shows the filter state: **green** is filtering, **amber** is bypassed, waiting, or only measuring because every key is at 0 ms, **grey** is paused. Hover over the tray icon to see the profile and how many keys are protected. Keys at 0 ms are never filtered.
 - **Game Auto-Bypass** pauses filtering and capture while a listed game is in the foreground. Edit the list in Settings.
 - **Ctrl+Alt+Shift+F10** is the emergency stop shortcut.

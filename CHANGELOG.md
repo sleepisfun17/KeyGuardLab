@@ -16,6 +16,8 @@ Release notes come from the section that matches the version being tagged.
 - Change: buttons, checkboxes and sliders use the app's mint instead of the Windows accent color.
 - Change: in a narrow window the heatmap and ranking use the full width, and the Key Inspector opens over them. Close it with × or Esc.
 - Change: the debounce **− / +** buttons are larger, and holding one down keeps changing the value.
+- New: the first time the window goes to the tray, a Windows notification says KeyGuard is still running and how to open or exit it.
+- Change: **Settings** labels the new profile box and shows the overlay size in pixels.
 - Fix: the Key Inspector and the exported report now count chatter that gets through in the **Bounce rate**, the same as the **Ranking** tab. They counted only blocked chatter, so a key you had not set a debounce for showed 0.0%.
 - Fix: scroll bars no longer cover content, and the mouse wheel keeps scrolling the page over the Live Chatter Tester.
 

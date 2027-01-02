@@ -261,7 +261,7 @@ public partial class MainWindow : FluentWindow
                 {
                     if (WindowState == WindowState.Minimized && CanHideToTray())
                     {
-                        Hide();
+                        HideToTray();
                     }
                 });
             }
@@ -305,7 +305,7 @@ public partial class MainWindow : FluentWindow
         RememberWindowPlacement();
         if (!_exitRequested && CanHideToTray())
         {
-            await Dispatcher.InvokeAsync(Hide);
+            await Dispatcher.InvokeAsync(HideToTray);
             return;
         }
         if (!_closing)
@@ -358,6 +358,15 @@ public partial class MainWindow : FluentWindow
     }
 
     private bool CanHideToTray() => !_closing && _viewModel.MinimizeToTray && _tray?.IsRegistered == true;
+
+    private void HideToTray()
+    {
+        Hide();
+        if (_tray is { } tray)
+        {
+            _viewModel.ShowTrayHintOnce(tray.ShowStillRunning);
+        }
+    }
 
     internal void ShowFromTray()
     {

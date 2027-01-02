@@ -62,7 +62,7 @@ Semua data disimpan di `%LOCALAPPDATA%\KeyGuardLab`. `settings.json` berisi prof
 ## Startup, tray, dan game
 
 - **Start with Windows** membuka KeyGuard otomatis waktu kamu login. Jendelanya langsung minimize ke taskbar dan filternya sudah jalan.
-- **Minimize to tray when closing or minimizing** menyembunyikan jendela ke tray, tapi filternya tetap jalan. Dari ikon tray kamu bisa buka jendela lagi, ganti profil, pause filter, atau pilih **Exit**.
+- **Minimize to tray when closing or minimizing** menyembunyikan jendela ke tray, tapi filternya tetap jalan. Pertama kali, notifikasi Windows akan memberi tahu. Dari ikon tray kamu bisa buka jendela lagi, ganti profil, pause filter, atau pilih **Exit**.
 - Titik di ikon tray dan di samping tulisan status menunjukkan kondisi filter: **hijau** berarti jalan, **kuning** berarti bypass, menunggu, atau cuma mencatat karena semua tombol masih 0 ms, **abu-abu** berarti di-pause. Arahkan kursor ke ikon tray untuk lihat profil dan jumlah tombol yang dilindungi. Tombol di 0 ms tidak pernah difilter.
 - **Game Auto-Bypass** otomatis mematikan filter dan berhenti mencatat selama game yang ada di daftar sedang dibuka. Daftar game-nya bisa diubah di Settings.
 - Kalau ada apa-apa, tekan **Ctrl+Alt+Shift+F10** untuk langsung mematikan filter.
