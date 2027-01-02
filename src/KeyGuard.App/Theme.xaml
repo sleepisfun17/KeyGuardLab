@@ -162,10 +162,14 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="StepperButton" TargetType="Button">
+    <Style x:Key="StepperButton" TargetType="RepeatButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="22" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="28" />
+        <!-- Hold to keep stepping. Unlike Button, RepeatButton ignores Enter unless told otherwise. -->
+        <Setter Property="Delay" Value="400" />
+        <Setter Property="Interval" Value="60" />
+        <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -176,7 +180,7 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Button">
+                <ControlTemplate TargetType="RepeatButton">
                     <Border x:Name="Surface" CornerRadius="5" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />

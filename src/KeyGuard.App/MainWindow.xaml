@@ -125,24 +125,24 @@
                                            Foreground="{StaticResource AccentBrush}" AutomationProperties.AutomationId="TotalBlocked" />
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="16,11">
+                        <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="16,8">
                             <StackPanel>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
+                                        <RepeatButton Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
                                                 IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Decrease default debounce by 1 ms"
                                                 AutomationProperties.AutomationId="DecrementDefaultThreshold" />
                                         <TextBlock Text="{Binding DefaultThreshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
                                                    Style="{StaticResource SubSectionTitle}" Foreground="{StaticResource AccentBrush}"
                                                    VerticalAlignment="Center" Margin="4,0" AutomationProperties.AutomationId="DefaultThresholdValue" />
-                                        <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
+                                        <RepeatButton Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
                                                 IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Increase default debounce by 1 ms"
                                                 AutomationProperties.AutomationId="IncrementDefaultThreshold" />
                                     </StackPanel>
                                     <TextBlock Text="Default debounce" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
                                 </DockPanel>
-                                <Slider Margin="0,4,0,0" Minimum="0" Maximum="{Binding MaximumThreshold}"
+                                <Slider Minimum="0" Maximum="{Binding MaximumThreshold}"
                                         Value="{Binding DefaultThreshold, Mode=TwoWay}" IsEnabled="{Binding CanChangeProfile}"
                                         TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5"
                                         ToolTip="Applies to every key in this profile without a per-key override. 0 ms leaves filtering off."
@@ -397,13 +397,13 @@
                         </Border>
                         <DockPanel Margin="0,0,0,3">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementThresholdCommand}"
+                                <RepeatButton Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementThresholdCommand}"
                                         AutomationProperties.Name="Decrease key debounce by 1 ms"
                                         AutomationProperties.AutomationId="DecrementThreshold" />
                                 <TextBlock Text="{Binding Threshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
                                            Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="4,0"
                                            AutomationProperties.AutomationId="ThresholdValue" />
-                                <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementThresholdCommand}"
+                                <RepeatButton Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementThresholdCommand}"
                                         AutomationProperties.Name="Increase key debounce by 1 ms"
                                         AutomationProperties.AutomationId="IncrementThreshold" />
                             </StackPanel>

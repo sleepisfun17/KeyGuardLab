@@ -90,13 +90,13 @@
                         </DockPanel>
                         <DockPanel Margin="0,14,0,0">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
+                                <RepeatButton Content="−" Style="{StaticResource StepperButton}" Command="{Binding DecrementDefaultThresholdCommand}"
                                         IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Decrease default debounce by 1 ms"
                                         AutomationProperties.AutomationId="SettingsDecrementDefaultThreshold" />
                                 <TextBlock Text="{Binding DefaultThreshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
                                            Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="4,0"
                                            AutomationProperties.AutomationId="SettingsDefaultThresholdValue" />
-                                <Button Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
+                                <RepeatButton Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
                                         IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Increase default debounce by 1 ms"
                                         AutomationProperties.AutomationId="SettingsIncrementDefaultThreshold" />
                             </StackPanel>
