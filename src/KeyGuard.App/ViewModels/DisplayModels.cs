@@ -16,6 +16,10 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     ];
 
     public KeyGeometry Geometry { get; } = geometry;
+
+    // Screen readers name list items with ToString, here and in the other display models.
+    public override string ToString() => Geometry.Label;
+
     public string AutomationId => Geometry.Key is { } key ? $"Key-{KeyAddress.Format(key)}" : $"Key-{Geometry.Label}";
     public bool SupportsInput => Geometry.Key.HasValue;
     public string FillKey => PressLegend[Heat.PressBand].FillKey;
@@ -119,12 +123,17 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     }
 }
 
-public sealed record HeatmapBand(string Label, string FillKey, string TextKey);
+public sealed record HeatmapBand(string Label, string FillKey, string TextKey)
+{
+    public override string ToString() => Label;
+}
 
 public readonly record struct HeatmapValue(long Presses, long Blocked, int PressBand);
 
 public sealed record HistoryRange(string Label, int? CalendarDays)
 {
+    public override string ToString() => Label;
+
     internal DateTimeOffset? Start()
     {
         if (CalendarDays is not int days)
@@ -136,9 +145,14 @@ public sealed record HistoryRange(string Label, int? CalendarDays)
     }
 }
 
-public sealed record HistogramBar(string Tooltip, double Height, bool HasSamples, bool PassesThreshold = false);
+public sealed record HistogramBar(string Tooltip, double Height, bool HasSamples, bool PassesThreshold = false)
+{
+    public override string ToString() => Tooltip;
+}
 
 public sealed record LiveInterval(string Time, PhysicalKey PhysicalKey, string Key, string Gap, bool Blocked)
 {
     public string Decision => Blocked ? "Blocked" : "Passed";
+    public string Summary => $"{Key}, {Gap}, {Decision}, {Time}";
+    public override string ToString() => Summary;
 }

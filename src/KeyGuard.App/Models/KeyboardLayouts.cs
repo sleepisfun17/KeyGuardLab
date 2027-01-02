@@ -3,7 +3,10 @@ using KeyGuard.Core.Profiles;
 
 namespace KeyGuard.App.Models;
 
-public sealed record KeyboardLayout(string Name, double Width, double Height, IReadOnlyList<KeyGeometry> Keys);
+public sealed record KeyboardLayout(string Name, double Width, double Height, IReadOnlyList<KeyGeometry> Keys)
+{
+    public override string ToString() => Name;
+}
 
 public sealed record KeyGeometry(string Label, PhysicalKey? Key, double X, double Y, double Width, double Height);
 

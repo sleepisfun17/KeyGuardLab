@@ -117,6 +117,11 @@
                 <DataGridTextColumn Header="#" Binding="{Binding Rank, Mode=OneWay}" ElementStyle="{StaticResource NumberText}"
                                     HeaderStyle="{StaticResource NumberHeader}" SortDirection="Ascending" />
                 <DataGridTemplateColumn Header="Key" SortMemberPath="Label">
+                    <DataGridTemplateColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource RankingCell}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                        </Style>
+                    </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border Background="{StaticResource Heat0Brush}" BorderBrush="{StaticResource KeyLineBrush}" BorderThickness="1"
@@ -127,6 +132,11 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTemplateColumn Header="Chatter" SortMemberPath="Chatter" MinWidth="126">
+                    <DataGridTemplateColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource RankingCell}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Summary}" />
+                        </Style>
+                    </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border Background="{StaticResource InsetBrush}" CornerRadius="3" Width="110" Height="10"
@@ -150,10 +160,15 @@
                 <DataGridTextColumn Header="Debounce" Binding="{Binding DebounceText, Mode=OneWay}" SortMemberPath="DebounceMs"
                                     ElementStyle="{StaticResource NumberText}" HeaderStyle="{StaticResource NumberHeader}" />
                 <DataGridTemplateColumn Header="Action" SortMemberPath="SuggestedMs" MinWidth="130">
+                    <DataGridTemplateColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource RankingCell}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding ActionName}" />
+                        </Style>
+                    </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Grid Margin="8,3">
-                                <ui:Button Content="{Binding ActionText}" CommandParameter="{Binding}" Padding="9,4" VerticalAlignment="Center"
+                                <ui:Button Content="{Binding ActionText}" AutomationProperties.Name="{Binding ActionName}" CommandParameter="{Binding}" Padding="9,4" VerticalAlignment="Center"
                                            Command="{Binding DataContext.ApplyRankedSuggestionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                            Visibility="{Binding HasSuggestion, Converter={StaticResource BooleanVisibility}}" />
                                 <TextBlock Text="{Binding ActionText}" VerticalAlignment="Center">

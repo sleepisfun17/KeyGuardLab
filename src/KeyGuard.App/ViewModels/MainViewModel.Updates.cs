@@ -37,13 +37,18 @@ internal sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InstallUpdateButtonText))]
+    [NotifyPropertyChangedFor(nameof(UpdateStage))]
     private bool _isDownloadingUpdate;
 
     [ObservableProperty]
     private int _downloadPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateStage))]
     private string _updateStatusMessage = "";
+
+    /// <summary>The update status without the download percentage, so a screen reader reads each step once.</summary>
+    public string UpdateStage => IsDownloadingUpdate ? "Downloading" : UpdateStatusMessage;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAvailableUpdate))]

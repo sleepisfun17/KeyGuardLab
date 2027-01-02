@@ -33,6 +33,8 @@ public sealed partial class RankingRow : ObservableObject
     public bool HasSuggestion => Values.SuggestedMs.HasValue;
     public int SuggestedMs => Values.SuggestedMs ?? 0;
     public string ActionText => Values.SuggestedMs is int ms ? $"Apply {ms} ms" : HasGetsThrough ? "Too few to tell" : "Covered";
+    public string ActionName => Values.SuggestedMs is null ? ActionText : $"{ActionText} to {Label}";
+    public override string ToString() => Summary;
     public string Summary => $"{Label}: {Blocked:N0} blocked, {GetsThrough:N0} gets through, debounce {DebounceText}";
 
     internal void Update(RankedKey values, long mostChatter)

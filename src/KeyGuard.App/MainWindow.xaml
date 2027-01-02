@@ -4,6 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:anim="clr-namespace:KeyGuard.App.Animation"
                  xmlns:local="clr-namespace:KeyGuard.App"
+                 xmlns:a11y="clr-namespace:KeyGuard.App.Accessibility"
                  Title="KeyGuard Lab" Icon="Assets/KeyGuard.ico" Width="1360" Height="875" MinWidth="840" MinHeight="560"
                  Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
                  ExtendsContentIntoTitleBar="True" WindowStartupLocation="CenterScreen"
@@ -39,7 +40,8 @@
                             <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,1,7,0" VerticalAlignment="Center"
                                      Fill="{Binding CaptureStateBrushKey, Converter={StaticResource ThemeBrush}}" />
                             <TextBlock Text="{Binding CaptureStatus}" Style="{StaticResource StatusText}"
-                                       TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="CaptureStatus" />
+                                       TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="CaptureStatus"
+                                       a11y:Announce.On="{Binding CaptureStateBrushKey}" AutomationProperties.LiveSetting="Polite" />
                         </DockPanel>
                         <TextBlock x:Name="GameBypassText" Text="{Binding GameBypassStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource AccentBrush}"
                                    AutomationProperties.AutomationId="GameBypassBadge" TextTrimming="CharacterEllipsis" />
@@ -59,9 +61,11 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding StorageStatus}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="StorageStatus"
+                               a11y:Announce.On="{Binding StorageStatus}" AutomationProperties.LiveSetting="Assertive"
                                Visibility="{Binding HasStorageStatus, Converter={StaticResource BooleanVisibility}}" />
                     <TextBlock Text="{Binding ReportStatus}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="ReportStatus"
+                               a11y:Announce.On="{Binding ReportStatus}" AutomationProperties.LiveSetting="Polite"
                                Visibility="{Binding HasReportStatus, Converter={StaticResource BooleanVisibility}}" />
                 </StackPanel>
             </DockPanel>
@@ -95,6 +99,7 @@
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="{Binding UpdateStatusMessage}"
+                                           a11y:Announce.On="{Binding UpdateStage}" AutomationProperties.LiveSetting="Polite"
                                            Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
                                 <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding DownloadPercent, Mode=OneWay}"
                                              Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BooleanVisibility}}"
@@ -134,6 +139,7 @@
                                                 AutomationProperties.AutomationId="DecrementDefaultThreshold" />
                                         <TextBlock Text="{Binding DefaultThreshold, StringFormat={}{0} ms}" MinWidth="46" TextAlignment="Center"
                                                    Style="{StaticResource SubSectionTitle}" Foreground="{StaticResource AccentBrush}"
+                                                   AutomationProperties.HeadingLevel="None"
                                                    VerticalAlignment="Center" Margin="4,0" AutomationProperties.AutomationId="DefaultThresholdValue" />
                                         <RepeatButton Content="+" Style="{StaticResource StepperButton}" Command="{Binding IncrementDefaultThresholdCommand}"
                                                 IsEnabled="{Binding CanChangeProfile}" AutomationProperties.Name="Increase default debounce by 1 ms"
@@ -149,6 +155,7 @@
                                         AutomationProperties.Name="Profile default debounce in milliseconds"
                                         AutomationProperties.AutomationId="DashboardDefaultThresholdSlider" />
                                 <TextBlock Text="High values can block quick double taps." TextWrapping="Wrap"
+                                           a11y:Announce.On="{Binding HasHighDefaultThreshold}" AutomationProperties.LiveSetting="Polite"
                                            Style="{StaticResource Caption}" Foreground="{StaticResource WarningBrush}"
                                            Visibility="{Binding HasHighDefaultThreshold, Converter={StaticResource BooleanVisibility}}" />
                             </StackPanel>
@@ -229,7 +236,7 @@
                             </Border>
                             <WrapPanel Margin="0,10,0,0">
                                 <TextBlock Text="Presses" Style="{StaticResource Caption}" Margin="0,1,11,0" />
-                                <ItemsControl ItemsSource="{Binding PressLegend}" Focusable="False"
+                                <ItemsControl ItemsSource="{Binding PressLegend}" Focusable="False" AutomationProperties.Name="Press count colors"
                                               ToolTip="Press counts relative to the most-used key in this layout and date range.">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -266,7 +273,7 @@
                                 </StackPanel>
                             </WrapPanel>
                             </StackPanel>
-                            <local:RankingView Visibility="{Binding ShowRanking, Converter={StaticResource BooleanVisibility}}" />
+                            <local:RankingView AutomationProperties.Name="Ranking" Visibility="{Binding ShowRanking, Converter={StaticResource BooleanVisibility}}" />
                         </StackPanel>
                     </Border>
 
@@ -305,12 +312,14 @@
                             <!-- Passes the mouse wheel to the page at its ends and when it has nothing to scroll. -->
                             <ui:PassiveScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0" Padding="0,0,14,0"
                                                     AutomationProperties.AutomationId="LiveFeedScroll">
-                                <ItemsControl ItemsSource="{Binding LiveFeed}" Focusable="False" AutomationProperties.AutomationId="IntervalFeed">
+                                <ItemsControl ItemsSource="{Binding LiveFeed}" Focusable="False" AutomationProperties.AutomationId="IntervalFeed"
+                                              AutomationProperties.Name="Recent intervals">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Style="{StaticResource LiveRowButton}"
                                                     Command="{Binding DataContext.InspectLiveKeyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}" ToolTip="Click to inspect this key">
+                                                    CommandParameter="{Binding}" ToolTip="Click to inspect this key"
+                                                    AutomationProperties.Name="{Binding Summary}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="80" />
@@ -430,7 +439,8 @@
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="7" Padding="7,5" Margin="0,0,0,12">
                             <StackPanel>
                                 <Grid Height="70">
-                                    <ItemsControl ItemsSource="{Binding Histogram}" Focusable="False" AutomationProperties.AutomationId="IntervalHistogram">
+                                    <ItemsControl ItemsSource="{Binding Histogram}" Focusable="False" AutomationProperties.AutomationId="IntervalHistogram"
+                                                  AutomationProperties.Name="Interval histogram">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><UniformGrid Columns="12" Rows="1" /></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>

@@ -79,16 +79,19 @@
         <Setter Property="FontSize" Value="10" />
     </Style>
     <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="FontSize" Value="25" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="SubSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitle}">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level3" />
         <Setter Property="FontSize" Value="14" />
     </Style>
     <Style x:Key="Metric" TargetType="TextBlock">
@@ -128,6 +131,7 @@
         <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
     </Style>
     <Style x:Key="AssistantTitle" TargetType="TextBlock">
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level3" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />

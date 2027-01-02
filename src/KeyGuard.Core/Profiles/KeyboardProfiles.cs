@@ -25,6 +25,8 @@ public sealed class KeyboardProfile : INotifyPropertyChanged
 {
     private string _name = "Typing";
 
+    public override string ToString() => Name;
+
     /// <summary>Lets pickers update when a profile is renamed.</summary>
     public event PropertyChangedEventHandler? PropertyChanged;
 
