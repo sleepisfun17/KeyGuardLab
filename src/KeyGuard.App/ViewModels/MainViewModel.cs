@@ -154,6 +154,13 @@ internal sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _keyBounceRate = "—";
 
+    /// <summary>Explains a bounce rate that is higher than the blocked count, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasKeyGetsThrough))]
+    private string _keyGetsThroughText = "";
+
+    public bool HasKeyGetsThrough => KeyGetsThroughText.Length != 0;
+
     [ObservableProperty]
     private IReadOnlyList<HistogramBar> _histogram = [];
 
@@ -999,7 +1006,6 @@ internal sealed partial class MainViewModel : ObservableObject
         SelectedKeyAddress = KeyAddress.Format(SelectedKey);
         KeyPresses = selected.Presses;
         KeyBlocked = selected.Blocked;
-        KeyBounceRate = selected.Presses == 0 ? "—" : $"{selected.Blocked / (double)selected.Presses:P1}";
         RefreshHistogram();
     }
 
@@ -1072,8 +1078,17 @@ internal sealed partial class MainViewModel : ObservableObject
             : null;
     }
 
+    private void RefreshBounceRate()
+    {
+        KeyTotals selected = _totals.GetValueOrDefault(SelectedKey);
+        long getsThrough = ChatterRanking.GetsThrough(SelectedKey, SelectedProfile?.GetThreshold(SelectedKey) ?? 0, _passedInRange, _chatter);
+        KeyBounceRate = selected.Presses == 0 ? "—" : $"{ChatterRanking.Rate(selected.Presses, selected.Blocked + getsThrough):P1}";
+        KeyGetsThroughText = selected.Presses == 0 || getsThrough == 0 ? "" : $"Rate includes {getsThrough:N0} that got through";
+    }
+
     private void RefreshHistogram()
     {
+        RefreshBounceRate();
         long[] bins = new long[12];
         for (int ms = 0; ms < _intervalSamples.Length; ms++)
         {

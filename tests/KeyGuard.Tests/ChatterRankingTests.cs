@@ -123,6 +123,18 @@ public sealed class ChatterRankingTests
     }
 
     [Fact]
+    public void TheBounceRateCountsBlockedAndPassedChatter()
+    {
+        ChatterAnalysis analysis = WornKeys();
+        var totals = new Dictionary<PhysicalKey, KeyTotals> { [A] = new(1564, 54) };
+
+        Assert.Equal(58 / 1564d, Assert.Single(ChatterRanking.Build(totals, null, analysis, _ => 14)).Rate);
+        // A debounce that covers every repeat leaves only the blocked ones.
+        Assert.Equal(54 / 1564d, Assert.Single(ChatterRanking.Build(totals, null, analysis, _ => 22)).Rate);
+        Assert.Equal(0, ChatterRanking.Rate(0, 5));
+    }
+
+    [Fact]
     public void RankingRowsAreReusedAndHealthyKeysAreHidden()
     {
         var rows = new ObservableCollection<RankingRow>();
@@ -160,7 +172,7 @@ public sealed class ChatterRankingTests
             report.Save(path, csv: true);
             string[] lines = File.ReadAllLines(path);
             Assert.EndsWith("Presses,Blocked,Bounce rate %,Debounce ms,Rank,Gets through,Suggested debounce ms", lines[0]);
-            Assert.EndsWith(",1564,54,3.45,14,1,4,22", lines[1]);
+            Assert.EndsWith(",1564,54,3.71,14,1,4,22", lines[1]);
             Assert.EndsWith(",10,0,0.00,0,2,0,", lines[2]);
 
             report.Save(path, csv: false);

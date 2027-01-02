@@ -24,7 +24,7 @@ internal sealed record SwitchHealthReport(
     {
         SwitchHealthRow[] rows = ranking.Select(row => new SwitchHealthRow(
             KeyAddress.Format(row.Key), KeyboardLayouts.LabelFor(row.Key), row.Presses, row.Blocked,
-            row.Presses == 0 ? 0 : Math.Round(row.Blocked * 100d / row.Presses, 2), row.DebounceMs,
+            Math.Round(row.Rate * 100, 2), row.DebounceMs,
             row.Rank, row.GetsThrough, row.SuggestedMs)).ToArray();
         return new SwitchHealthReport(DateTimeOffset.UtcNow, profile, range, since?.ToUniversalTime(), rows);
     }

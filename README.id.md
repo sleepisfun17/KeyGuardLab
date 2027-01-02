@@ -29,7 +29,7 @@ Pilih layout yang cocok dengan keyboard kamu: **65%**, **75%**, **TKL**, **96%**
 - **Titik kuning** = ada saran debounce yang belum kamu pakai.
 - **Sudut ungu** = debounce tombol itu lebih dari 0 ms di profil yang aktif.
 
-Arahkan kursor ke tombol untuk lihat angka pastinya, termasuk nilai debounce-nya. Klik tombol untuk buka **Key Inspector**, isinya jumlah tekan, jumlah yang diblokir, dan grafik jeda tombol itu dari semua riwayat di profil ini. *Jeda* di sini artinya jarak waktu dari tombol dilepas sampai ditekan lagi. Untuk lihat yang terbaru, **Live Chatter Tester** menampilkan jeda sampai 120 ms dengan status **Passed** atau **Blocked**.
+Arahkan kursor ke tombol untuk lihat angka pastinya, termasuk nilai debounce-nya. Klik tombol untuk buka **Key Inspector**, isinya jumlah tekan, jumlah yang diblokir, **Bounce rate** (persentase chatter, baik yang diblokir maupun yang masih lolos), dan grafik jeda tombol itu dari semua riwayat di profil ini. *Jeda* di sini artinya jarak waktu dari tombol dilepas sampai ditekan lagi. Untuk lihat yang terbaru, **Live Chatter Tester** menampilkan jeda sampai 120 ms dengan status **Passed** atau **Blocked**.
 
 Tombol di heatmap ikut menyala waktu kamu mengetik. Kalau mengganggu, matikan **Highlight key presses on the heatmap** di Settings.
 

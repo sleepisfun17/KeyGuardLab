@@ -24,7 +24,7 @@ public sealed partial class RankingRow : ObservableObject
     public long Blocked => Values.Blocked;
     public long GetsThrough => Values.GetsThrough;
     public long Chatter => Values.Chatter;
-    public double Rate => Values.Presses == 0 ? 0 : Values.Chatter / (double)Values.Presses;
+    public double Rate => Values.Rate;
     public int DebounceMs => Values.DebounceMs;
     public string DebounceText => Values.DebounceMs == 0 ? "off" : $"{Values.DebounceMs} ms";
     public double BlockedWidth => Scale(Values.Blocked);

@@ -370,6 +370,7 @@
                             </StackPanel>
                         </StackPanel>
                         <Border Background="{StaticResource InsetBrush}" CornerRadius="8" Padding="9" Margin="0,0,0,12">
+                            <StackPanel>
                             <UniformGrid Columns="3">
                                 <StackPanel>
                                     <TextBlock Text="{Binding KeyPresses, StringFormat=N0}" Style="{StaticResource CompactMetric}"
@@ -387,6 +388,12 @@
                                     <TextBlock Text="Bounce rate" Style="{StaticResource Caption}" />
                                 </StackPanel>
                             </UniformGrid>
+                            <TextBlock Text="{Binding KeyGetsThroughText}" Style="{StaticResource Caption}"
+                                       Foreground="{StaticResource GetsThroughBrush}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       ToolTip="Repeats within 20 ms of release that the current debounce does not block. Raise the debounce to block them."
+                                       AutomationProperties.AutomationId="KeyGetsThrough"
+                                       Visibility="{Binding HasKeyGetsThrough, Converter={StaticResource BooleanVisibility}}" />
+                            </StackPanel>
                         </Border>
                         <DockPanel Margin="0,0,0,3">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
