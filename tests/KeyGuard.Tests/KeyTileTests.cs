@@ -44,6 +44,25 @@ public sealed class KeyTileTests
     }
 
     [Fact]
+    public void ALitKeyHasDarkTextWhateverItsHeat()
+    {
+        KeyTile tile = Tile();
+        string resting = tile.TextKey;
+        int changes = 0;
+        tile.PropertyChanged += (_, args) => changes += args.PropertyName == nameof(KeyTile.TextKey) ? 1 : 0;
+
+        tile.IsHighlighted = true;
+        Assert.Equal("HeatDarkTextBrush", tile.TextKey);
+
+        tile.IsHighlighted = false;
+        Assert.Equal(resting, tile.TextKey);
+
+        tile.IsBlockedFlash = true;
+        Assert.Equal("HeatDarkTextBrush", tile.TextKey);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
     public void HardwareFunctionKeysNeverShowTheMark()
     {
         var tile = new KeyTile(new KeyGeometry("Fn", null, 0, 0, 48, 48)) { DebounceMs = 12 };

@@ -19,7 +19,8 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     public string AutomationId => Geometry.Key is { } key ? $"Key-{KeyAddress.Format(key)}" : $"Key-{Geometry.Label}";
     public bool SupportsInput => Geometry.Key.HasValue;
     public string FillKey => PressLegend[Heat.PressBand].FillKey;
-    public string TextKey => PressLegend[Heat.PressBand].TextKey;
+    /// <summary>A lit key is bright whatever its heat, so its text turns dark.</summary>
+    public string TextKey => IsHighlighted || IsBlockedFlash ? "HeatDarkTextBrush" : PressLegend[Heat.PressBand].TextKey;
     public bool HasBlockedChatter => Heat.Blocked > 0;
     public string CountLabel => Heat.Presses switch
     {
@@ -72,10 +73,12 @@ public sealed partial class KeyTile(KeyGeometry geometry) : ObservableObject
     private bool _selected;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextKey))]
     private bool _isHighlighted;
 
     /// <summary>Chatter on this key was blocked a moment ago.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextKey))]
     private bool _isBlockedFlash;
 
     [ObservableProperty]

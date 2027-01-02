@@ -67,13 +67,14 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="3" Margin="22,18,22,12">
+        <!-- The 12 px beside the page are its scroll bar's own space, so the bar never covers content. -->
+        <Grid Grid.Row="3" Margin="22,18,10,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          AutomationProperties.AutomationId="DashboardScroll" Padding="0,0,5,0">
+                          AutomationProperties.AutomationId="DashboardScroll" Padding="0,0,12,0">
                 <StackPanel x:Name="DashboardStack">
                     <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="14,10"
                             Visibility="Collapsed" anim:Presence.IsPresent="{Binding HasAvailableUpdate}"
@@ -214,7 +215,7 @@
                                                                  Visibility="{Binding HasDebounceSuggestion, Converter={StaticResource BooleanVisibility}}" />
                                                         <Path Data="{StaticResource SuspectedChatterGeometry}" HorizontalAlignment="Right"
                                                               Width="15" Height="13.6" Stretch="Uniform"
-                                                              VerticalAlignment="Top" Margin="0,5,0,0" Fill="{StaticResource BlockedChatterBrush}"
+                                                              VerticalAlignment="Top" Margin="0,5,0,0" Fill="{StaticResource GetsThroughBrush}"
                                                               Stroke="{StaticResource HeatDarkTextBrush}" StrokeThickness="0.6" IsHitTestVisible="False"
                                                               Visibility="{Binding HasSuspectedChatter, Converter={StaticResource BooleanVisibility}}" />
                                                         <TextBlock Text="{Binding CountLabel}" HorizontalAlignment="Right"
@@ -244,12 +245,12 @@
                                 </ItemsControl>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                                     <Border Width="13" Height="13" CornerRadius="3" Background="{StaticResource Heat2Brush}"
-                                            BorderBrush="{StaticResource BlockedChatterBrush}" BorderThickness="5,0,0,0" Margin="0,3,5,0" />
+                                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="5,0,0,0" Margin="0,3,5,0" />
                                     <TextBlock Text="Blocked chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,12,0"
                                             ToolTip="Fast repeats that this key's debounce does not block. Based on all saved history.">
-                                    <Path Data="{StaticResource SuspectedChatterGeometry}" Fill="{StaticResource BlockedChatterBrush}"
+                                    <Path Data="{StaticResource SuspectedChatterGeometry}" Fill="{StaticResource GetsThroughBrush}"
                                           Width="15" Height="13.6" Stretch="Uniform" Margin="0,2,5,0" VerticalAlignment="Top" />
                                     <TextBlock Text="Suspected chatter" Style="{StaticResource Caption}" Margin="0,1,0,0" />
                                 </StackPanel>
@@ -301,7 +302,9 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0">
+                            <!-- Passes the mouse wheel to the page at its ends and when it has nothing to scroll. -->
+                            <ui:PassiveScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0" Padding="0,0,14,0"
+                                                    AutomationProperties.AutomationId="LiveFeedScroll">
                                 <ItemsControl ItemsSource="{Binding LiveFeed}" Focusable="False" AutomationProperties.AutomationId="IntervalFeed">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -323,7 +326,7 @@
                                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Blocked}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                                        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -334,7 +337,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </ScrollViewer>
+                            </ui:PassiveScrollViewer>
                         </StackPanel>
                     </Border>
                     <TextBlock Text="Emergency stop · Ctrl+Alt+Shift+F10" Style="{StaticResource Caption}"
@@ -342,7 +345,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Grid.Column="1" Width="306" Margin="11,0,0,0" Style="{StaticResource Panel}" Padding="0"
+            <Border x:Name="KeyInspectorPanel" Grid.Column="1" Width="306" Margin="0,0,12,0" HorizontalAlignment="Right" Style="{StaticResource Panel}" Padding="0"
                     AutomationProperties.AutomationId="KeyInspector"
                     Visibility="Collapsed" anim:Presence.IsPresent="{Binding InspectorOpen}"
                     anim:Presence.OffsetX="16">

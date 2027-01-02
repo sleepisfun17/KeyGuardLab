@@ -15,6 +15,8 @@ namespace KeyGuard.App;
 public partial class MainWindow : FluentWindow
 {
     private readonly MainViewModel _viewModel;
+    /// <summary>Below this width the Key Inspector opens over the page instead of beside it.</summary>
+    internal const double CompactBelowWidth = 1120;
     private readonly double _normalMinWidth;
     private readonly double _normalMinHeight;
     private WindowTray? _tray;
@@ -35,6 +37,8 @@ public partial class MainWindow : FluentWindow
     private bool _staggerPending;
     private bool _entranceStarted;
     private bool _motionReady;
+    private bool _compact;
+    private bool _reopenInspector;
 
     public MainWindow() : this(false)
     {
@@ -80,7 +84,14 @@ public partial class MainWindow : FluentWindow
             RememberWindowPlacement();
             UpdateOverlayLayout();
         };
-        SizeChanged += (_, _) => RememberWindowPlacement();
+        SizeChanged += (_, args) =>
+        {
+            RememberWindowPlacement();
+            if (WindowState != WindowState.Minimized)
+            {
+                SetCompactLayout(args.NewSize.Width < CompactBelowWidth);
+            }
+        };
         IsVisibleChanged += (_, _) => _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
         _viewModel.PropertyChanged += OnMotionTrigger;
         _staggerPending = !startMinimized && Motion.IsEnabled;
@@ -91,6 +102,38 @@ public partial class MainWindow : FluentWindow
             {
                 panel.Opacity = 0;
             }
+        }
+    }
+
+    internal void SetCompactLayout(bool compact)
+    {
+        if (_compact == compact)
+        {
+            return;
+        }
+
+        _compact = compact;
+        System.Windows.Controls.Grid.SetColumn(KeyInspectorPanel, compact ? 0 : 1);
+        if (compact)
+        {
+            Resources["KeyCapCountFontSize"] = 12d;
+            _reopenInspector = _viewModel.InspectorOpen;
+            _viewModel.InspectorOpen = false;
+        }
+        else
+        {
+            Resources.Remove("KeyCapCountFontSize");
+            _viewModel.InspectorOpen |= _reopenInspector;
+        }
+    }
+
+    protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && _compact && _viewModel.InspectorOpen && e.Key == System.Windows.Input.Key.Escape)
+        {
+            _viewModel.InspectorOpen = false;
+            e.Handled = true;
         }
     }
 

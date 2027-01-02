@@ -10,9 +10,10 @@
     <SolidColorBrush x:Key="TextBrush" Color="#F2F5FC" />
     <SolidColorBrush x:Key="MutedBrush" Color="#A6B2CA" />
     <SolidColorBrush x:Key="AccentBrush" Color="#82E0CB" />
-    <SolidColorBrush x:Key="BlockedChatterBrush" Color="#FF8585" />
-    <SolidColorBrush x:Key="BlockedFlashBrush" Color="#D0FF8585" />
-    <SolidColorBrush x:Key="BlockedFlashLineBrush" Color="#FFE1E1" />
+    <!-- Blocked chatter uses AccentBrush: it is handled. Coral is only for chatter that gets through. -->
+    <SolidColorBrush x:Key="GetsThroughBrush" Color="#FF8585" />
+    <SolidColorBrush x:Key="BlockedFlashBrush" Color="#E082E0CB" />
+    <SolidColorBrush x:Key="BlockedFlashLineBrush" Color="#D4FFF3" />
     <SolidColorBrush x:Key="DebounceSuggestionBrush" Color="#FFCA72" />
     <SolidColorBrush x:Key="DebounceActiveBrush" Color="#B9A3FF" />
     <!-- Top-right corner mark; its outer edge follows the key's inner corner radius. -->
@@ -29,7 +30,7 @@
     <SolidColorBrush x:Key="KeyLineBrush" Color="#3B485F" />
     <SolidColorBrush x:Key="KeyHoverLineBrush" Color="#9EB7CE" />
     <SolidColorBrush x:Key="KeyFocusLineBrush" Color="#D0DFFF" />
-    <SolidColorBrush x:Key="PressHighlightBrush" Color="#807EE3C9" />
+    <SolidColorBrush x:Key="PressHighlightBrush" Color="#99FFFFFF" />
     <SolidColorBrush x:Key="Heat0Brush" Color="#232B3B" />
     <SolidColorBrush x:Key="Heat1Brush" Color="#1D3A69" />
     <SolidColorBrush x:Key="Heat2Brush" Color="#22529B" />
@@ -42,8 +43,8 @@
     <SolidColorBrush x:Key="OverlayKeyBrush" Color="#18212E" />
     <SolidColorBrush x:Key="OverlayKeyLineBrush" Color="#4A596C" />
     <SolidColorBrush x:Key="OverlayTextBrush" Color="#EDF2FA" />
-    <SolidColorBrush x:Key="OverlayPressedLineBrush" Color="#D4FFF3" />
-    <SolidColorBrush x:Key="OverlayPressedTextBrush" Color="#0D2422" />
+    <SolidColorBrush x:Key="OverlayPressedBrush" Color="#DCE4F0" />
+    <SolidColorBrush x:Key="OverlayPressedLineBrush" Color="#FFFFFF" />
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
     <converters:ThemeBrushConverter x:Key="ThemeBrush" />
 
@@ -116,8 +117,10 @@
         <Setter Property="FontSize" Value="10" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- MainWindow raises this in the compact layout, where the heatmap is scaled down. -->
+    <sys:Double x:Key="KeyCapCountFontSize">10</sys:Double>
     <Style x:Key="KeyCapCount" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="{DynamicResource KeyCapCountFontSize}" />
     </Style>
     <Style x:Key="InspectorBadgeLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="20" />
@@ -258,12 +261,15 @@
                         <Border x:Name="Surface" CornerRadius="6" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" />
                         <Border x:Name="PressHighlight" CornerRadius="6" Background="{StaticResource PressHighlightBrush}"
-                                BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5"
+                                BorderBrush="{StaticResource TextBrush}" BorderThickness="2"
                                 IsHitTestVisible="False" Visibility="Collapsed"
                                 anim:Presence.IsPresent="{Binding IsHighlighted}" anim:Presence.InstantEnter="True"
-                                anim:Presence.ExitMs="160" />
+                                anim:Presence.ExitMs="160">
+                            <!-- The dark inner line keeps a press visible on the brightest keys. -->
+                            <Border BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="1.5" CornerRadius="4" />
+                        </Border>
                         <Border x:Name="BlockedChatterMarker" Width="8" HorizontalAlignment="Left" Margin="1"
-                                CornerRadius="5,0,0,5" Background="{StaticResource BlockedChatterBrush}"
+                                CornerRadius="5,0,0,5" Background="{StaticResource AccentBrush}"
                                 BorderBrush="{StaticResource HeatDarkTextBrush}" BorderThickness="0,0,1.5,0"
                                 IsHitTestVisible="False" Visibility="Collapsed" />
                         <Path x:Name="DebounceMarker" Data="{StaticResource DebounceCornerGeometry}"

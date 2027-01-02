@@ -62,7 +62,7 @@
         <Style x:Key="GetsThroughText" TargetType="TextBlock" BasedOn="{StaticResource NumberText}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding HasGetsThrough}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource BlockedChatterBrush}" />
+                    <Setter Property="Foreground" Value="{StaticResource GetsThroughBrush}" />
                     <Setter Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
             </Style.Triggers>
@@ -133,7 +133,7 @@
                                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0" ToolTip="{Binding Summary}">
                                 <StackPanel Orientation="Horizontal">
                                     <Border Width="{Binding BlockedWidth}" Height="10" CornerRadius="2" Background="{StaticResource AccentBrush}" />
-                                    <Border Width="{Binding GetsThroughWidth}" Height="10" CornerRadius="2" Background="{StaticResource BlockedChatterBrush}" />
+                                    <Border Width="{Binding GetsThroughWidth}" Height="10" CornerRadius="2" Background="{StaticResource GetsThroughBrush}" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -177,7 +177,7 @@
             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource AccentBrush}" Margin="0,2,5,0" />
             <TextBlock Text="Blocked" Style="{StaticResource Caption}" Margin="0,0,14,0" />
             <DockPanel>
-                <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource BlockedChatterBrush}" Margin="0,2,5,0" VerticalAlignment="Top" />
+                <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource GetsThroughBrush}" Margin="0,2,5,0" VerticalAlignment="Top" />
                 <TextBlock Text="Gets through: repeats within 20 ms that the current debounce does not block" Style="{StaticResource Caption}" TextWrapping="Wrap" />
             </DockPanel>
         </WrapPanel>

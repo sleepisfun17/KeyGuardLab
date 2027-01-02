@@ -2,8 +2,10 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using KeyGuard.App.Diagnostics;
+using Wpf.Ui.Appearance;
 
 namespace KeyGuard.App;
 
@@ -44,6 +46,7 @@ public partial class App : Application
         _openWindow = openWindow;
         StartErrorLogging();
         base.OnStartup(e);
+        UseThemeAccent(this);
         var window = new MainWindow(minimized);
         MainWindow = window;
         window.Show();
@@ -55,6 +58,14 @@ public partial class App : Application
         _publishExitWait = ThreadPool.RegisterWaitForSingleObject(_publishExit,
             (_, _) => Dispatcher.BeginInvoke((Action)window.RequestExit),
             null, Timeout.Infinite, executeOnlyOnce: true);
+    }
+
+    /// <summary>Buttons, checkboxes and sliders use the app's mint instead of the Windows accent color.</summary>
+    internal static void UseThemeAccent(Application app)
+    {
+        Color accent = ((SolidColorBrush)app.FindResource("AccentBrush")).Color;
+        // All four shades are given: from one color WPF-UI derives lighter ones that turn almost white.
+        ApplicationAccentColorManager.Apply(accent, accent, accent, accent);
     }
 
     // Records crashes without handling them: after an unknown failure the app still exits, so the

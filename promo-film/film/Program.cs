@@ -33,6 +33,7 @@ internal static class Program
             app.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
             app.Resources.MergedDictionaries.Add(new ControlsDictionary());
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/KeyGuard.App;component/Theme.xaml") });
+            KeyGuard.App.App.UseThemeAccent(app);
             KeyGuard.App.Animation.Motion.IsEnabledProvider = static () => true;
             Scenes.All[scenes[0]](new Scenes(folder, scenes[0], scale, data));
             Console.WriteLine(scenes[0] + " filmed");

@@ -49,7 +49,8 @@ internal sealed partial class MainViewModel
 
     private void SyncSelectedRankingRow()
     {
-        RankingRow? match = Ranking.FirstOrDefault(row => row.Values.Key == SelectedKey);
+        // No row stays selected while the inspector is closed, so a click on any row opens it again.
+        RankingRow? match = InspectorOpen ? Ranking.FirstOrDefault(row => row.Values.Key == SelectedKey) : null;
         if (SelectedRankingRow == match)
         {
             return;

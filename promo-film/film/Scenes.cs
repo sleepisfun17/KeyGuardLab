@@ -189,7 +189,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         s.Wait(0.2);
         s.Tap();
         string changes = "";
-        lab.Model.ConfirmApplySuggestions = text => { changes = text; return false; };
+        lab.Model.ConfirmApplySuggestions = text => { changes = text; return Task.FromResult(false); };
         lab.Model.ApplyAllSuggestionsCommand.Execute(null);
 
         Border Button(string text, bool first) => new() { Width = 92, Height = 30, CornerRadius = new CornerRadius(4), Margin = new Thickness(8, 0, 0, 0), Background = Paint(0xFDFDFD), BorderBrush = Paint(first ? 0x0067C0u : 0xCCCCCC), BorderThickness = new Thickness(first ? 2 : 1), Child = new TextBlock { Text = text, FontFamily = s_font, FontSize = 13, Foreground = Paint(0x1B1B1B), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
@@ -208,7 +208,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         s.Wait(0.2);
         s.Tap();
         s.Root.Children.RemoveRange(s.Root.Children.Count - 2, 2);
-        lab.Model.ConfirmApplySuggestions = _ => true;
+        lab.Model.ConfirmApplySuggestions = _ => Task.FromResult(true);
         lab.Model.ApplyAllSuggestionsCommand.Execute(null);
         lab.Status();
         s.Wait(0.3);

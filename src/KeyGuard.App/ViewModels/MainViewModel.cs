@@ -408,13 +408,15 @@ internal sealed partial class MainViewModel : ObservableObject
 
     private void InspectKey(PhysicalKey key)
     {
-        InspectorOpen = true;
         if (SelectedKey == key)
         {
+            InspectorOpen = true;
             return;
         }
 
+        // Before opening: that syncs the ranking selection to the selected key.
         SelectedKey = key;
+        InspectorOpen = true;
         _intervalSamples = [];
         ReadThreshold();
         RefreshDisplay();
@@ -433,6 +435,8 @@ internal sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void CloseInspector() => InspectorOpen = false;
+
+    partial void OnInspectorOpenChanged(bool value) => SyncSelectedRankingRow();
 
     [RelayCommand]
     private void ResetOverride()

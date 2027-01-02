@@ -25,12 +25,12 @@
                                 <Setter Property="TextElement.Foreground" Value="{StaticResource OverlayTextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource OverlayPressedBrush}" />
                                         <Setter Property="BorderBrush" Value="{StaticResource OverlayPressedLineBrush}" />
-                                        <Setter Property="TextElement.Foreground" Value="{StaticResource OverlayPressedTextBrush}" />
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource HeatDarkTextBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsBlockedFlash}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource BlockedChatterBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
                                         <Setter Property="BorderBrush" Value="{StaticResource BlockedFlashLineBrush}" />
                                         <Setter Property="TextElement.Foreground" Value="{StaticResource HeatDarkTextBrush}" />
                                     </DataTrigger>

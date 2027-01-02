@@ -23,9 +23,9 @@ Begitu dibuka, filter langsung jalan pakai profil terakhir. Profil bawaan mulai 
 Pilih layout yang cocok dengan keyboard kamu: **65%**, **75%**, **TKL**, **96%**, atau **Full-Size**. Angka dan warnanya ikut berubah sesuai profil dan rentang waktu yang dipilih.
 
 - **Warna biru dan angka** = seberapa sering tombol itu ditekan. Makin terang, makin sering.
-- **Sisi kiri merah** = KeyGuard pernah blokir chatter di tombol itu dalam rentang waktu yang dipilih.
+- **Sisi kiri hijau mint** = KeyGuard pernah blokir chatter di tombol itu dalam rentang waktu yang dipilih.
 - **Segitiga merah** = tombol ini dicurigai chatter: ada tekan ulang dalam 20 ms setelah dilepas yang tidak tertahan debounce tombol itu sekarang. Datanya dari semua riwayat, dan tandanya hilang kalau debounce-nya sudah cukup atau kamu klik **Reset Auto-Detect**.
-- **Kilatan merah** = chatter di tombol itu baru saja diblokir. Butuh **Highlight key presses on the heatmap** menyala; overlay di desktop juga ikut berkedip.
+- **Kilatan hijau mint** = chatter di tombol itu baru saja diblokir. Tekanan biasa menyala putih. Butuh **Highlight key presses on the heatmap** menyala; overlay di desktop juga ikut berkedip.
 - **Titik kuning** = ada saran debounce yang belum kamu pakai.
 - **Sudut ungu** = debounce tombol itu lebih dari 0 ms di profil yang aktif.
 

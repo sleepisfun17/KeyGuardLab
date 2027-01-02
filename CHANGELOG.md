@@ -12,6 +12,10 @@ Release notes come from the section that matches the version being tagged.
 - Change: when every key is at 0 ms, the status says **Measuring only** with an amber dot instead of a green **Active**.
 - Change: keyboard focus is clearly visible, and the heatmap is one Tab stop with arrow keys to move between keys.
 - Change: clearer first-run texts, and a portable copy shows one **View release** button for an update instead of two.
+- Change: colors mean the same everywhere. Mint is chatter that was blocked, coral is chatter that gets through. Normal presses on the heatmap and overlay light up white.
+- Change: buttons, checkboxes and sliders use the app's mint instead of the Windows accent color.
+- Change: in a narrow window the heatmap and ranking use the full width, and the Key Inspector opens over them. Close it with × or Esc.
+- Fix: scroll bars no longer cover content, and the mouse wheel keeps scrolling the page over the Live Chatter Tester.
 
 ## [0.3.0]
 

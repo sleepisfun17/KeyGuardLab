@@ -27,9 +27,9 @@ The selected profile, layout, and date range apply to the same keyboard map. Cho
 | On a key | Meaning |
 | --- | --- |
 | Blue fill and count | Presses in the selected period. Brighter blue means more use relative to the most-used key in the displayed layout. |
-| Coral left edge | The app blocked chatter on this key in the selected period. |
+| Mint left edge | The app blocked chatter on this key in the selected period. |
 | Coral triangle | Suspected chatter: repeats within 20 ms of release that the key's current debounce does not block. Uses all saved history, and clears when the debounce covers them or you reset Auto-Detect. |
-| Coral flash | Chatter on this key was blocked just now. Needs **Highlight key presses on the heatmap**; the desktop overlay flashes too. |
+| Mint flash | Chatter on this key was blocked just now. A normal press lights up white. Needs **Highlight key presses on the heatmap**; the desktop overlay flashes too. |
 | Amber dot | Auto-Detect has an unapplied debounce suggestion. |
 | Lilac corner | Debounce is above 0 ms for this key in the active profile. Hover to see the value. |
 

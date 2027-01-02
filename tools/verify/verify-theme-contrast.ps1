@@ -59,7 +59,7 @@ $checks = @(
     @{ Fg = 'MutedBrush'; Bg = 'WindowBrush'; Min = 4.5; Label = 'Muted text on window' },
     @{ Fg = 'AccentBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Accent on panel' },
     @{ Fg = 'AccentBrush'; Bg = 'SelectedBrush'; Min = 4.5; Label = 'Accent on selected segment' },
-    @{ Fg = 'BlockedChatterBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Blocked chatter on panel' },
+    @{ Fg = 'GetsThroughBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Chatter that gets through on panel' },
     @{ Fg = 'DebounceSuggestionBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Debounce suggestion on panel' },
     @{ Fg = 'DebounceActiveBrush'; Bg = 'PanelBrush'; Min = 4.5; Label = 'Debounce active on panel' },
     @{ Fg = 'WarningBrush'; Bg = 'StatusSurfaceBrush'; Min = 4.5; Label = 'Warning on status surface' },
@@ -71,7 +71,8 @@ $checks = @(
     @{ Fg = 'HeatDarkTextBrush'; Bg = 'Heat5Brush'; Min = 4.5; Label = 'Key text on Heat5' },
     @{ Fg = 'HeatDarkTextBrush'; Bg = 'Heat6Brush'; Min = 4.5; Label = 'Key text on Heat6' },
     @{ Fg = 'OverlayTextBrush'; Bg = 'OverlayKeyBrush'; Min = 4.5; Label = 'Overlay text on key' },
-    @{ Fg = 'OverlayPressedTextBrush'; Bg = 'AccentBrush'; Min = 4.5; Label = 'Overlay pressed text on accent' }
+    @{ Fg = 'HeatDarkTextBrush'; Bg = 'OverlayPressedBrush'; Min = 4.5; Label = 'Overlay text on pressed key' },
+    @{ Fg = 'HeatDarkTextBrush'; Bg = 'AccentBrush'; Min = 4.5; Label = 'Overlay text on blocked key' }
 )
 
 $failures = 0
