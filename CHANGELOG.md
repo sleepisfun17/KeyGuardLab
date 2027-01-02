@@ -2,7 +2,7 @@
 
 Release notes come from the section that matches the version being tagged.
 
-## [Unreleased]
+## [0.5.1]
 
 - New: drag the handle on the left edge of the Key Inspector to change its width. The width is remembered, and a double-click restores the default.
 - Change: the keyboard heatmap grows with a taller window instead of stopping at a fixed height.
