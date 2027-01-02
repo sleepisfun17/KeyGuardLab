@@ -21,6 +21,7 @@ Release notes come from the section that matches the version being tagged.
 - New: better screen reader support. Keys, layouts, recent intervals, histogram bars and ranking buttons have readable names, titles are headings, and errors, export results, update steps and filter changes are read aloud.
 - Fix: the Key Inspector and the exported report now count chatter that gets through in the **Bounce rate**, the same as the **Ranking** tab. They counted only blocked chatter, so a key you had not set a debounce for showed 0.0%.
 - Fix: scroll bars no longer cover content, and the mouse wheel keeps scrolling the page over the Live Chatter Tester.
+- Fix: row numbers in the **Ranking** tab could skip ahead (for example from 5 to 44) for a key with a per-key debounce and no chatter left.
 
 ## [0.3.0]
 

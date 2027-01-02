@@ -25,6 +25,10 @@ The videos land in `out/`. Render one at a time. For a quick look at one scene, 
 
 `node sounds.mjs` makes three sets of sounds (`thock`, `click`, `linear`). `thock` is the chosen one; add `--sound=click` to the build for another.
 
+## Make the screenshot
+
+`& $film clips --scale=2 shot` draws the whole window with N selected and saves it as `clips/shot.png` (2920 × 1792). It is the picture in the main README (`docs/images/keyguard-dashboard.png`) and, made smaller, on the website.
+
 ## Files
 
 | File | What it does |

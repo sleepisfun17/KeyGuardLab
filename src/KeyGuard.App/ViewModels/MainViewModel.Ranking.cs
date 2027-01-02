@@ -93,9 +93,11 @@ internal sealed partial class MainViewModel
     internal static void UpdateRanking(ObservableCollection<RankingRow> rows, IReadOnlyList<RankedKey> ranking,
         Func<PhysicalKey, bool>? hasPerKeyDebounce = null)
     {
+        // The ranking also counts healthy keys, so the visible rows get their own numbers without gaps.
         RankedKey[] shown = ranking.Where(key =>
             key.Chatter > 0 || key.SuggestedMs.HasValue ||
-            (hasPerKeyDebounce is null ? key.DebounceMs > 0 : hasPerKeyDebounce(key.Key))).ToArray();
+            (hasPerKeyDebounce is null ? key.DebounceMs > 0 : hasPerKeyDebounce(key.Key)))
+            .Select((key, index) => key with { Rank = index + 1 }).ToArray();
         long most = shown.Length == 0 ? 0 : shown.Max(key => key.Chatter);
         var existing = rows.ToDictionary(row => row.Values.Key);
         foreach (RankedKey key in shown)

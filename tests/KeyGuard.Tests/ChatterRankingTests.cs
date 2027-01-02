@@ -162,6 +162,15 @@ public sealed class ChatterRankingTests
     }
 
     [Fact]
+    public void VisibleRankingRowsAreNumberedWithoutGaps()
+    {
+        var rows = new ObservableCollection<RankingRow>();
+        MainViewModel.UpdateRanking(rows, [new(1, A, 100, 5, 0, 14, null), new(2, W, 100, 0, 0, 0, null), new(3, S, 100, 0, 0, 20, null)]);
+
+        Assert.Equal([(A, 1), (S, 2)], rows.Select(row => (row.Values.Key, row.Rank)));
+    }
+
+    [Fact]
     public void ReportIncludesTheRanking()
     {
         IReadOnlyList<RankedKey> ranking = [new(1, A, 1564, 54, 4, 14, 22), new(2, S, 10, 0, 0, 0, null)];

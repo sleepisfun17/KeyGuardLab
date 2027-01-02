@@ -131,6 +131,14 @@ internal sealed class Stage : IDisposable
         while (!ready()) { if (limit.Elapsed.TotalSeconds > 20) throw new TimeoutException("The scene did not get ready."); Arrange(); Thread.Sleep(10); }
         for (int i = 0; i < 40; i++) { _began += 0.05; Tick(Seconds); Arrange(); }
     }
+    public void Save(string path)
+    {
+        Shoot();
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(_bitmap));
+        using var file = File.Create(path);
+        png.Save(file);
+    }
     private void Shoot()
     {
         Tick(Seconds);

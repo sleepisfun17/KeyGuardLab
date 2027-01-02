@@ -18,6 +18,7 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         ["doubles"] = s => s.Note(0), ["heatmap"] = s => s.Heatmap(), ["bounce"] = s => s.Bounce(), ["fix"] = s => s.Fix(), ["clean"] = s => s.Note(14), ["ranking"] = s => s.Ranking(),
         ["tour-doubles"] = s => s.Note(0), ["tour-heatmap"] = s => s.Heatmap(), ["tour-bounce"] = s => s.Bounce(), ["tour-fix"] = s => s.Fix(), ["tour-clean"] = s => s.Note(14), ["tour-ranking"] = s => s.Ranking(),
         ["tour-all"] = s => s.ApplyAll(), ["tour-game"] = s => s.Game(), ["tour-overlay"] = s => s.Overlay(), ["tour-local"] = s => s.Local(),
+        ["shot"] = s => s.Still("N"),
     };
     // The tour films the same scenes on a wider desktop, a little slower.
     private readonly bool _wide = name.StartsWith("tour-");
@@ -41,6 +42,23 @@ internal sealed class Scenes(string folder, string name, double scale, string da
         lab.Status();
         s.Settle(() => true);
         return lab;
+    }
+
+    /// <summary>One picture of the whole window, for the README and the website.</summary>
+    private void Still(string key)
+    {
+        const double w = 1460, h = 896;
+        using var s = new Stage(folder, name, w, h, scale);
+        var lab = new Lab(data);
+        lab.Model.InspectorOpen = false;
+        s.Place(new Border { Width = w, Height = h, Background = Themed("WindowBrush"), Child = lab.Content }, 0, 0);
+        s.Settle(() => lab.Loaded);
+        lab.Model.SelectKeyCommand.Execute(lab.Tile(key));
+        lab.Model.InspectorOpen = true;
+        s.Settle(() => lab.Loaded);
+        lab.Status();
+        s.Settle(() => true);
+        s.Save(System.IO.Path.Combine(folder, name + ".png"));
     }
 
     private void Heatmap()
