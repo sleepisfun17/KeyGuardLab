@@ -23,6 +23,47 @@ internal sealed partial class MainViewModel
     private IReadOnlyList<SwitchPeriod> _switchPeriods = [];
     private KeyTotals _earlierInRange;
 
+    /// <summary>A key to swap with, or what the last swap showed. Null when there is nothing to test.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSwapCard))]
+    private SwapCard? _swapCard;
+
+    public bool HasSwapCard => SwapCard is not null;
+
+    [ObservableProperty]
+    private SwapSuggestion? _selectedSwap;
+
+    private void ClearSwitchDetails()
+    {
+        _switchPeriods = [];
+        ShowSwapCard(null);
+    }
+
+    private void ShowSwapCard(SwapCard? card)
+    {
+        if (card == SwapCard)
+        {
+            return;
+        }
+
+        PhysicalKey? chosen = SelectedSwap?.Key;
+        SwapCard = card;
+        SelectedSwap = card?.Suggestions.FirstOrDefault(item => item.Key == chosen) ?? card?.Suggestions.FirstOrDefault();
+    }
+
+    private SwapCard? ReadSwapCard(PhysicalKey key, KeyboardLayout layout)
+    {
+        if (_store.ReadSwapTest(key) is { } test)
+        {
+            return SwapCard.ForTest(test);
+        }
+
+        Dictionary<PhysicalKey, KeyUse> use = _store.ReadKeyUse();
+        return SwapAdvisor.NeedsTest(use.GetValueOrDefault(key))
+            ? SwapCard.ForSuggestions(key, SwapAdvisor.Suggest(key, layout, use), use)
+            : null;
+    }
+
     /// <summary>Opens the "Switch changed" window. Returns false when it was cancelled.</summary>
     internal Func<SwitchChangeDraft, bool>? EditSwitchChange { get; set; }
 
@@ -45,7 +86,7 @@ internal sealed partial class MainViewModel
     private string _inspectorRange = AllTimeRange.Label;
 
     [RelayCommand(CanExecute = nameof(CanChangeProfile))]
-    private async Task RecordSwitchChangeAsync()
+    private async Task RecordSwitchChangeAsync(SwapSuggestion? swappedWith)
     {
         if (!CanChangeProfile || SelectedProfile is not { } profile || EditSwitchChange is null)
         {
@@ -54,6 +95,10 @@ internal sealed partial class MainViewModel
 
         PhysicalKey key = SelectedKey;
         var draft = new SwitchChangeDraft(key, SelectedLayout, profile, Profiles);
+        if (swappedWith is not null)
+        {
+            draft.OtherKey = draft.OtherKeys.FirstOrDefault(choice => choice.Key == swappedWith.Key);
+        }
         if (!EditSwitchChange(draft) || !draft.TryRead(out PhysicalKey? other, out DateTimeOffset changedAt))
         {
             return;

@@ -53,7 +53,7 @@ Auto-Detect uses saved timings across sessions. It suggests a debounce when a ke
 
 ### Swap or replace a switch
 
-To find out whether a chattering key has a bad switch or a bad socket, swap its switch with one from a key you rarely use. Then select the key and choose **Switch changed…** in the Key Inspector. Pick the other key and the time of the swap, and keep **Move the debounce with the switch** on. Both keys start new counts in every profile, and **Switch history** keeps the old ones for comparison. If the chatter moved to the other key, the switch is bad. If it stayed, check the socket or solder.
+To find out whether a chattering key has a bad switch or a bad socket, swap its switch with one from a key you rarely use. For a key with clear chatter (at least 10 repeats and 1% of its presses), the Key Inspector suggests up to three keys that are rarely used, have no chatter and are safe to tap many times. After the swap choose **I swapped them**, or **Switch changed…** for any other key or a new switch. Check the time of the swap, and keep **Move the debounce with the switch** on. Both keys start new counts in every profile, and **Switch history** keeps the old ones for comparison. Use both keys until each has enough presses: 100, or more when the chatter was rare. KeyGuard then tells you the result. If the chatter moved to the other key, the switch is bad. If it stayed, check the socket or solder.
 
 The total cards still count every press. The interval histogram has no dates, so it starts when you record the change. **Undo last change** joins the counts again.
 

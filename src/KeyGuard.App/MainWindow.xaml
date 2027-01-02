@@ -506,6 +506,35 @@
                                        ToolTip="Record a swapped or new switch. New counts start and the old ones stay." />
                             <TextBlock Text="Switch history" Style="{StaticResource SubSectionTitle}" VerticalAlignment="Center" />
                         </DockPanel>
+                        <Border Background="{StaticResource StatusSurfaceBrush}" CornerRadius="7" Padding="10,9" Margin="0,8,0,4"
+                                Visibility="{Binding HasSwapCard, Converter={StaticResource BooleanVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding SwapCard.Title}" Style="{StaticResource AssistantTitle}" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="SwapTitle" />
+                                <TextBlock Text="{Binding SwapCard.Text}" Style="{StaticResource AssistantBody}" Margin="0,4,0,0"
+                                           AutomationProperties.AutomationId="SwapText" />
+                                <StackPanel Visibility="{Binding SwapCard.HasSuggestions, Converter={StaticResource BooleanVisibility}, FallbackValue=Collapsed}">
+                                    <ListBox ItemsSource="{Binding SwapCard.Suggestions}" SelectedItem="{Binding SelectedSwap}" Margin="0,8,0,8" Padding="0"
+                                             Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Segment}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             AutomationProperties.Name="Key to swap with" AutomationProperties.AutomationId="SwapSuggestions">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                                                    <TextBlock Text="{Binding Presses}" Style="{StaticResource SmallCaption}" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <ui:Button Content="I swapped them" Padding="8,4" Command="{Binding RecordSwitchChangeCommand}"
+                                               CommandParameter="{Binding SelectedSwap}" AutomationProperties.AutomationId="RecordSuggestedSwap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="Swapped or replaced this switch? Record it to compare before and after." TextWrapping="Wrap"
                                    Margin="0,4,0,0">
                             <TextBlock.Style>
@@ -513,6 +542,9 @@
                                     <Setter Property="Visibility" Value="Visible" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasSwitchHistory}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasSwapCard}" Value="True">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                     </Style.Triggers>

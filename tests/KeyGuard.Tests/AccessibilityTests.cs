@@ -40,10 +40,13 @@ public sealed class AccessibilityTests
         viewModel.DashboardTab = tab;
         viewModel.SwitchHistory = [new("Since Dec 31", "Switch from PgUp", "881", "1", "0.1%", "", true)];
 
+        viewModel.SwapCard = new("Is it the switch or the keyboard?", "Swap it.", [new(new PhysicalKey(0x4F, true), "End", "35 presses")], false);
+
         List<string> names = CheckNames(window, viewModel, 1360, 875);
 
         Assert.Contains("S, 7.2 ms, Blocked, 14:40:09", names);
         Assert.Contains("Since Dec 31, Switch from PgUp, 881 presses, 1 blocked, bounce rate 0.1%", names);
+        Assert.Contains("End, 35 presses", names);
         Assert.Contains(tab == 0 ? "TKL" : "Chatter ranking", names);
     });
 

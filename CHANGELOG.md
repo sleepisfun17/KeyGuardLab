@@ -7,6 +7,7 @@ Release notes come from the section that matches the version being tagged.
 - New: **Switch changed…** in the Key Inspector records a swapped or new switch, now or on an earlier date. The heatmap, **Ranking**, suggestions and report then count only the current switch, in every profile.
 - New: **Switch history** in the Key Inspector compares presses, blocked chatter and bounce rate before and after each change. **Undo last change** joins the counts again.
 - New: a swap can move the per-key debounce with the switch.
+- New: for a key that keeps chattering, the Key Inspector suggests up to three rarely used keys to swap its switch with. After the swap it says how many presses are still needed, then whether the switch or the key's socket is the likely fault.
 
 ## [0.4.0]
 

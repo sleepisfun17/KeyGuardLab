@@ -240,7 +240,8 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         PhysicalKey previousKey = SelectedKey;
         RebuildKeys();
-        if (previousKey != SelectedKey)
+        // Suggested keys must exist on the new layout.
+        if (previousKey != SelectedKey || SwapCard is { HasSuggestions: true })
         {
             _ = RefreshHistoryAsync();
         }
@@ -286,7 +287,7 @@ internal sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(LiveFeedEmptyText));
         _totals = [];
         _earlierInRange = default;
-        _switchPeriods = [];
+        ClearSwitchDetails();
         _passedInRange = null;
         RefreshDisplay();
         ReadDefaultThreshold();
@@ -429,7 +430,7 @@ internal sealed partial class MainViewModel : ObservableObject
         SelectedKey = key;
         InspectorOpen = true;
         _intervalSamples = [];
-        _switchPeriods = [];
+        ClearSwitchDetails();
         ReadThreshold();
         RefreshDisplay();
         SyncSelectedRankingRow();
@@ -912,12 +913,19 @@ internal sealed partial class MainViewModel : ObservableObject
         try
         {
             DateTimeOffset? since = _historySince;
-            var (chatter, passed) = await Task.Run(() =>
-                (_store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since)));
+            PhysicalKey key = SelectedKey;
+            bool testing = SwapCard is { IsWaiting: true };
+            var (chatter, passed, test) = await Task.Run(() =>
+                (_store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since),
+                    testing ? _store.ReadSwapTest(key) : null));
             if (version == _queryVersion && !_closing)
             {
                 _chatter = chatter;
                 _passedInRange = passed;
+                if (test is not null)
+                {
+                    ShowSwapCard(SwapCard.ForTest(test));
+                }
                 RefreshKeyMarkers();
                 RefreshHistogram();
                 RefreshRanking();
@@ -946,15 +954,18 @@ internal sealed partial class MainViewModel : ObservableObject
         _historySince = since;
         try
         {
-            var (totals, samples, chatter, passed, earlier, periods) = await Task.Run(() =>
+            KeyboardLayout layout = SelectedLayout;
+            var (totals, samples, chatter, passed, earlier, periods, swap) = await Task.Run(() =>
                 (_store.ReadTotals(profile.Id, since), _store.ReadIntervalCounts(profile.Id, key),
                     _store.ReadChatterAnalysis(profile.Id), ReadPassedInRange(profile.Id, since),
-                    _store.ReadEarlierTotals(profile.Id, since), _store.ReadSwitchPeriods(profile.Id, key)));
+                    _store.ReadEarlierTotals(profile.Id, since), _store.ReadSwitchPeriods(profile.Id, key),
+                    ReadSwapCard(key, layout)));
             if (version == _queryVersion && !_closing)
             {
                 _totals = totals;
                 _earlierInRange = earlier;
                 _switchPeriods = periods;
+                ShowSwapCard(swap);
                 _intervalSamples = samples;
                 _chatter = chatter;
                 _passedInRange = passed;
@@ -988,7 +999,7 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             SelectedKey = DefaultKey;
             _intervalSamples = [];
-            _switchPeriods = [];
+            ClearSwitchDetails();
             ReadThreshold();
         }
 

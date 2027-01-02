@@ -32,6 +32,9 @@ internal static class KeyboardLayouts
 
     public static string LabelFor(PhysicalKey key) => Labels.GetValueOrDefault(key) ?? KeyAddress.Format(key);
 
+    /// <summary>True for a key as wide as a letter, which is easy to take off and put back.</summary>
+    public static bool IsSmall(KeyGeometry key) => key.Width <= Unit && key.Height <= Unit;
+
     /// <summary>A label that tells apart keys with the same legend, such as the two Ctrl keys.</summary>
     public static string NameFor(PhysicalKey key) => KeyAddress.Encode(key) switch
     {

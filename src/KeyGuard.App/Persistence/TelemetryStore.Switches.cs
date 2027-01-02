@@ -89,8 +89,62 @@ internal sealed partial class TelemetryStore
         return new KeyTotals(totals.Values.Sum(total => total.Presses), totals.Values.Sum(total => total.Blocked));
     }
 
+    /// <summary>Use of every key in all profiles, because a switch is the same in each of them.</summary>
+    public Dictionary<PhysicalKey, KeyUse> ReadKeyUse()
+    {
+        using SqliteConnection db = Open();
+        using SqliteCommand query = db.CreateCommand();
+        query.CommandText = $"""
+            SELECT key_id, SUM(presses),
+                SUM(CASE WHEN start_minute IS NULL OR minute_utc >= start_minute THEN presses ELSE 0 END),
+                SUM(CASE WHEN start_minute IS NULL OR minute_utc >= start_minute THEN blocked ELSE 0 END)
+            FROM key_activity LEFT JOIN ({CurrentSwitchStarts}) USING (key_id) GROUP BY key_id;
+            SELECT key_id, SUM(samples) FROM passed_repeat LEFT JOIN ({CurrentSwitchStarts}) USING (key_id)
+            WHERE gap_ms <= $max_gap AND (start_minute IS NULL OR minute_utc >= start_minute) GROUP BY key_id;
+            """;
+        query.Parameters.AddWithValue("$max_gap", ChatterAnalysis.ClearGapMs);
+        using SqliteDataReader records = query.ExecuteReader();
+        var use = new Dictionary<PhysicalKey, KeyUse>();
+        while (records.Read())
+        {
+            use[KeyAddress.Decode(records.GetInt32(0))] = new KeyUse(records.GetInt64(1), records.GetInt64(2), records.GetInt64(3));
+        }
+
+        records.NextResult();
+        while (records.Read())
+        {
+            PhysicalKey key = KeyAddress.Decode(records.GetInt32(0));
+            KeyUse counts = use.GetValueOrDefault(key);
+            use[key] = counts with { Chatter = counts.Chatter + records.GetInt64(1) };
+        }
+
+        return use;
+    }
+
+    /// <summary>The swap that put the current switch in this key, or null when either key has changed again since.</summary>
+    public SwapTest? ReadSwapTest(PhysicalKey key)
+    {
+        if (ReadSwitchPeriods(null, key) is not [{ StartedBy: { Other: not null } change } after, var before, ..])
+        {
+            return null;
+        }
+
+        PhysicalKey other = change.SourceOf(key)!.Value;
+        if (ReadSwitchPeriods(null, other) is not [{ StartedBy: { } otherChange } otherAfter, var otherBefore, ..] ||
+            otherChange.Id != change.Id)
+        {
+            return null;
+        }
+
+        static KeyUse Use(SwitchPeriod period) => new(period.Presses, period.Presses, period.Blocked + period.GotThrough);
+        return key == change.Key
+            ? new SwapTest(change, Use(before), Use(after), Use(otherBefore), Use(otherAfter))
+            : new SwapTest(change, Use(otherBefore), Use(otherAfter), Use(before), Use(after));
+    }
+
     /// <summary>One entry per switch that was in the key, newest first, or none when no change was recorded.</summary>
-    public IReadOnlyList<SwitchPeriod> ReadSwitchPeriods(string profileId, PhysicalKey key)
+    /// <param name="profileId">The profile to count, or null for all of them.</param>
+    public IReadOnlyList<SwitchPeriod> ReadSwitchPeriods(string? profileId, PhysicalKey key)
     {
         using SqliteConnection db = Open();
         List<SwitchChange> changes = ReadChanges(db, key);
@@ -107,10 +161,11 @@ internal sealed partial class TelemetryStore
         int PeriodOf(long minute) => starts.Count(start => minute >= start);
 
         using SqliteCommand query = db.CreateCommand();
-        query.Parameters.AddWithValue("$profile", profileId);
+        string inProfile = profileId is null ? "" : "profile_id = $profile AND";
+        query.Parameters.AddWithValue("$profile", profileId ?? "");
         query.Parameters.AddWithValue("$key", KeyAddress.Encode(key));
         query.Parameters.AddWithValue("$max_gap", ChatterAnalysis.ClearGapMs);
-        query.CommandText = "SELECT minute_utc, presses, blocked FROM key_activity WHERE profile_id = $profile AND key_id = $key";
+        query.CommandText = $"SELECT minute_utc, presses, blocked FROM key_activity WHERE {inProfile} key_id = $key";
         using (SqliteDataReader records = query.ExecuteReader())
         {
             while (records.Read())
@@ -121,9 +176,9 @@ internal sealed partial class TelemetryStore
             }
         }
 
-        query.CommandText = """
+        query.CommandText = $"""
             SELECT minute_utc, samples FROM passed_repeat
-            WHERE profile_id = $profile AND key_id = $key AND gap_ms <= $max_gap
+            WHERE {inProfile} key_id = $key AND gap_ms <= $max_gap
             """;
         using (SqliteDataReader records = query.ExecuteReader())
         {
