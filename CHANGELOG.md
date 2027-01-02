@@ -2,10 +2,10 @@
 
 Release notes come from the section that matches the version being tagged.
 
-## [Unreleased]
+## [0.4.0]
 
-- Fix: the Game Bypass list in Settings was a white box in 0.3.0. It is dark again.
-- Fix: **Settings** said the app starts minimized on the taskbar, even when **Minimize to tray** hides it in the tray.
+- New: the first time the window goes to the tray, a Windows notification says KeyGuard is still running and how to open or exit it.
+- New: better screen reader support. Keys, layouts, recent intervals, histogram bars and ranking buttons have readable names, titles are headings, and errors, export results, update steps and filter changes are read aloud.
 - Change: errors and export results appear in a bar under the header instead of at the bottom of the page.
 - Change: closing **Settings** saves edits to the Game Bypass list, and **Restore defaults** asks before replacing a list you changed.
 - Change: a click on the **Default debounce** bar moves it by 5 ms instead of jumping to the pointer, and values above 40 ms show a warning about quick double taps.
@@ -16,9 +16,9 @@ Release notes come from the section that matches the version being tagged.
 - Change: buttons, checkboxes and sliders use the app's mint instead of the Windows accent color.
 - Change: in a narrow window the heatmap and ranking use the full width, and the Key Inspector opens over them. Close it with × or Esc.
 - Change: the debounce **− / +** buttons are larger, and holding one down keeps changing the value.
-- New: the first time the window goes to the tray, a Windows notification says KeyGuard is still running and how to open or exit it.
 - Change: **Settings** labels the new profile box and shows the overlay size in pixels.
-- New: better screen reader support. Keys, layouts, recent intervals, histogram bars and ranking buttons have readable names, titles are headings, and errors, export results, update steps and filter changes are read aloud.
+- Fix: the Game Bypass list in Settings was a white box in 0.3.0. It is dark again.
+- Fix: **Settings** said the app starts minimized on the taskbar, even when **Minimize to tray** hides it in the tray.
 - Fix: the Key Inspector and the exported report now count chatter that gets through in the **Bounce rate**, the same as the **Ranking** tab. They counted only blocked chatter, so a key you had not set a debounce for showed 0.0%.
 - Fix: scroll bars no longer cover content, and the mouse wheel keeps scrolling the page over the Live Chatter Tester.
 - Fix: row numbers in the **Ranking** tab could skip ahead (for example from 5 to 44) for a key with a per-key debounce and no chatter left.
