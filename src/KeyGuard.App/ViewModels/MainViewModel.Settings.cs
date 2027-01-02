@@ -91,6 +91,7 @@ internal sealed partial class MainViewModel
         _loadingOptions = true;
         MinimizeToTray = _settings.MinimizeToTray;
         HighlightPressedKeys = _settings.HighlightPressedKeys;
+        InspectorWidth = Math.Clamp(_settings.InspectorWidth, MainWindowLayout.MinimumInspectorWidth, MainWindowLayout.MaximumInspectorWidth);
         LoadOverlayOptions();
         GameBypassEnabled = _settings.GameBypassEnabled;
         RearmForRemoteDesktop = _settings.RearmForRemoteDesktop;
@@ -139,6 +140,19 @@ internal sealed partial class MainViewModel
         if (!_settings.TrayHintShown && show())
         {
             _settings.TrayHintShown = true;
+            ScheduleSave();
+        }
+    }
+
+    /// <summary>The Key Inspector width the user chose. A small window can show it narrower.</summary>
+    [ObservableProperty]
+    private int _inspectorWidth = MainWindowLayout.DefaultInspectorWidth;
+
+    partial void OnInspectorWidthChanged(int value)
+    {
+        if (!_loadingOptions)
+        {
+            _settings.InspectorWidth = value;
             ScheduleSave();
         }
     }

@@ -49,12 +49,14 @@
 
             <TextBlock Text="When (date and 24-hour time)" Style="{StaticResource Caption}" Margin="0,14,0,5" />
             <StackPanel Orientation="Horizontal">
-                <DatePicker SelectedDate="{Binding Date}" Width="170" VerticalAlignment="Center"
+                <DatePicker SelectedDate="{Binding Date}" Width="170" VerticalAlignment="Center" PreviewLostKeyboardFocus="OnDateTyped"
+                            PreviewKeyDown="OnDateKeyDown" DateValidationError="OnDateUnreadable"
                             AutomationProperties.Name="Date of the change" AutomationProperties.AutomationId="SwitchChangeDate" />
-                <TextBox Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}" MaxLength="5" Width="78" Margin="8,0,0,0"
+                <TextBox Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}" MaxLength="8" Width="78" LostKeyboardFocus="OnTimeTyped" Margin="8,0,0,0"
                          VerticalAlignment="Center" AutomationProperties.Name="Time of the change" AutomationProperties.AutomationId="SwitchChangeTime" />
                 <ui:Button Content="Now" Click="OnNow" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.AutomationId="SwitchChangeNow" />
             </StackPanel>
+            <TextBlock Text="{Binding WhenHint, Mode=OneTime}" TextWrapping="Wrap" Style="{StaticResource SmallCaption}" Margin="0,5,0,0" />
 
             <StackPanel Margin="0,14,0,0" Visibility="{Binding HasDebounce, Converter={StaticResource BooleanVisibility}}">
                 <CheckBox Content="{Binding DebounceAction}" IsChecked="{Binding MoveDebounce}" AutomationProperties.AutomationId="SwitchChangeDebounce" />

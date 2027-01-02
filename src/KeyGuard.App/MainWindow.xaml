@@ -72,14 +72,14 @@
         </Border>
 
         <!-- The 12 px beside the page are its scroll bar's own space, so the bar never covers content. -->
-        <Grid Grid.Row="3" Margin="22,18,10,12">
+        <Grid x:Name="PageArea" Grid.Row="3" Margin="22,18,10,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           AutomationProperties.AutomationId="DashboardScroll" Padding="0,0,12,0">
-                <StackPanel x:Name="DashboardStack">
+                <StackPanel x:Name="DashboardStack" VerticalAlignment="Top">
                     <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="14,10"
                             Visibility="Collapsed" anim:Presence.IsPresent="{Binding HasAvailableUpdate}"
                             anim:Presence.OffsetY="-6">
@@ -191,7 +191,7 @@
                                 </ListBox.ItemsPanel>
                             </ListBox>
                             <Border Background="{StaticResource InsetBrush}" CornerRadius="9" Padding="12" Margin="0,12,0,0">
-                                <Viewbox Stretch="Uniform" MaxHeight="320" AutomationProperties.AutomationId="KeyboardViewport">
+                                <Viewbox x:Name="KeyboardViewport" Stretch="Uniform" MaxHeight="320" AutomationProperties.AutomationId="KeyboardViewport">
                                     <ItemsControl Width="{Binding SelectedLayout.Width}" Height="{Binding SelectedLayout.Height}"
                                                   ItemsSource="{Binding Keys}" AutomationProperties.AutomationId="KeyboardKeys"
                                                   AutomationProperties.Name="Keyboard heatmap" Focusable="False"
@@ -323,7 +323,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <!-- Passes the mouse wheel to the page at its ends and when it has nothing to scroll. -->
-                            <ui:PassiveScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0" Padding="0,0,14,0"
+                            <ui:PassiveScrollViewer x:Name="LiveFeedScroll" VerticalScrollBarVisibility="Auto" MaxHeight="145" Margin="0,4,0,0" Padding="0,0,14,0"
                                                     AutomationProperties.AutomationId="LiveFeedScroll">
                                 <ItemsControl ItemsSource="{Binding LiveFeed}" Focusable="False" AutomationProperties.AutomationId="IntervalFeed"
                                               AutomationProperties.Name="Recent intervals">
@@ -371,6 +371,7 @@
                     AutomationProperties.AutomationId="KeyInspector"
                     Visibility="Collapsed" anim:Presence.IsPresent="{Binding InspectorOpen}"
                     anim:Presence.OffsetX="16">
+                <Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="17">
                         <DockPanel Margin="0,0,0,12">
@@ -633,6 +634,12 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                <Thumb x:Name="InspectorGrip" Style="{StaticResource ResizeGrip}" HorizontalAlignment="Left"
+                       DragStarted="OnInspectorGripStarted" DragDelta="OnInspectorGripMoved" MouseDoubleClick="OnInspectorGripReset" KeyDown="OnInspectorGripKey"
+                       ToolTip="Drag to resize the Key Inspector. Double-click for the default width."
+                       AutomationProperties.Name="Resize Key Inspector" AutomationProperties.HelpText="Left and Right arrow keys change the width."
+                       AutomationProperties.AutomationId="InspectorGrip" />
+                </Grid>
             </Border>
         </Grid>
     </Grid>

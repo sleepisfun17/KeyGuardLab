@@ -65,11 +65,46 @@ internal sealed partial class SwitchChangeDraft : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string _error = "";
 
+    /// <summary>Shows a time typed as 1730 or 930 in the usual form. Anything unreadable stays for the user to fix.</summary>
+    public void TidyTime()
+    {
+        if (MomentInput.TryReadTime(Time, out TimeOnly time))
+        {
+            Time = FormatTime(time);
+        }
+    }
+
+    /// <summary>Takes a typed date, or returns false when the date picker should read it.</summary>
+    public bool TryTypeDate(string text, CultureInfo culture)
+    {
+        // The picker writes the chosen date in its own long form, which is not new input.
+        if (DateTime.TryParse(text, culture, DateTimeStyles.None, out DateTime shown) && shown.Date == Date?.Date ||
+            !MomentInput.TryReadDate(text, _now(), culture, out DateTime date))
+        {
+            return false;
+        }
+
+        // Clearing first makes the picker rewrite its text when the date is the same.
+        Date = null;
+        Date = date;
+        Error = "";
+        return true;
+    }
+
+    public void ReportUnreadableDate() => Error = $"The date could not be read. Type it like {DateExample(CultureInfo.CurrentCulture)}.";
+
+    public string WhenHint => $"You can also type it short, like {DateExample(CultureInfo.CurrentCulture)} and 1730.";
+
+    private static string DateExample(CultureInfo culture) => MomentInput.IsDayFirst(culture) ? "3112" : "1231";
+
+    private static string FormatTime(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
     public void SetNow()
     {
         DateTime now = _now();
         Date = now.Date;
-        Time = now.ToString("HH:mm", CultureInfo.InvariantCulture);
+        Time = FormatTime(TimeOnly.FromDateTime(now));
+        Error = "";
     }
 
     /// <summary>Reads the finished values, or sets <see cref="Error"/>.</summary>
@@ -87,11 +122,12 @@ internal sealed partial class SwitchChangeDraft : ObservableObject
             Error = "Choose the date of the change.";
             return false;
         }
-        if (!TimeOnly.TryParseExact(Time.Trim(), ["H:mm", "HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly time))
+        if (!MomentInput.TryReadTime(Time, out TimeOnly time))
         {
-            Error = "Enter the time as hours and minutes, like 17:30.";
+            Error = "Enter the time as hours and minutes, like 17:30 or 1730.";
             return false;
         }
+        Time = FormatTime(time);
 
         DateTime local = DateTime.SpecifyKind(date.Date + time.ToTimeSpan(), DateTimeKind.Local);
         if (local > _now())

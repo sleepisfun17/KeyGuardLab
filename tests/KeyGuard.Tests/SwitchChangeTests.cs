@@ -224,22 +224,23 @@ public sealed class SwitchChangeTests : IDisposable
         Assert.Equal(PgUp, other);
         Assert.Equal(Local(2027, 1, 3, 9, 30), changedAt);
 
-        foreach (string wrong in new[] { "", "25:00", "9", "noon" })
+        foreach (string wrong in new[] { "", "25:00", "1775", "noon" })
         {
             draft.Time = wrong;
             Assert.False(draft.TryRead(out _, out _));
             Assert.Contains("hours and minutes", draft.Error);
         }
-        draft.Time = "9:31";
+        draft.Time = "931";
         Assert.False(draft.TryRead(out _, out _));
         Assert.Contains("future", draft.Error);
 
         draft.Date = new DateTime(2026, 12, 31);
-        draft.Time = "5:55";
+        draft.Time = "555";
         draft.Kind = 1;
         Assert.True(draft.TryRead(out other, out changedAt));
         Assert.Null(other);
         Assert.Equal(Local(2026, 12, 31, 5, 55), changedAt);
+        Assert.Equal("05:55", draft.Time);
         Assert.Equal("A 50 → 15 ms.", draft.DebounceText);
         Assert.False(draft.HasError);
     }

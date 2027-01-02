@@ -39,6 +39,8 @@ public partial class MainWindow : FluentWindow
     private bool _motionReady;
     private bool _compact;
     private bool _reopenInspector;
+    private double _gripStartWidth;
+    private double _gripStartX;
 
     public MainWindow() : this(false)
     {
@@ -101,6 +103,10 @@ public partial class MainWindow : FluentWindow
         };
         IsVisibleChanged += (_, _) => _viewModel.SetKeyboardVisible(IsVisible && WindowState != WindowState.Minimized);
         _viewModel.PropertyChanged += OnMotionTrigger;
+        _viewModel.PropertyChanged += OnInspectorWidthChanged;
+        PageArea.SizeChanged += (_, _) => FitInspector();
+        DashboardScroll.SizeChanged += (_, _) => FitKeyboard();
+        DashboardStack.SizeChanged += (_, _) => FitKeyboard();
         _staggerPending = !startMinimized && Motion.IsEnabled;
         if (_staggerPending)
         {
@@ -132,7 +138,65 @@ public partial class MainWindow : FluentWindow
             Resources.Remove("KeyCapCountFontSize");
             _viewModel.InspectorOpen |= _reopenInspector;
         }
+        FitInspector();
     }
+
+    private void OnInspectorWidthChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(MainViewModel.InspectorWidth))
+        {
+            FitInspector();
+        }
+    }
+
+    // The chosen width stays saved while a small window shows less of it.
+    private void FitInspector() => KeyInspectorPanel.Width = PageArea.ActualWidth > 0
+        ? MainWindowLayout.FitInspector(_viewModel.InspectorWidth, PageArea.ActualWidth, _compact)
+        : _viewModel.InspectorWidth;
+
+    private void FitKeyboard()
+    {
+        if (!_viewModel.ShowHeatmap || KeyboardViewport.ActualHeight == 0)
+        {
+            return;
+        }
+
+        // Leave room for a full live list, so the keyboard does not shrink while intervals come in.
+        double liveRoom = LiveFeedScroll.MaxHeight - LiveFeedScroll.ActualHeight;
+        KeyboardViewport.MaxHeight = MainWindowLayout.FitKeyboard(DashboardScroll.ActualHeight,
+            DashboardStack.ActualHeight - KeyboardViewport.ActualHeight + liveRoom);
+    }
+
+    private void OnInspectorGripStarted(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e)
+    {
+        _gripStartWidth = KeyInspectorPanel.ActualWidth;
+        _gripStartX = System.Windows.Input.Mouse.GetPosition(PageArea).X;
+    }
+
+    // The grip moves with the panel, so measure from the page instead of from the grip.
+    private void OnInspectorGripMoved(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e) =>
+        ChooseInspectorWidth(_gripStartWidth + _gripStartX - System.Windows.Input.Mouse.GetPosition(PageArea).X);
+
+    private void OnInspectorGripReset(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        ChooseInspectorWidth(MainWindowLayout.DefaultInspectorWidth);
+
+    private void OnInspectorGripKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        int step = e.Key switch
+        {
+            System.Windows.Input.Key.Left => 10,
+            System.Windows.Input.Key.Right => -10,
+            _ => 0
+        };
+        if (step != 0)
+        {
+            ChooseInspectorWidth(KeyInspectorPanel.ActualWidth + step);
+            e.Handled = true;
+        }
+    }
+
+    internal void ChooseInspectorWidth(double width) => _viewModel.InspectorWidth =
+        (int)Math.Round(MainWindowLayout.FitInspector(width, PageArea.ActualWidth, _compact));
 
     protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
     {
@@ -344,6 +408,7 @@ public partial class MainWindow : FluentWindow
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _viewModel.PropertyChanged -= OnOverlaySettingsChanged;
         _viewModel.PropertyChanged -= OnMotionTrigger;
+        _viewModel.PropertyChanged -= OnInspectorWidthChanged;
         base.OnClosed(e);
     }
 

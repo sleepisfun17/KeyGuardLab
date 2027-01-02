@@ -7,6 +7,7 @@ internal sealed class AppSettings : ProfileCatalog
 {
     public int SchemaVersion { get; set; } = 1;
     public WindowPlacement? MainWindowPlacement { get; set; }
+    public int InspectorWidth { get; set; } = MainWindowLayout.DefaultInspectorWidth;
     public bool MinimizeToTray { get; set; } = true;
     public bool TrayHintShown { get; set; }
     public bool HighlightPressedKeys { get; set; } = true;

@@ -47,6 +47,9 @@
     <SolidColorBrush x:Key="OverlayPressedBrush" Color="#DCE4F0" />
     <SolidColorBrush x:Key="OverlayPressedLineBrush" Color="#FFFFFF" />
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
+    <!-- The WPF-UI calendar is see-through by default, and it opens over other text. -->
+    <SolidColorBrush x:Key="CalendarViewBackground" Color="#181E2B" />
+    <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#3B485F" />
     <converters:ThemeBrushConverter x:Key="ThemeBrush" />
 
     <!-- Keyboard focus: a light line with a dark one inside, so it shows on dark panels and on bright keys. -->
@@ -199,6 +202,31 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ResizeGrip" TargetType="Thumb">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="Transparent">
+                        <Border x:Name="Line" Width="4" Height="44" CornerRadius="2" Background="{StaticResource KeyLineBrush}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Line" Property="Background" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Line" Property="Background" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

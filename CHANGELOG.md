@@ -2,6 +2,13 @@
 
 Release notes come from the section that matches the version being tagged.
 
+## [Unreleased]
+
+- New: drag the handle on the left edge of the Key Inspector to change its width. The width is remembered, and a double-click restores the default.
+- Change: the keyboard heatmap grows with a taller window instead of stopping at a fixed height.
+- Change: in **Switch changed**, the date and time can be typed short. 1231 becomes the latest December 31, and 1730 becomes 17:30.
+- Fix: the calendar in **Switch changed** was see-through and hard to read.
+
 ## [0.5.0]
 
 - New: **Switch changed…** in the Key Inspector records a swapped or new switch, now or on an earlier date. The heatmap, **Ranking**, suggestions and report then count only the current switch, in every profile.
